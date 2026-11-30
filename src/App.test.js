@@ -129,6 +129,10 @@ test('Christmas Pack previews all six items and the Jolly badge in December and 
     rerender(<Shop {...shop.props} account={{ ...account }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Christmas Pack, $3.99' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Christmas Pack' }));
+    const artwork = sheet.getByLabelText(/Hand-Knit marble and Pom Pom die/);
+    expect(artwork).toHaveAttribute('src', '/christmas-pack.mp4');
+    expect(artwork).toHaveAttribute('poster', '/christmas-pack-still.png');
+    expect(artwork).toHaveAttribute('loop');
     expect(sheet.getByText('Only available in December!')).toBeInTheDocument();
     expect(sheet.getByText(/A permanent Jolly badge/)).toBeInTheDocument();
     for (const name of ['Hand-Knit', 'Ugly Sweater', 'Pom Pom', 'Monogram', 'Snag', 'Loose Thread']) {

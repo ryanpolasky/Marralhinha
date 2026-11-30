@@ -218,7 +218,8 @@ function PackArtwork({ kind, shop, className }) {
     },
     christmas: {
       still: '/christmas-pack-still.png',
-      alt: 'A hand-knit marble and a pom pom die on an ugly sweater board',
+      animated: '/christmas-pack.mp4',
+      alt: 'A Hand-Knit marble and Pom Pom die above the Ugly Sweater board, beside a Monogram nameplate and Jolly badge',
     },
   }[kind];
   const lazy = kind === 'supporter' ? {} : { loading: 'lazy' };
