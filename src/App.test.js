@@ -196,6 +196,23 @@ test('hidden tab titles the game Your turn until the turn passes', () => {
   delete document.hidden;
 });
 
+test('Space on the in-game language selector keeps its default action without rolling', () => {
+  const onAction = jest.fn();
+  const room = { activity: true, code: 'TEST', hostId: 'p1', spectators: [], seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
+    phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
+  } };
+  render(<Game room={room} playerId="p1" onAction={onAction} onResetView={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  const language = screen.getByRole('combobox', { name: 'Language' });
+  const defaultAllowed = fireEvent.keyDown(language, { key: ' ' });
+  expect(onAction).not.toHaveBeenCalled();
+  expect(defaultAllowed).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  fireEvent.keyDown(document.body, { key: ' ' });
+  expect(onAction).toHaveBeenCalledTimes(1);
+  expect(onAction).toHaveBeenCalledWith('game:roll');
+});
+
 test('signs in as a guest and renders the home screen with the account bar', async () => {
   render(<App />);
   expect(await screen.findByRole('button', { name: /vs\. bots/i })).toBeInTheDocument();

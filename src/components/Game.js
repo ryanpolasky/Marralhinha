@@ -1146,7 +1146,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === ' ' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) {
+      if (e.key === ' ' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target.tagName)) {
         e.preventDefault();
         roll();
       }
