@@ -1,6 +1,39 @@
 import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
+import rules from '../shared/rules';
+import { simulateHouseRules, playToEnd } from '../../server/game/simulateHouseRules.cjs';
 
 beforeEach(() => localStorage.clear());
+
+test('the local bot scheduler finishes seeded games across all house-rule combinations', () => {
+  let scheduled;
+  const schedule = jest.spyOn(global, 'setTimeout').mockImplementation((fn) => { scheduled = fn; return 1; });
+  const cancel = jest.spyOn(global, 'clearTimeout').mockImplementation(() => { scheduled = null; });
+  const persist = jest.spyOn(LocalRoom.prototype, 'persist').mockImplementation(() => {});
+  const random = jest.spyOn(Math, 'random');
+  try {
+    const result = simulateHouseRules(({ seats, options, random: rng }) => {
+      random.mockImplementation(rng);
+      // Only saved games can be all bots; the ordinary lobby requires a human to start.
+      const game = rules.createGame(seats, options);
+      const room = new LocalRoom({ ...options, seats, game });
+      try {
+        return playToEnd(game, () => {
+          if (!scheduled) throw new Error('local bot timer was not scheduled');
+          scheduled();
+        });
+      } finally {
+        room.dispose();
+        random.mockClear();
+        schedule.mockClear();
+        cancel.mockClear();
+        persist.mockClear();
+      }
+    });
+    console.info(JSON.stringify(result));
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
 
 function playOut(room) {
   for (let i = 0; i < 20000 && room.game.phase !== 'over'; i++) {

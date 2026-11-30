@@ -2,6 +2,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const rules = require('../../src/shared/rules');
 const { chooseMove } = require('../../src/shared/bot');
+const { simulateHouseRules, playToEnd } = require('./simulateHouseRules.cjs');
+
+test('bots finish seeded games across all board, seat and house-rule combinations', (t) => {
+  const result = simulateHouseRules(({ seats, options, random }) => {
+    const original = Math.random;
+    Math.random = random;
+    try {
+      const game = rules.createGame(seats, options);
+      return playToEnd(game, () => {
+        if (game.phase === 'roll') rules.roll(game);
+        else rules.move(game, chooseMove(game).id);
+      });
+    } finally {
+      Math.random = original;
+    }
+  });
+  t.diagnostic(JSON.stringify(result));
+});
 
 const base = { zone: 'base' };
 const home = (slot) => ({ zone: 'home', slot });
