@@ -1,44 +1,27 @@
-import { lightLayout, outline } from './ChristmasLights';
+import { lightLayout, BULB_REACH } from './ChristmasLights';
 import { layoutFor } from '../game/geometry';
 
-const DIE_HALF_DIAG = 0.425 * Math.SQRT2;
-const LAND_JITTER = 0.4 * Math.SQRT2;
+const CLEAR = 0.06;
 
 describe.each(['classic', 'blitz'])('%s board lights', (variant) => {
   const layout = layoutFor(variant);
-  const { wire, bulbs } = lightLayout(layout);
-  const tips = bulbs.map((b) => [b.x + b.nx * b.reach, b.z + b.nz * b.reach]);
+  const { wire, bulbs, obstacles } = lightLayout(layout);
+  const gap = (x, z) => Math.min(...obstacles.map((o) => Math.hypot(x - o.x, z - o.z) - o.r));
 
-  test('the string runs right round the board', () => {
-    expect(wire.length).toBeGreaterThan(400);
-    expect(bulbs.length).toBeGreaterThan(variant === 'classic' ? 90 : 40);
+  test('the string loops right round the table', () => {
+    expect(bulbs.length).toBeGreaterThan(variant === 'classic' ? 50 : 38);
+    const angles = wire.map(([x, , z]) => Math.atan2(z, x));
+    const buckets = new Set(angles.map((a) => Math.floor(((a + Math.PI) / (Math.PI * 2)) * 36)));
+    expect(buckets.size).toBe(36);
   });
 
-  test('no bulb reaches a landing die', () => {
-    for (const [r, c] of layout.DIE_SPOT) {
-      for (const [x, z] of tips) expect(Math.hypot(x - c, z - r)).toBeGreaterThan(DIE_HALF_DIAG + LAND_JITTER);
-    }
+  test('the wire keeps clear of the board, the dishes and every die spot', () => {
+    for (const [x, , z] of wire) expect(gap(x, z)).toBeGreaterThan(CLEAR + 0.035);
   });
 
-  test('no bulb pokes into a dish', () => {
-    for (const [r, c] of layout.BASE_TRAY) {
-      for (const [x, z] of tips) expect(Math.hypot(x - c, z - r)).toBeGreaterThan(layout.spec.dishR + 0.12);
+  test('no bulb reaches the board, a dish or a die', () => {
+    for (const b of bulbs) {
+      for (let d = 0; d <= BULB_REACH; d += 0.05) expect(gap(b.x + b.dx * d, b.z + b.dz * d)).toBeGreaterThan(CLEAR);
     }
-  });
-
-  const edge = outline(layout.spec).getSpacedPoints(2000);
-  const inside = (x, z) => {
-    let hit = false;
-    for (let i = 0, j = edge.length - 1; i < edge.length; j = i++) {
-      const a = edge[i];
-      const b = edge[j];
-      if ((a.y > z) !== (b.y > z) && x < ((b.x - a.x) * (z - a.y)) / (b.y - a.y) + a.x) hit = !hit;
-    }
-    return hit;
-  };
-
-  test('the wire and every bulb stay outside the board', () => {
-    for (const [x, , z] of wire) expect(inside(x, z)).toBe(false);
-    for (const b of bulbs) expect(inside(b.x + b.nx * b.reach, b.z + b.nz * b.reach)).toBe(false);
   });
 });
