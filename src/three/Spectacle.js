@@ -7,6 +7,7 @@ import { clipToBoard } from './boardClip';
 import { Holes, Warps } from './Gravity';
 import { WELL_GEM, WELL_FLAMES, WELL_MISSILE } from './wellspring';
 import { yarnU, YARN_MAP } from './yarn';
+import GiftWrap from './GiftWrap';
 
 const T = 64;
 const FLOOR = 0.08;
@@ -1379,6 +1380,7 @@ export default function Spectacle({ bus = fx, clip = null, timeScale = 1 }) {
       <Shards bus={bus} clip={clip} />
       <Domes bus={bus} />
       <Bolts bus={bus} />
+      <GiftWrap bus={bus} timeScale={timeScale} />
       <VideoClip bus={bus} />
       <SpriteLayer bus={bus} atlas={atlas} clip={clip} timeScale={timeScale} />
       <SpriteLayer bus={bus} atlas={atlas} clip={clip} additive timeScale={timeScale} />

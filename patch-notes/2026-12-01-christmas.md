@@ -15,6 +15,6 @@ Marralhinha's dressed up for December.
 - **Ugly Sweater** board: chunky knit, chasing lights, and reindeer with blinking noses
 - **Pom Pom** dice: puffy pom-pom pips, and it jingles when it lands
 - **Monogram** nameplate: your name knitted in, with lights running round the trim
-- **Snag** kill effect: a knitting needle hooks them and they unravel into a ball of yarn
+- **Snag** kill effect: ribbons wrap them up into a present that pops in a burst of stitches
 - **Loose Thread** trail: a strand of yarn in your color that arches over anyone you hop
 - Comes with the **Jolly** tag

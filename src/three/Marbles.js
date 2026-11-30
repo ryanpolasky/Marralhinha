@@ -11,7 +11,8 @@ import { TapeX, Seep } from './DuctTape';
 import { useWarmed } from './warm';
 import { useRainbow } from '../game/rainbow';
 import { fx } from './fx';
-import { playKillFx, SNAG, WELL_STOMP } from './killfx';
+import { playKillFx, WELL_STOMP } from './killfx';
+import { GIFT_WRAP } from './GiftWrap';
 import { ANVIL, BALL, TRAIN, MOP, ballRock, mopDir } from './Props';
 import { skinKey } from '../game/catalog';
 import { playTrail } from './trails';
@@ -117,10 +118,10 @@ export function planMove(lastMove, board, layout = CLASSIC_LAYOUT, killFx = []) 
 
 export function victimPlan(kind, spot, home, start, across = new THREE.Vector3(spot.x >= 0 ? 1 : -1, 0, 0)) {
   if (kind === 'christmas') return [
-    { to: spot.clone(), dur: SNAG.hook, height: 0, quiet: true, ...start },
-    { to: spot.clone().add(new THREE.Vector3(-SNAG.slide, -0.23, 0)), dur: SNAG.pull, height: 0, quiet: true, scale: [0, 0, 0] },
+    { to: spot.clone().setY(spot.y + GIFT_WRAP.lift), dur: GIFT_WRAP.wrap, height: 0, quiet: true, scale: [0, 0, 0], ...start },
+    { to: spot.clone().setY(spot.y + GIFT_WRAP.lift), dur: GIFT_WRAP.pop - GIFT_WRAP.wrap, height: 0, quiet: true },
     { to: home.clone(), dur: 0.01, height: 0, quiet: true, scale: [0, 0, 0] },
-    { to: home, dur: SNAG.return, height: 0, quiet: true, scale: [1, 1, 1], final: true },
+    { to: home, dur: GIFT_WRAP.home, height: 0, quiet: true, scale: [1, 1, 1], final: true },
   ];
   if (kind === 'wellspring') return [
     { to: spot.clone(), dur: 0.8, height: 0, quiet: true, vanish: true, scale: [0, 0, 0], ...start },

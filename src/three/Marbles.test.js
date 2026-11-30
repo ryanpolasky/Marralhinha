@@ -4,7 +4,9 @@ import { marbleSkin, diceSkin, diceGeometry, animateDiceSkin, boardSkin, animate
 import { layoutFor } from '../game/geometry';
 import { ITEMS, rarityOf } from '../game/catalog';
 import { campsiteBlocks } from './MinecraftProps';
-import { KILL_FX, DEV_RED, SNAG, WELL_STOMP } from './killfx';
+import { KILL_FX, DEV_RED, WELL_STOMP, playKillFx } from './killfx';
+import { GIFT_WRAP } from './GiftWrap';
+import { makeFxBus } from './fx';
 import { TRAILS } from './trails';
 import { diskFrame, holeEnvelope } from './Gravity';
 import { GEM_GEO } from './marbleGeometry';
@@ -26,22 +28,29 @@ test('Loose Thread joins consecutive lengths and clears a hopped marble', () => 
   expect(first.yarn).toBe(true);
 });
 
-test('Snag shrinks on the capture spot before returning the victim to base', () => {
+test('Snag wraps the victim in place and keeps them hidden until the present pops', () => {
   const board = { active: [0, 1], marbles: [[track(13)], [base]] };
   const move = { seat: 0, marble: 0, from: track(12), to: track(13), path: [track(13)], capture: { seat: 1, marble: 0 } };
-  const [, shrink, hidden, restore] = planMove(move, board, layoutFor('classic'), ['fx.christmas'])['1-0'];
+  const [shrink, wrapped, hidden, restore] = planMove(move, board, layoutFor('classic'), ['fx.christmas'])['1-0'];
   expect(shrink.scale).toEqual([0, 0, 0]);
-  expect(shrink.dur).toBe(SNAG.pull);
+  expect(shrink.to.equals(worldOf(1, track(13), 0).add(new THREE.Vector3(0, GIFT_WRAP.lift, 0)))).toBe(true);
+  expect(shrink.dur).toBe(GIFT_WRAP.wrap);
+  expect(shrink.impact).toEqual({ by: 0, victim: 1 });
+  expect(wrapped.to.equals(shrink.to)).toBe(true);
+  expect(shrink.dur + wrapped.dur).toBeCloseTo(GIFT_WRAP.pop);
   expect(hidden.to.equals(restore.to)).toBe(true);
+  expect(hidden.scale).toEqual([0, 0, 0]);
   expect(restore.to.equals(worldOf(1, base, 0))).toBe(true);
   expect(restore.scale).toEqual([1, 1, 1]);
-  const emit = jest.fn(), sfx = jest.fn(), timers = [];
-  KILL_FX.christmas(emit, { at: [0, 0.4, 0], victim: 1, sfx, later: (ms, fn) => timers.push([ms, fn]) });
-  expect(emit.mock.calls[0][1].path.length).toBeGreaterThan(2);
-  expect(timers[0][0]).toBeCloseTo(SNAG.hook * 1000);
-  timers.forEach(([, fn]) => fn());
-  expect(emit.mock.calls.at(-1)[1].path).toHaveLength(34);
-  expect(sfx).toHaveBeenCalledWith('snag');
+  const listener = jest.fn(), sfx = jest.fn(), bus = makeFxBus();
+  bus.on(listener);
+  const at = [0, 0.4, 0];
+  playKillFx('fx.christmas', { at, victim: 1 }, { bus, sfx });
+  expect(listener.mock.calls).toEqual([['gift-wrap', { at }]]);
+  bus.tick(GIFT_WRAP.pop - 0.01);
+  expect(sfx.mock.calls).toEqual([['snag']]);
+  bus.tick(0.01);
+  expect(sfx.mock.calls).toEqual([['snag'], ['pop']]);
 });
 
 test('Pom Pom retains all six numbered faces and adds a raised shared pip mesh group', () => {

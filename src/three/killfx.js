@@ -4,10 +4,10 @@ import { fx } from './fx';
 import { videoFor } from './Spectacle';
 import { ORES as MC_ORES } from './minecraft';
 import { ANVIL, BALL, TRAIN, MOP, mopDir } from './Props';
+import { GIFT_WRAP } from './GiftWrap';
 
 const col = (s) => SEAT_COLORS[s];
 export const WELL_STOMP = { dur: 0.5, height: 0.72 };
-export const SNAG = { hook: 0.21, pull: 0.38, return: 0.21, slide: 0.38 };
 // Dev kit effects follow the dev's live seat color, and fall back to red anywhere there's no player
 export const DEV_RED = SEAT_COLORS[0];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -360,25 +360,10 @@ const KILL_FX = {
     sfx('twinkle');
   },
 
-  christmas: (emit, { at, victim, victimColor, sfx, later }) => {
-    const c = victimColor || col(victim);
-    const strand = (pts, style) => emit('bolt', { path: pts.map(([x, y, z]) => off(at, x, y, z)), branches: 0, soft: true, ...style });
-    strand([[-2.6, 1.25, -0.55], [-1.75, 0.99, -0.3], [-0.48, 0.47, 0.03], [-0.18, 0.29, 0.24], [0.15, 0.27, 0.24], [0.29, 0.46, 0.09], [0.14, 0.55, -0.05]],
-      { color: '#ffdfa0', edge: '#512934', radius: 0.1, life: SNAG.hook + SNAG.pull * 0.45 });
-    later(SNAG.hook * 1000, () => {
-      strand([[0.06, 0.15, 0.17], [-0.49, 0.25, 0.08], [-0.9, 0.66, -0.02], [-1.55, 0.94, -0.22], [-2.35, 1.28, -0.53]],
-        { color: c.main, edge: '#fff1d8', radius: 0.052, life: SNAG.pull });
-      sfx('snag');
-    });
-    later((SNAG.hook + SNAG.pull * 0.77) * 1000, () => {
-      const coil = Array.from({ length: 34 }, (_, i) => {
-        const k = i / 33;
-        const angle = k * Math.PI * 5.5;
-        const r = 0.63 - k * 0.49;
-        return [-SNAG.slide + r * Math.cos(angle), -0.25 + k * 0.24, r * Math.sin(angle)];
-      });
-      strand(coil, { color: c.main, edge: c.light, radius: 0.069, life: 0.42 });
-    });
+  christmas: (emit, { at, sfx, later }) => {
+    emit('gift-wrap', { at });
+    sfx('snag');
+    later(GIFT_WRAP.pop * 1000, () => sfx('pop'));
   },
 
   // Ghosts and bats swirl up out of a glowing circle
