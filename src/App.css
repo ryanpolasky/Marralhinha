@@ -3231,7 +3231,8 @@ img.emote-glyph {
   color: var(--ink-dim);
 }
 
-.settings-group :is(select, .paint-select) {
+.settings-group :is(select, .paint-select),
+.first-language .language-select {
   appearance: none;
   width: 100%;
   min-width: 0;
@@ -3244,11 +3245,56 @@ img.emote-glyph {
 }
 
 @media (forced-colors: active) {
-  .settings-group select {
+  .settings-group select,
+  .first-language .language-select {
     appearance: auto;
     background-image: none;
     padding-right: 12px;
   }
+}
+
+.first-language {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 14px 16px 18px;
+  background: var(--glass-strong);
+}
+
+.first-language-head,
+.first-language-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.first-language-head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.first-language h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 18px;
+}
+
+.first-language-actions {
+  flex-wrap: wrap;
+}
+
+.first-language-actions .btn {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+.first-language .language-select {
+  flex: 1;
 }
 
 .setting {

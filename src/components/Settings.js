@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { removeCustomColor, saveCustomColor, updateSettings, useSettings } from '../game/settings';
-import { LANGUAGE_OPTIONS, useT } from '../i18n';
+import { useT } from '../i18n';
 import { sfx } from '../game/sound';
 import { SEAT_COLORS } from '../game/geometry';
 import { Bug, Check, Close, Gear, SoundOn, SoundOff, MusicNote, MusicOff, DiscordMark } from './Icons';
@@ -9,6 +9,7 @@ import { DISCORD_INVITE, ExternalLink } from './About';
 import { IS_ACTIVITY } from '../net/config';
 import { CLASSIC_IDS, COLOR_PALETTE, rawTripletFromHex } from '../game/colors';
 import HexInput from './HexInput';
+import LanguageSelect from './LanguageSelect';
 
 const STEP = 0.05;
 const FINE_POINTER = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
@@ -100,10 +101,7 @@ export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
         <div className="settings-group">
           <label className="field setting">
             <span>{t('Language')}</span>
-            <select value={settings.language || ''} onChange={(e) => updateSettings({ language: e.target.value || null })}>
-              <option value="">{t('Automatic')}</option>
-              {Object.entries(LANGUAGE_OPTIONS).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
-            </select>
+            <LanguageSelect value={settings.language || ''} placeholder={t('Automatic')} onSelect={(language) => updateSettings({ language, languagePromptSeen: true })} />
           </label>
         </div>
         <div className="settings-group">

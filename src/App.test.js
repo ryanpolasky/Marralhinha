@@ -220,9 +220,22 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   expect(screen.getByLabelText(/room code/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /shop/i })).toBeInTheDocument();
   expect(screen.getByText('Tester')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Playing in English?' })).toBeInTheDocument();
   expect(document.querySelector('.account-actions .report-btn')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Report & ideas' }));
   expect(screen.getByRole('dialog', { name: /report/i })).toBeInTheDocument();
   expect(await screen.findByText('Example report')).toBeInTheDocument();
+});
+
+test('a pass & play reload skips the first-launch language prompt', async () => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', '?local');
+  try {
+    render(<App />);
+    expect(await screen.findByText('Pass & play')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Playing in English?' })).not.toBeInTheDocument();
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
 });
