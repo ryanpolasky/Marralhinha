@@ -24,6 +24,7 @@ const monthName = (key) => new Date(monthStart(key)).toLocaleString('en-US', { m
 
 const SESSION_TOUCH_MS = 5 * 60 * 1000;
 const MAX_COIN_GRANT = 1000000;
+const LANGUAGES = ['auto', 'en', 'tr', 'pt-BR', 'pt-PT', 'es'];
 
 class AccountError extends Error {}
 
@@ -105,6 +106,7 @@ class Accounts {
       setPackEntitlement: Object.fromEntries(PACKS.map((pack) => [pack, db.prepare(`UPDATE users SET ${pack}_entitlement_id = ? WHERE id = ?`)])),
       setPacks: db.prepare('UPDATE users SET granted_packs = ? WHERE id = ?'),
       setPainterColor: db.prepare('UPDATE users SET painter_color = ? WHERE id = ?'),
+      setLanguage: db.prepare('UPDATE users SET language = ? WHERE id = ?'),
       purchaserAccounts: db.prepare(`SELECT id, discord_id FROM users WHERE (${ENTITLEMENT_COLUMNS.map((column) => `${column} IS NOT NULL`).join(' OR ')}) AND discord_id IS NOT NULL`),
       linkDiscord: db.prepare('UPDATE users SET discord_id = ?, avatar = ? WHERE id = ?'),
       updateAvatar: db.prepare('UPDATE users SET avatar = ? WHERE id = ?'),
@@ -281,6 +283,12 @@ class Accounts {
       if (!spec) throw new AccountError('Unknown colour');
     }
     this.q.setPainterColor.run(spec, userId);
+  }
+
+  setLanguage(userId, language) {
+    this.requireUser(userId);
+    if (!LANGUAGES.includes(language)) throw new AccountError('Unknown language');
+    this.q.setLanguage.run(language, userId);
   }
 
   grantedPacks(user) {
@@ -711,6 +719,7 @@ class Accounts {
       id: user.id,
       name: user.name,
       locale: user.locale,
+      language: user.language || null,
       discordLinked: !!user.discord_id,
       coins: user.coins,
       xp: user.xp,

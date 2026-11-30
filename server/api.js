@@ -257,6 +257,15 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
   );
 
   router.post(
+    '/me/language',
+    auth,
+    handle((req) => {
+      accounts.setLanguage(req.user.id, req.body?.language);
+      return { profile: changed(req.user.id) };
+    })
+  );
+
+  router.post(
     '/daily',
     auth,
     handle((req) => {

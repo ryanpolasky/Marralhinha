@@ -6,7 +6,7 @@ import { api, post, setToken } from './net/api';
 import { bootstrapAuth, startDiscordLogin, logout, onPreviewMode } from './net/auth';
 import { IS_ACTIVITY } from './net/config';
 import { unlockAudio, sfx } from './game/sound';
-import { getSettings } from './game/settings';
+import { getSettings, updateSettings, useSettings } from './game/settings';
 import { LocaleContext, translate, useLanguage } from './i18n';
 import PingMenu from './components/PingMenu';
 import Toast from './components/Toast';
@@ -113,6 +113,22 @@ const setUrl = (code) => {
 const App = () => {
   const [account, setAccount] = useState(null);
   const language = useLanguage(account?.locale);
+  const { language: chosenLanguage } = useSettings();
+  const languageSync = useRef(null);
+  useEffect(() => {
+    if (!account?.id) return;
+    const local = chosenLanguage || 'auto';
+    if (languageSync.current?.id !== account.id) {
+      languageSync.current = { id: account.id, value: account.language };
+      if (account.language && account.language !== local) {
+        updateSettings({ language: account.language === 'auto' ? null : account.language, languagePromptSeen: true });
+        return;
+      }
+    }
+    if (local === languageSync.current.value || (!languageSync.current.value && local === 'auto')) return;
+    languageSync.current.value = local;
+    post('/me/language', { language: local }).catch(() => {});
+  }, [account?.id, account?.language, chosenLanguage]);
   const t = (text) => translate(language, text);
   useEffect(() => {
     document.documentElement.lang = language;
@@ -789,7 +805,7 @@ const App = () => {
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
       {wipe}
-      {account && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
+      {account && !account.discordLinked && !account.language && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}
       {modal === 'admin' && account?.admin && (

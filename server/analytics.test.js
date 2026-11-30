@@ -133,3 +133,15 @@ test('analytics snapshot rolls up users, games and coins', () => {
   assert.equal(snap.strangers.total, 1);
   assert.deepEqual(snap.strangers.list.map((u) => u.name), ['Stranger'], 'only the organic player, not beta-tagged or met-at-a-table accounts');
 });
+
+test('a chosen language is saved on the account', () => {
+  const { accounts } = setup();
+  const user = accounts.createUser({ name: 'Polyglot' });
+  assert.equal(accounts.profile(user.id).language, null);
+  accounts.setLanguage(user.id, 'tr');
+  assert.equal(accounts.profile(user.id).language, 'tr');
+  accounts.setLanguage(user.id, 'auto');
+  assert.equal(accounts.profile(user.id).language, 'auto');
+  assert.throws(() => accounts.setLanguage(user.id, 'de'), /Unknown language/);
+  assert.equal(accounts.profile(user.id).language, 'auto');
+});

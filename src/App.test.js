@@ -10,6 +10,7 @@ import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
 import * as auth from './net/auth';
 import * as net from './net/socket';
+import * as netApi from './net/api';
 import { getSettings, updateSettings } from './game/settings';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 import { setChristmasMusic } from './game/music';
@@ -22,6 +23,7 @@ jest.mock('./net/socket', () => ({
   request: () => Promise.resolve({}),
 }));
 jest.mock('./net/api', () => ({
+  __esModule: true,
   api: (path) => path === '/shop' ? new Promise(() => {}) : Promise.resolve(path === '/reports' ? { reports: [{ id: 1, kind: 'bug', status: 'open', text: 'Example report', createdAt: Date.now() }] } : { discord: false }),
   post: () => Promise.resolve({}),
   setToken: () => {},
@@ -503,5 +505,40 @@ test.each(['lucky', 'unlucky'])('the %s reward is reachable before the first-lau
     unmount();
     updateSettings({ language, languagePromptSeen });
     bootstrap.mockRestore();
+  }
+});
+
+test('Discord accounts skip the first-launch prompt and use the language saved on the account', async () => {
+  const { profile } = await auth.bootstrapAuth();
+  const bootstrap = jest.spyOn(auth, 'bootstrapAuth').mockResolvedValueOnce({ profile: { ...profile, discordLinked: true, language: 'tr' } });
+  const saved = getSettings();
+  updateSettings({ language: null, languagePromptSeen: false });
+  const { unmount } = render(<App />);
+  try {
+    await waitFor(() => expect(getSettings().language).toBe('tr'));
+    expect(screen.queryByRole('dialog', { name: /language|dil/i })).not.toBeInTheDocument();
+  } finally {
+    unmount();
+    updateSettings({ language: saved.language, languagePromptSeen: saved.languagePromptSeen });
+    bootstrap.mockRestore();
+  }
+});
+
+test('a language picked on this device is saved to the account', async () => {
+  const post = jest.spyOn(netApi, 'post');
+  const saved = getSettings();
+  updateSettings({ language: null, languagePromptSeen: true });
+  const { unmount } = render(<App />);
+  try {
+    await screen.findByText('Tester');
+    expect(post).not.toHaveBeenCalledWith('/me/language', expect.anything());
+    act(() => updateSettings({ language: 'es' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/me/language', { language: 'es' }));
+    act(() => updateSettings({ language: null }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/me/language', { language: 'auto' }));
+  } finally {
+    unmount();
+    updateSettings({ language: saved.language, languagePromptSeen: saved.languagePromptSeen });
+    post.mockRestore();
   }
 });
