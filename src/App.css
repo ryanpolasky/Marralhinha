@@ -914,11 +914,15 @@ button.room-pill.copied {
 }
 
 .chip {
+  --chip-height: 56px;
+  --chip-block-padding: 7px;
+  --chip-inline-adjust: 0px;
+  box-sizing: border-box;
+  height: var(--chip-height);
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px 7px 7px;
-  border-radius: 999px;
+  padding: var(--chip-block-padding) calc(14px + var(--chip-inline-adjust)) var(--chip-block-padding) calc(7px + var(--chip-inline-adjust));
   background: var(--glass);
   border: 2px solid transparent;
   backdrop-filter: blur(10px);
@@ -929,6 +933,7 @@ button.room-pill.copied {
   border-color: var(--seat);
   transform: translateY(2px);
   zoom: 1.07;
+  height: calc(var(--chip-height) / 1.07);
   box-shadow: 0 0 24px color-mix(in srgb, var(--seat) 55%, transparent);
 }
 
@@ -1029,6 +1034,15 @@ button.room-pill.copied {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
+}
+
+.chip:not(.mini) > .avatar,
+.chip:not(.mini) .chip-content {
+  inset-inline-start: calc(-1 * var(--chip-inline-adjust));
+}
+
+.chip:not(.mini) .chip-content {
+  inset-inline-end: calc(-1 * var(--chip-inline-adjust));
 }
 
 .chip.mini .chip-content {
@@ -4170,17 +4184,52 @@ img.emote-glyph {
 }
 
 .chip.plate {
-  border-width: 2px;
-  border-style: solid;
-  border-color: transparent;
+  border-width: 2px !important;
+  border-style: solid !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
 }
 
 .chip.plate-basic {
-  border-color: transparent;
+  border-color: #6e8279;
 }
 
 .chip.turn.plate:not(.plate-basic) {
   border-color: #fff !important;
+}
+
+.chip.plate-christmas {
+  --chip-inline-adjust: -1px;
+}
+
+.chip:is(.plate-wellspring, .plate-arcade, .plate-minecraft) {
+  --chip-inline-adjust: 1px;
+}
+
+.chip.plate-wellspring {
+  border-image: none !important;
+  border-color: #f0354b !important;
+}
+
+.chip.plate-wild {
+  padding-bottom: var(--chip-block-padding) !important;
+}
+
+.chip.plate-wild::before {
+  display: none;
+}
+
+.chip.plate-minecraft > .avatar {
+  border-radius: 50%;
+}
+
+.chip.plate.turn:not(.viewing, :focus-visible) {
+  outline: 2px solid var(--seat);
+  outline-offset: 1px;
+}
+
+.chip.plate-wellspring.turn:not(.viewing, :focus-visible) {
+  border-color: #f0354b !important;
 }
 
 .avatar {
@@ -9887,8 +9936,7 @@ textarea.report-text {
 }
 
 .chip.plate-christmas .chip-name { min-width: 0; max-width: 100%; }
-.chip.plate-christmas .chip-name-text { white-space: normal; overflow-wrap: anywhere; text-align: start; line-height: 1.08; }
-.chip.plate-christmas .nameplate-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; max-width: 100%; }
+.chip.plate-christmas .nameplate-detail { gap: 3px; }
 .plate-christmas :is(.account-name, .seat-name-text) { white-space: normal; overflow-wrap: anywhere; mask-image: none; }
 .plate-christmas .seat-name-text .marquee-inner { display: inline; animation: none; }
 .plate-christmas .badge { background: rgba(255, 255, 255, 0.16); }
@@ -11057,7 +11105,9 @@ body {
 }
 
 .phone-hud .chip {
-  padding: 4px 10px 4px 4px;
+  --chip-height: 48px;
+  --chip-block-padding: 4px;
+  padding: var(--chip-block-padding) calc(10px + var(--chip-inline-adjust)) var(--chip-block-padding) calc(4px + var(--chip-inline-adjust));
   gap: 6px;
 }
 
@@ -11075,10 +11125,10 @@ body {
 }
 
 .phone-hud .chip.mini {
+  --chip-height: 60px;
   flex-direction: column;
   gap: 3px;
   padding: 4px;
-  border-radius: 16px;
 }
 
 .phone-hud .chip.mini .chip-name {
@@ -11175,7 +11225,7 @@ body {
   }
 
   .phone-hud .chip:not(.mini) {
-    padding-right: 8px;
+    padding-inline-end: calc(8px + var(--chip-inline-adjust));
   }
 
   .phone-hud {
@@ -11282,7 +11332,7 @@ body {
   .hud:not(.phone-hud) .players-bar .chip {
     justify-content: center;
     gap: 6px;
-    padding-inline: 5px 8px;
+    padding-inline: calc(5px + var(--chip-inline-adjust)) calc(8px + var(--chip-inline-adjust));
   }
 
   .hud:not(.phone-hud) .players-bar .chip-name {
@@ -11338,15 +11388,6 @@ body {
     min-width: min(2ch, 100%);
   }
 
-  .hud .players-bar .chip-name-text.scrolling {
-    text-overflow: ellipsis;
-    mask-image: none;
-  }
-
-  .hud .players-bar .chip-name-text .marquee-inner {
-    display: inline;
-    animation: none;
-  }
 }
 
 .hud .players-bar.nameplate-grid {
@@ -11364,20 +11405,20 @@ body {
 }
 
 .hud .players-bar.nameplate-grid .chip {
-  box-sizing: border-box;
+  --chip-height: 46px;
+  --chip-block-padding: 4px;
   width: 100%;
   min-width: 0;
   min-height: 46px;
   justify-content: flex-start;
   gap: 7px;
-  padding: 4px 6px;
-  border-radius: 10px;
+  padding: var(--chip-block-padding) calc(6px + var(--chip-inline-adjust));
 }
 
 .hud .players-bar.nameplate-grid .chip.turn {
   transform: none;
   zoom: 1;
-  box-shadow: none;
+  height: var(--chip-height);
 }
 
 .hud .players-bar.nameplate-grid .chip.turn:not(.viewing, :focus-visible) {
@@ -11496,12 +11537,43 @@ body {
 
 .phone-hud .players-bar.nameplate-grid .chip {
   gap: 5px;
-  padding-inline: 4px;
+  padding-inline: calc(4px + var(--chip-inline-adjust));
 }
 
 .phone-hud .players-bar.nameplate-grid .avatar {
   width: 28px;
   height: 28px;
+}
+
+.app.plate-catalog {
+  overflow: auto;
+  background: #203c32;
+}
+
+.plate-catalog-grid {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 125px) minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.plate-catalog-grid h1 {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+}
+
+.plate-catalog-grid .hud {
+  position: static;
+  display: block;
+  padding: 0;
+}
+
+.plate-catalog-grid .hud .players-bar.nameplate-grid {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .phone-hud:has(.nameplate-grid-3, .nameplate-grid-4) .rotate-hint {

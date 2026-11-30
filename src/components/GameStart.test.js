@@ -3,6 +3,8 @@ import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PlacementNotice, PlayerChip, StartWheel } from './Game';
 import { fitChipTags } from './ChipName';
+import { ITEMS } from '../game/catalog';
+import { LocaleContext } from '../i18n';
 
 const palette = [{ main: '#ff0000' }, { main: '#00ff00', rainbow: true }];
 const props = { contenders: [0, 1], palette, target: 1700, spun: true, landed: false, elapsedAtMount: 0 };
@@ -82,4 +84,26 @@ test('tags fit after reserving space for the full name and BOT', () => {
   expect(fit(186)).toEqual({ shown: 3, firstIcon: true });
   expect(fit(178)).toEqual({ shown: 1, firstIcon: true });
   expect(fit(161)).toEqual({ shown: 0, firstIcon: false });
+});
+
+test('all cosmetics render long names in one plain name element beside tags and BOT', () => {
+  const plates = Object.values(ITEMS).filter(item => item.slot === 'nameplate');
+  const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
+  const name = 'Conceição Dourada';
+  const { container } = render(
+    <LocaleContext.Provider value="pt-PT">
+      {plates.map(({ id }) => (
+        <PlayerChip key={id} seat={0} player={{ name, tags: ['supporter', 'lucky', 'unlucky'], isBot: true, cosmetics: { nameplate: id } }} game={game} fullPlate />
+      ))}
+    </LocaleContext.Provider>
+  );
+  const chips = container.querySelectorAll('.chip');
+  expect(chips).toHaveLength(plates.length);
+  for (const chip of chips) {
+    const row = chip.querySelector('.chip-name-fit');
+    expect(row.querySelectorAll(':scope > .chip-name-text')).toHaveLength(1);
+    expect(row.querySelector('.marquee')).not.toBeInTheDocument();
+    expect(row.querySelector(':scope > .chip-tag-rack .badge')).toHaveTextContent('bot');
+    expect(chip.querySelector('.chip-placement')).toHaveTextContent('#2');
+  }
 });

@@ -7,6 +7,7 @@ import { Close } from './Icons';
 import Lobby from './Lobby';
 import Game from './Game';
 import { DialogHost } from './Dialog';
+import NameplatePreview from './NameplatePreview';
 import useMedia from './useMedia';
 import './HouseRulesPreview.css';
 
@@ -268,6 +269,7 @@ export default function HouseRulesPreview({ variant }) {
   } : initialRoom);
   const [role, setRole] = useState(() => params().get('role'));
   const standalone = isPreviewPage();
+  const plateCatalog = standalone && params().get('plates') === 'catalog';
   const showToolbar = standalone && params().get('chrome') !== '0';
   const playerId = role === 'watcher' ? 'watcher' : role === 'player' ? '1' : room.hostId;
   const isHost = playerId === room.hostId;
@@ -316,6 +318,7 @@ export default function HouseRulesPreview({ variant }) {
     return true;
   };
   const lobbyRules = useLobbyRules(room, isHost, onAction, variant);
+  if (plateCatalog) return <NameplatePreview locale={locale} />;
   return (
     <LocaleContext.Provider value={locale}>
       <div className={showToolbar ? 'house-rule-preview-page' : undefined}>

@@ -11,7 +11,6 @@ import { RulesModal } from './Rules';
 import Confetti from './Confetti';
 import { Help, Camera, Exit, DieIcon, Chat, Smiley, Eye, BoardIcon, Coffee, Dots, Close, Gear } from './Icons';
 import HudSheet from './HudSheet';
-import Marquee from './Marquee';
 import WellspringName from './WellspringName';
 import useMedia, { PHONE_QUERY, TABLET_HUD_QUERY, TABLET_PLATES_QUERY, WIDE_RESULTS_QUERY } from './useMedia';
 import { REACTIONS, REACTION_BY_KEY, computeAwards } from '../game/fun';
@@ -358,7 +357,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
   const nameText = cosmetic === 'wellspring'
     ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
-    : staticName ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>;
+    : <span className="chip-name-text">{name}</span>;
   const tags = player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
   const tagNames = tags.map(tag => TAGS[tag].label).join(', ');
   const status = [

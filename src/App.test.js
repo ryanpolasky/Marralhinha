@@ -118,6 +118,19 @@ test.each([
   }
 });
 
+test('the opt-in nameplate catalog previews every cosmetic without opening a match', () => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', '/preview/house-rules?plates=catalog');
+  try {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Nameplate catalog' })).toBeVisible();
+    const count = Object.values(ITEMS).filter((item) => item.slot === 'nameplate').length;
+    expect(screen.getAllByRole('button', { name: /view the board/i })).toHaveLength(count);
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
 test('holding Luckiest alone does not unlock the Luckiest set', () => {
   const account = { tags: ['lucky'], inventory: [], lucky: { setOwned: [] } };
   expect(canUse(account, 'dice.lucky')).toBe(false);
