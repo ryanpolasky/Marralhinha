@@ -1,6 +1,8 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { SettingsButton } from './Settings';
 import { LocaleContext, useLanguage } from '../i18n';
+import { getSettings, updateSettings } from '../game/settings';
+import { COLOR_PALETTE } from '../game/colors';
 
 jest.mock('../net/config', () => ({ ...jest.requireActual('../net/config'), IS_ACTIVITY: true }));
 
@@ -23,4 +25,54 @@ test('the language override applies immediately and automatic returns to the det
   fireEvent.change(screen.getByRole('combobox', { name: 'Idioma' }), { target: { value: '' } });
   expect(screen.getByRole('dialog', { name: 'Ayarlar' })).toBeVisible();
   expect(JSON.parse(localStorage.getItem('marralhinha:settings')).language).toBeNull();
+});
+
+test('the favourite colour dropdown selects and clears the classic seat preference', () => {
+  const { favoriteSeat } = getSettings();
+  updateSettings({ favoriteSeat: null });
+  const { unmount } = render(<SettingsButton />);
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const select = screen.getByRole('combobox', { name: 'Favourite colour' });
+    expect(within(select).getAllByRole('option')).toHaveLength(5);
+    fireEvent.change(select, { target: { value: '0' } });
+    expect(getSettings().favoriteSeat).toBe(0);
+    fireEvent.change(select, { target: { value: '' } });
+    expect(getSettings().favoriteSeat).toBeNull();
+  } finally {
+    unmount();
+    updateSettings({ favoriteSeat });
+  }
+});
+
+test('Painter lists every preset and the active custom colour, with keyboard selection and dismissal', () => {
+  const { favoriteSeat, painterCustoms } = getSettings();
+  updateSettings({ favoriteSeat: null, painterCustoms: ['#123abc'] });
+  const onPainterColor = jest.fn();
+  const { unmount } = render(<SettingsButton account={{ tags: ['painter'], painterColor: '#ff99aa' }} onPainterColor={onPainterColor} />);
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const trigger = screen.getByRole('button', { name: 'Favourite colour #FF99AA' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const list = screen.getByRole('listbox', { name: 'Favourite colour' });
+    expect(list).toHaveFocus();
+    expect(within(list).getAllByRole('option')).toHaveLength(COLOR_PALETTE.length + 3);
+    expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('#FF99AA');
+    expect(within(list).getByRole('option', { name: 'Violet' }).firstChild.style.getPropertyValue('--seat')).toBe('#8b4dff');
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    const reopened = screen.getByRole('listbox');
+    fireEvent.keyDown(reopened, { key: 'Home' });
+    fireEvent.keyDown(reopened, { key: 'ArrowDown' });
+    fireEvent.keyDown(reopened, { key: ' ' });
+    expect(onPainterColor).toHaveBeenCalledWith('red');
+    expect(getSettings().favoriteSeat).toBe(0);
+    expect(trigger).toHaveFocus();
+  } finally {
+    unmount();
+    updateSettings({ favoriteSeat, painterCustoms });
+  }
 });
