@@ -199,7 +199,7 @@ test('Halloween Pack is verified through its own SKU, keeps Supporter separate, 
   }
 });
 
-test('Christmas Pack is sold only in December UTC and Cozy access is tied to its own durable SKU', async () => {
+test('Christmas Pack is sold only in December UTC and Jolly access is tied to its own durable SKU', async () => {
   const settings = {
     DISCORD_CLIENT_ID: '123456789012345678',
     DISCORD_BOT_TOKEN: 'test-bot-token',

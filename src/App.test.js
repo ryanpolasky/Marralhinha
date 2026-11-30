@@ -69,7 +69,7 @@ test('race tiles start collapsed and open one race at a time', () => {
   expect(screen.getByText('Not in yet')).toBeInTheDocument();
 });
 
-test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Cozy, Beta, Ants and Dev', () => {
+test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Jolly, Beta, Ants and Dev', () => {
   const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
   for (const slot of ['marble', 'board', 'dice', 'nameplate', 'fx', 'trail']) {
     const order = itemsForSlot(slot).map((item) => item.tag || item.rarity);
@@ -117,7 +117,7 @@ test('Halloween Pack only sits on the shop shelf in October', () => {
   }
 });
 
-test('Christmas Pack previews all six Cozy items in December and hides the card outside December', () => {
+test('Christmas Pack previews all six items and the Jolly badge in December and hides the card outside December', () => {
   const account = { name: 'Tester', coins: 300, pity: {}, tags: [], inventory: [], discordLinked: false };
   const shop = <Shop account={account} onClose={() => {}} onProfile={() => {}} onEquip={() => {}} notify={() => {}} />;
   const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-30T23:59:59Z'));
@@ -129,6 +129,7 @@ test('Christmas Pack previews all six Cozy items in December and hides the card 
     fireEvent.click(screen.getByRole('button', { name: 'Christmas Pack, $3.99' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Christmas Pack' }));
     expect(sheet.getByText('Only available in December!')).toBeInTheDocument();
+    expect(sheet.getByText(/A permanent Jolly badge/)).toBeInTheDocument();
     for (const name of ['Hand-Knit', 'Ugly Sweater', 'Pom Pom', 'Monogram', 'Snag', 'Loose Thread']) {
       expect(sheet.getByRole('button', { name: `Preview ${name}` })).toBeInTheDocument();
     }

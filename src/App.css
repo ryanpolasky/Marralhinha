@@ -9621,6 +9621,21 @@ textarea.report-text {
 .tag-halloween-icon,
 .tag-christmas-icon { display: block; width: 1em; height: 1em; flex: none; }
 
+.tag-badge.tag-christmas {
+  color: #fff1d7;
+  border-color: #d18770;
+  background: repeating-linear-gradient(115deg, #842f3d 0 4px, #662331 4px 8px);
+  box-shadow: inset 0 0 0 1px #fee1aa22;
+}
+
+.tag-holly-berries { animation: holly-berries 2.6s ease-in-out infinite; }
+@keyframes holly-berries {
+  0%, 100% { fill: #ffad9c; }
+  36% { fill: #ff664f; }
+  48% { fill: #fff2c6; }
+  59% { fill: #ff8a70; }
+}
+
 .tag-badge.tag-painter {
   color: #1d1230;
   --flow-to: 166.667% 0;
@@ -9673,6 +9688,24 @@ textarea.report-text {
   --plate-ink: #fff6e8;
   border: 1px solid #bd796b !important;
   background: #722730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='10'%3E%3Cpath d='M1 1q3 2 4.5 7Q7 3 10 1' fill='none' stroke='%23a45653' stroke-opacity='.44' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+}
+
+.plate-christmas::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #ffd38a 0 1.45px, transparent 2.15px) 0 0 / 24px 5px repeat-x,
+    radial-gradient(ellipse at center, #b5f3bb 0 1.45px, transparent 2.15px) 9px 100% / 24px 5px repeat-x;
+  animation: monogram-lights 2.8s steps(1, end) infinite;
+}
+
+@keyframes monogram-lights {
+  0%, 100% { background-position: 0 0, 9px 100%; opacity: 0.95; }
+  25% { background-position: 6px 0, 3px 100%; opacity: 0.75; }
+  50% { background-position: 12px 0, -3px 100%; opacity: 0.95; }
+  75% { background-position: 18px 0, -9px 100%; opacity: 0.75; }
 }
 
 .plate-christmas .account-name,
@@ -10015,6 +10048,8 @@ textarea.report-text {
   .thumb-board.skin-picnic::before,
   .thumb-dice.skin-halloween,
   .tag-badge.tag-halloween,
+  .tag-holly-berries,
+  .plate-christmas::after,
   .tag-badge.tag-painter,
   .plate-halloween,
   .plate-halloween::after { animation: none !important; }

@@ -58,6 +58,40 @@ test('Pom Pom retains all six numbered faces and adds a raised shared pip mesh g
   expect(puffy.boundingBox.max.y).toBeGreaterThan(0.5);
 });
 
+test('Christmas stitches, trim lights and pips animate and respect reduced motion', () => {
+  const ctx = new Proxy({}, { get: () => () => {} });
+  const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+  const originalMatchMedia = window.matchMedia;
+  const motion = { matches: false };
+  window.matchMedia = () => motion;
+  const now = jest.spyOn(performance, 'now').mockReturnValue(1000);
+  try {
+    const marble = marbleSkin('marble.christmas', 0);
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <emissivemap_fragment>' };
+    marble.material.onBeforeCompile(shader);
+    const board = boardSkin('board.christmas');
+    const dice = diceSkin('dice.christmas');
+    expect(marble.material.transparent).toBe(false);
+    marble.animate(1);
+    animateBoardSkin(board, 1);
+    animateDiceSkin(dice);
+    expect(shader.uniforms.uKnitTime.value).toBeGreaterThan(0);
+    expect(board.board.userData.skinTime.value).toBe(1);
+    expect(dice[6].emissiveIntensity).toBeGreaterThan(0.3);
+    motion.matches = true;
+    marble.animate(2);
+    animateBoardSkin(board, 2);
+    animateDiceSkin(dice);
+    expect(shader.uniforms.uKnitTime.value).toBe(0);
+    expect(board.board.userData.skinTime.value).toBe(0);
+    expect(dice[6].emissiveIntensity).toBe(0.08);
+  } finally {
+    window.matchMedia = originalMatchMedia;
+    getContext.mockRestore();
+    now.mockRestore();
+  }
+});
+
 test('Wellspring keeps seats opaque and animates its well and gem dice on both boards', () => {
   const ctx = new Proxy({}, { get: () => () => {} });
   const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);

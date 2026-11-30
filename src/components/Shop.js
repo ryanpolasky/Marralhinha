@@ -39,7 +39,7 @@ const PACKS = {
     missing: 'No Halloween Pack purchase found yet. If you just bought it, wait a moment and try again.',
   },
   christmas: {
-    thanks: 'It fits! Your Cozy set is waiting in the locker.',
+    thanks: 'It fits! Your Ugly Sweater set is waiting in the locker.',
     missing: 'No Christmas Pack purchase found yet. If you just bought it, wait a moment and try again.',
   },
 };
@@ -619,7 +619,7 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             <PackArtwork kind="christmas" shop={shop} className="pack-card-art" />
             <div className="pack-card-body">
               <div className="pack-card-row"><h3>{t('Christmas Pack')}</h3><span className="pack-card-price">{hasChristmas ? t('Owned') : '$3.99'}</span></div>
-              <span className="pack-card-blurb">{t('Cozy badge and 6 hand-knit cosmetics. December only.')}</span>
+              <span className="pack-card-blurb">{t('Jolly badge and 6 hand-knit cosmetics. December only.')}</span>
             </div>
           </button>}
         </div>
@@ -694,11 +694,11 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             {pack === 'christmas' && (
               <div className="christmas-shop-body pack-sheet-body">
                 <div className="christmas-shop-head"><span className="christmas-eyebrow">{t('Someone made you something')}</span><h3>{t('Christmas Pack')}</h3><span className="christmas-price">$3.99 USD · one time</span></div>
-                <p>{t("It's itchy, it's a little big, and you're wearing it to dinner. A permanent Cozy badge and six hand-knit cosmetics, kill effect included. Only the look changes; never the gameplay.")}</p>
+                <p>{t("It's itchy, it's a little big, and you're wearing it to dinner. A permanent Jolly badge and six hand-knit cosmetics, kill effect included. Only the look changes; never the gameplay.")}</p>
                 <PackItems kind="christmas" peek={peeker} />
                 <p className="christmas-note">Thanks for spending December here. Grandma says it'll fit once you grow into it.</p>
                 <div className="christmas-actions">
-                  {hasChristmas ? <span className="christmas-owned">{t('Your Cozy set is waiting in the locker. Wear it with pride.')}</span> : (
+                  {hasChristmas ? <span className="christmas-owned">{t('Your Ugly Sweater set is waiting in the locker. Wear it with pride.')}</span> : (
                     <button className="btn primary" disabled={!shop?.christmas?.skuId || shop.christmas.open === false || !!syncing} onClick={() => purchasePack('christmas')}>{t(christmasLabel)}</button>
                   )}
                   {shop?.christmas?.skuId && account.discordLinked && !hasChristmas && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('christmas')}>{syncing === 'christmas' ? t('Checking…') : t('Already purchased? Check access')}</button>}

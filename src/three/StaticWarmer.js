@@ -23,7 +23,10 @@ export const probeMaterials = () => {
   const marble = marbleSkin('marble.unlucky', 0);
   const board = boardSkin('board.unlucky');
   const well = boardSkin('board.wellspring');
-  return [...base, marble.material, ...board.surfaces, ...diceSkin('dice.unlucky'), marbleSkin('marble.wellspring', 0).material, ...well.surfaces, ...diceSkin('dice.wellspring'), TAPE_MATERIAL, SEEP_MATERIAL, ...warmBucket().materials, new THREE.MeshBasicMaterial({ toneMapped: false })];
+  const sweater = boardSkin('board.christmas');
+  return [...base, marble.material, ...board.surfaces, ...diceSkin('dice.unlucky'), marbleSkin('marble.wellspring', 0).material, ...well.surfaces, ...diceSkin('dice.wellspring'),
+    marbleSkin('marble.christmas', 0).material, ...sweater.surfaces, ...diceSkin('dice.christmas'),
+    TAPE_MATERIAL, SEEP_MATERIAL, ...warmBucket().materials, new THREE.MeshBasicMaterial({ toneMapped: false })];
 };
 
 export const buildProbes = (materials) => {
