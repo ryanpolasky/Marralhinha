@@ -20,7 +20,7 @@ import { useHandoff, useRollPending, useStartPending } from './game/pending';
 import BOARDS from './shared/boards.json';
 import Home from './components/Home';
 import ChristmasHome from './components/ChristmasHome';
-import ChristmasDeparture from './components/ChristmasDeparture';
+import ChristmasWipe from './components/ChristmasWipe';
 import Lobby from './components/Lobby';
 import LocalLobby from './components/LocalLobby';
 import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
@@ -102,7 +102,12 @@ const storedRoom = () => {
 const urlCode = () => (new URLSearchParams(window.location.search).get('room') || '').toUpperCase();
 const setUrl = (code) => {
   if (IS_ACTIVITY) return;
-  window.history.replaceState(null, '', code ? `?room=${code}` : window.location.pathname);
+  const christmas = new URLSearchParams(window.location.search).get('christmas');
+  const params = new URLSearchParams();
+  if (code) params.set('room', code);
+  if (christmas === 'on' || christmas === 'off') params.set('christmas', christmas);
+  const search = params.toString();
+  window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
 };
 
 const App = () => {
@@ -482,7 +487,6 @@ const App = () => {
 
   useEffect(() => {
     if (!localLaunch.current) return;
-    window.history.replaceState(null, '', window.location.pathname);
     openLocal(savedGameExists());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -740,7 +744,9 @@ const App = () => {
 
   return (
     <LocaleContext.Provider value={language}>
-    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`} data-christmas={christmasHome ? '' : undefined}>
+    <ChristmasWipe home={christmasHome} destination={!!localView || inRoom}>
+    {(wipe, returning) => (
+    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`} data-christmas={christmasHome ? '' : undefined} inert={returning ? '' : undefined}>
       <svg className="puddle-filter-defs" aria-hidden="true" focusable="false">
         <filter id="puddle-wave" x="-10%" y="-10%" width="120%" height="125%">
           <feTurbulence type="fractalNoise" baseFrequency="0.018 0.08" numOctaves="2" seed="8">
@@ -782,7 +788,7 @@ const App = () => {
       {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
-      <ChristmasDeparture home={christmasHome} destination={!!localView || inRoom} />
+      {wipe}
       {account && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}
@@ -820,6 +826,8 @@ const App = () => {
       )}
       <DialogHost />
     </div>
+    )}
+    </ChristmasWipe>
     </LocaleContext.Provider>
   );
 };
