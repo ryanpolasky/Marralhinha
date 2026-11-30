@@ -5,6 +5,7 @@ import { sfx } from '../game/sound';
 import { Coin, TagBadge } from './Economy';
 import { Bug, Close } from './Icons';
 import { ago } from './Stats';
+import { useT } from '../i18n';
 
 export const KIND_LABEL = { bug: 'Bug report', idea: 'Feature idea' };
 
@@ -23,6 +24,7 @@ export const giftLabel = (gift) => {
 export const StatusPill = ({ status }) => <span className={`report-status ${status}`}>{status}</span>;
 
 export function ReportModal({ onClose, notify, reports }) {
+  const t = useT();
   const [kind, setKind] = useState('bug');
   const [text, setText] = useState('');
   const [mine, setMine] = useState(reports || null);
@@ -64,24 +66,24 @@ export function ReportModal({ onClose, notify, reports }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal report-modal" role="dialog" aria-modal="true" aria-label="Report a bug or suggest a feature" onClick={(e) => e.stopPropagation()}>
+      <div className="panel modal report-modal" role="dialog" aria-modal="true" aria-label={t('Report a bug or suggest a feature')} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>
-            <Bug /> Report & ideas
+            <Bug /> {t('Report & ideas')}
           </h2>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
 
         <form className="report-form" onSubmit={submit}>
-          <div className="report-kinds" role="radiogroup" aria-label="Report type">
+          <div className="report-kinds" role="radiogroup" aria-label={t('Report type')}>
             {[
               ['bug', 'Found a bug'],
               ['idea', 'Suggest a feature'],
             ].map(([key, label]) => (
               <button key={key} type="button" role="radio" aria-checked={kind === key} className={`report-kind${kind === key ? ' on' : ''}`} onClick={() => setKind(key)}>
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
@@ -91,20 +93,20 @@ export function ReportModal({ onClose, notify, reports }) {
             maxLength={600}
             rows={4}
             onChange={(e) => setText(e.target.value)}
-            placeholder={kind === 'bug' ? 'What happened? What were you doing when it went wrong?' : 'What would make the game better? (Cosmetic ideas welcome!)'}
-            aria-label={kind === 'bug' ? 'Describe the bug' : 'Describe your idea'}
+            placeholder={kind === 'bug' ? t('What happened? What were you doing when it went wrong?') : t('What would make the game better? (Cosmetic ideas welcome!)')}
+            aria-label={kind === 'bug' ? t('Describe the bug') : t('Describe your idea')}
           />
           <div className="report-form-foot">
-            <span className="muted small-text">Ryan can reply here - you'll see it next time you log in.</span>
+            <span className="muted small-text">{t("Ryan can reply here - you'll see it next time you log in.")}</span>
             <button className="btn primary" type="submit" disabled={busy || text.trim().length < 5}>
-              Send
+              {t('Send')}
             </button>
           </div>
         </form>
 
         {mine?.length > 0 && (
           <>
-            <h3 className="profile-section">Your reports</h3>
+            <h3 className="profile-section">{t('Your reports')}</h3>
             <div className="report-list ideas-reports">
               {mine.map((r) => (
                 <div key={r.id} className={`report ${r.status}`}>
@@ -115,7 +117,7 @@ export function ReportModal({ onClose, notify, reports }) {
                   </div>
                   <p className="report-text-view">{r.text}</p>
                   {r.response && <p className="report-response">“{r.response}”</p>}
-                  {r.gift && <p className="report-gift muted small-text">Gift attached: {giftLabel(r.gift)}{r.claimed ? ' · claimed' : ''}</p>}
+                  {r.gift && <p className="report-gift muted small-text">{t('Gift attached:')} {giftLabel(r.gift)}{r.claimed ? ` ${t('· claimed')}` : ''}</p>}
                 </div>
               ))}
             </div>
@@ -128,6 +130,7 @@ export function ReportModal({ onClose, notify, reports }) {
 
 // The "you've got mail" modal: dev replies to your reports, with claim buttons for attached gifts
 export function RepliesModal({ replies: incoming, onClose, onClaim }) {
+  const t = useT();
   // Snapshot the pile on open: claimed reports drop out of the profile, but the "Claimed!" line should stay
   const [replies] = useState(incoming);
   const [results, setResults] = useState({});
@@ -164,14 +167,14 @@ export function RepliesModal({ replies: incoming, onClose, onClaim }) {
   const remaining = replies.filter((r) => !results[r.id]);
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal report-modal" role="dialog" aria-modal="true" aria-label="Replies to your reports" onClick={(e) => e.stopPropagation()}>
+      <div className="panel modal report-modal" role="dialog" aria-modal="true" aria-label={t('Replies to your reports')} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>You've got mail!</h2>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <h2>{t("You've got mail!")}</h2>
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
-        <p className="muted">Ryan answered {replies.length === 1 ? 'your report' : `${replies.length} of your reports`}:</p>
+        <p className="muted">{t(replies.length === 1 ? 'Ryan answered your report:' : 'Ryan answered {count} of your reports:', { count: replies.length })}</p>
 
         <div className="report-list">
           {replies.map((r) => {
@@ -180,21 +183,21 @@ export function RepliesModal({ replies: incoming, onClose, onClaim }) {
               <div key={r.id} className={`report resolved${done ? ' done' : ''}`}>
                 <div className="report-head">
                   <span className={`report-kind-tag ${r.kind}`}>{KIND_LABEL[r.kind]}</span>
-                  <TagBadge tag="dev" small title="Replied by a Dev" />
+                  <TagBadge tag="dev" small title={t('Replied by a Dev')} />
                   <span className="muted small-text">{ago(r.resolvedAt || r.createdAt)}</span>
                 </div>
                 <p className="report-text-view muted">{r.text}</p>
                 {r.response && <p className="report-response big">{r.response}</p>}
                 {done ? (
-                  <p className="report-gift-result">{done === 'ok' ? 'Marked as read' : done}</p>
+                  <p className="report-gift-result">{done === 'ok' ? t('Marked as read') : done}</p>
                 ) : (
                   <button className={`btn ${r.gift ? 'primary' : 'secondary'}`} disabled={busy === r.id} onClick={() => act(r)}>
                     {r.gift ? (
                       <>
-                        <Coin size={16} /> Claim {giftLabel(r.gift)}
+                        <Coin size={16} /> {t('Claim')} {giftLabel(r.gift)}
                       </>
                     ) : (
-                      'Got it, thanks!'
+                      t('Got it, thanks!')
                     )}
                   </button>
                 )}
@@ -205,7 +208,7 @@ export function RepliesModal({ replies: incoming, onClose, onClaim }) {
 
         {!remaining.length && (
           <button className="btn primary block" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         )}
       </div>

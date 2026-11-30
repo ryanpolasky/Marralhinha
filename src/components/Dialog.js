@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '../i18n';
 
 let show = null;
 
@@ -13,6 +14,7 @@ export function ask(options) {
 }
 
 export function DialogHost() {
+  const t = useT();
   const [dialog, setDialog] = useState(null);
   const confirmRef = useRef(null);
 
@@ -53,17 +55,17 @@ export function DialogHost() {
   return createPortal(
     <div className="modal-backdrop dialog-backdrop" onClick={() => close(false)}>
       <div className="panel modal dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="dialog-title">{title}</h2>
-        {message && <p className="dialog-message">{message}</p>}
+        <h2 id="dialog-title">{t(title)}</h2>
+        {message && <p className="dialog-message">{t(message)}</p>}
         {body}
         <div className="dialog-actions">
           {cancel !== null && (
             <button className="btn ghost" onClick={() => close(false)}>
-              {cancel}
+              {t(cancel)}
             </button>
           )}
           <button ref={confirmRef} className={`btn ${tone === 'danger' ? 'danger' : 'primary'}`} onClick={() => close(true)}>
-            {confirm}
+            {t(confirm)}
           </button>
         </div>
       </div>

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { post } from '../net/api';
 import { ITEMS } from '../game/catalog';
 import { Coins, ItemCard, PreviewStage, TagBadge } from './Economy';
+import { useT } from '../i18n';
 
 export const LUCKY_FULL_SET_COINS = 2500;
 
 export default function LuckyClaim({ account, race = 'lucky', onClaimed, onLater, notify }) {
+  const t = useT();
   const status = account[race];
   const claim = status.pending[0];
   const set = status.set;
@@ -60,16 +62,16 @@ export default function LuckyClaim({ account, race = 'lucky', onClaimed, onLater
                   disabled={owned || busy}
                   onClick={() => setPick(id)}
                   label={owned ? `${ITEMS[id].name}, already owned` : `Pick ${ITEMS[id].name}`}
-                  footer={owned ? <span className="item-price owned">Owned</span> : null}
+                  footer={owned ? <span className="item-price owned">{t('Owned')}</span> : null}
                 />
               );
             })}
           </div>
         </div>
         <div className="row center lucky-claim-actions">
-          <button className="btn ghost" disabled={busy} onClick={onLater}>Later</button>
+          <button className="btn ghost" disabled={busy} onClick={onLater}>{t('Later')}</button>
           <button className="btn primary" disabled={busy} onClick={confirm}>
-            {busy ? 'Claiming…' : chosen ? `Claim ${ITEMS[chosen].name}` : <>Collect <Coins amount={LUCKY_FULL_SET_COINS} animate={false} /></>}
+            {busy ? t('Claiming…') : chosen ? t('Claim {item}', { item: ITEMS[chosen].name }) : <>{t('Collect')} <Coins amount={LUCKY_FULL_SET_COINS} animate={false} /></>}
           </button>
         </div>
         {status.pending.length > 1 && <p className="muted small-text center">{status.pending.length - 1} more pick{status.pending.length > 2 ? 's' : ''} after this one</p>}

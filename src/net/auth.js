@@ -12,7 +12,7 @@ async function activityLogin() {
   await sdk.ready();
   discordSdk = sdk;
   const { code } = await sdk.commands.authorize({ client_id: clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
-  const { token, accessToken, profile } = await post('/auth/discord/activity', { code });
+  const { token, accessToken, profile } = await post('/auth/discord/activity', { code, locale: navigator.language });
   setToken(token);
   await sdk.commands.authenticate({ access_token: accessToken });
   return { profile, instanceId: sdk.instanceId };
@@ -29,19 +29,19 @@ async function webLogin(preferredName) {
     window.history.replaceState(null, '', rest ? `?${rest}` : window.location.pathname);
   }
   if (loginCode) {
-    const { token, profile } = await post('/auth/redeem', { code: loginCode });
+    const { token, profile } = await post('/auth/redeem', { code: loginCode, locale: navigator.language });
     setToken(token);
     return { profile, notice: 'Logged in with Discord! Your progress is saved to your account.' };
   }
   if (getToken()) {
     try {
-      return { profile: (await api('/me')).profile, notice: loginError ? 'Discord login was cancelled.' : null };
+      return { profile: (await post('/auth/resume', { locale: navigator.language })).profile, notice: loginError ? 'Discord login was cancelled.' : null };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status !== 401) throw err;
       setToken(null);
     }
   }
-  const { token, profile } = await post('/auth/guest', { name: preferredName || randomNickname() });
+  const { token, profile } = await post('/auth/guest', { name: preferredName || randomNickname(), locale: navigator.language });
   setToken(token);
   return { profile, notice: null };
 }

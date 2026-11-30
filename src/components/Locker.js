@@ -4,12 +4,14 @@ import { SEAT_COLORS } from '../game/geometry';
 import { ItemCard, PreviewStage, RarityTag, TagBadge, visibleTags } from './Economy';
 import { warmBoardSkin } from '../game/skinWarm';
 import { Close } from './Icons';
+import { useT } from '../i18n';
 
 const THUMB_BATCH = 6;
 const TAGS_TAB = 'tags';
 const MAX_SHORTHANDS = 2;
 
 export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop }) {
+  const t = useT();
   const [slot, setSlot] = useState('marble');
   const [selected, setSelected] = useState(account.equipped.marble);
   const [seat, setSeat] = useState(0);
@@ -68,13 +70,13 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal locker-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Locker">
+      <div className="panel modal locker-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Locker')}>
         <div className="modal-head">
-          <h2>Locker</h2>
+          <h2>{t('Locker')}</h2>
           <span className="muted">
-            {collected} / {pool.length} collected
+            {t('{count} / {total} collected', { count: collected, total: pool.length })}
           </span>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -82,14 +84,14 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
         <div className="tabs" ref={tabsRef}>
           {SLOT_KEYS.map((key) => (
             <button key={key} className={`tab${slot === key ? ' active' : ''}`} onClick={() => setSlot(key)}>
-              {SLOTS[key].label}
+              {t(SLOTS[key].label)}
               <span className="tab-count">
                 {slotItems(key).filter((i) => owns(i.id)).length}/{slotItems(key).length}
               </span>
             </button>
           ))}
           <button className={`tab${slot === TAGS_TAB ? ' active' : ''}`} onClick={() => setSlot(TAGS_TAB)}>
-            Tags
+            {t('Tags')}
             <span className="tab-count">
               {(account.tags || []).includes('dev') ? TAG_KEYS.length : (account.tags || []).filter((t) => TAGS[t]).length}/{TAG_KEYS.length}
             </span>
@@ -105,9 +107,9 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
               <>
                 <PreviewStage itemId={item.id} seat={seat} playerName={account.name} replay={replay} />
                 {slot === 'marble' && (
-                  <div className="seat-picker" aria-label="Preview color">
+                  <div className="seat-picker" aria-label={t('Preview color')}>
                     {SEAT_COLORS.map((c, i) => (
-                      <button key={i} className={`marble-dot mini${seat === i ? ' active' : ''}`} style={{ '--seat': c.main, '--seat-light': c.light }} onClick={() => setSeat(i)} aria-label={c.name} />
+                      <button key={i} className={`marble-dot mini${seat === i ? ' active' : ''}`} style={{ '--seat': c.main, '--seat-light': c.light }} onClick={() => setSeat(i)} aria-label={t(c.name)} />
                     ))}
                   </div>
                 )}
@@ -118,19 +120,19 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                   {item.note && <p className="muted item-note">{item.note}</p>}
                   {owns(item.id) ? (
                     <button className="btn primary block" disabled={isEquipped} onClick={() => onEquip(slot, item.id)}>
-                      {isEquipped ? 'Equipped' : 'Equip'}
+                      {isEquipped ? t('Equipped') : t('Equip')}
                     </button>
                   ) : item.tag ? (
                     <div className="exclusive-note">
-                      <TagBadge tag={item.tag} /> {TAGS[item.tag].unlock || `Only players with the ${TAGS[item.tag].label} tag can wear this.`}
+                      <TagBadge tag={item.tag} /> {TAGS[item.tag].unlock || t('Only players with the {tag} tag can wear this.', { tag: TAGS[item.tag].label })}
                     </div>
                   ) : item.unobtainable ? (
-                    <div className="exclusive-note">No longer obtainable.</div>
+                    <div className="exclusive-note">{t('No longer obtainable.')}</div>
                   ) : item.set ? (
-                    <div className="exclusive-note">Part of the {SETS[item.set].name} set. Pull the whole set from a Golden Chest.</div>
+                    <div className="exclusive-note">{t('Part of the {set} set. Pull the whole set from a Golden Chest.', { set: SETS[item.set].name })}</div>
                   ) : (
                     <button className="btn secondary block" onClick={onShop}>
-                      Find it in the shop
+                      {t('Find it in the shop')}
                     </button>
                   )}
                 </div>
@@ -142,7 +144,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
             {gone.length > 0 && (
               <details key={slot} className="locker-unobtainable" open={gone.some((i) => owns(i.id))}>
                 <summary>
-                  Unobtainable
+                  {t('Unobtainable')}
                   <span className="tab-count">
                     {gone.filter((i) => owns(i.id)).length}/{gone.length}
                   </span>
@@ -159,6 +161,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
 }
 
 function TagsPane({ account, ownedTags, onTagLoadout }) {
+  const t = useT();
   const [selected, setSelected] = useState(ownedTags[0] || TAG_KEYS[0]);
   const isDev = (account.tags || []).includes('dev');
   const held = (tag) => isDev || (account.tags || []).includes(tag);
@@ -178,19 +181,19 @@ function TagsPane({ account, ownedTags, onTagLoadout }) {
           <h3>{info.label}</h3>
           <p className="muted">{info.source}</p>
           {hidden(selected) ? (
-            <div className="exclusive-note">Hidden while you carry the Dev tag.</div>
+            <div className="exclusive-note">{t('Hidden while you carry the Dev tag.')}</div>
           ) : (
             held(selected) && (
               <>
                 <button className={`btn ${main === selected ? 'secondary' : 'primary'} block`} onClick={() => (main === selected ? onTagLoadout(null, shorthands) : onTagLoadout(selected, shorthands.filter((t) => t !== selected)))}>
-                  {main === selected ? 'Remove main tag' : 'Make main tag'}
+                  {main === selected ? t('Remove main tag') : t('Make main tag')}
                 </button>
                 {main !== selected && (
                   <button className="btn secondary block" disabled={full && !shorthands.includes(selected)} onClick={() => onTagLoadout(main, shorthands.includes(selected) ? shorthands.filter((t) => t !== selected) : [...shorthands, selected])}>
-                    {shorthands.includes(selected) ? 'Remove shorthand' : full ? `Shorthands full (${MAX_SHORTHANDS}/${MAX_SHORTHANDS})` : 'Add as shorthand'}
+                    {shorthands.includes(selected) ? t('Remove shorthand') : full ? t('Shorthands full ({count}/{count})', { count: MAX_SHORTHANDS }) : t('Add as shorthand')}
                   </button>
                 )}
-                {['lucky', 'unlucky'].includes(selected) && <p className="muted">Always shown while you hold it.</p>}
+                {['lucky', 'unlucky'].includes(selected) && <p className="muted">{t('Always shown while you hold it.')}</p>}
               </>
             )
           )}
@@ -201,7 +204,7 @@ function TagsPane({ account, ownedTags, onTagLoadout }) {
           <button key={tag} className={`item-card tag-card${held(tag) ? '' : ' locked'}${selected === tag ? ' selected' : ''}${main === tag ? ' equipped' : ''}`} style={{ '--rarity': TAGS[tag].color }} onClick={() => setSelected(tag)}>
             <TagBadge tag={tag} />
             <span className="item-name">{TAGS[tag].label}</span>
-            <span className="muted tag-card-state">{roleOf(tag)}</span>
+            <span className="muted tag-card-state">{t(roleOf(tag))}</span>
           </button>
         ))}
       </div>

@@ -3,6 +3,7 @@ import { Coins, Nameplate, TagBadges } from './Economy';
 import { IS_ACTIVITY } from '../net/config';
 import { ChestIcon, GiftIcon, Hanger, Mail, Shield, Trophy, DiscordMark as DiscordLogo } from './Icons';
 import { SettingsButton } from './Settings';
+import { useT } from '../i18n';
 
 // Screens pad their top by the bar's real bottom edge, so a wrapped or resized bar never covers a panel
 function useBarHeight(ref) {
@@ -54,6 +55,7 @@ const Dots = () => (
 );
 
 function OverflowMenu({ items, alert }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -64,7 +66,7 @@ function OverflowMenu({ items, alert }) {
   }, [open]);
   return (
     <div className="bar-more" ref={ref}>
-      <button type="button" className={`bar-btn more-btn${alert ? ' alert' : ''}`} onClick={() => setOpen((o) => !o)} aria-label="More" aria-expanded={open} title="More">
+      <button type="button" className={`bar-btn more-btn${alert ? ' alert' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={t('More')} aria-expanded={open} title={t('More')}>
         <Dots />
       </button>
       {open && (
@@ -83,17 +85,18 @@ function OverflowMenu({ items, alert }) {
 }
 
 export default function AccountBar({ account, discordEnabled, onShop, onLocker, onProfile, onDaily, onDiscord, onSignOut, onAdmin, onBoards, onReport, onMail, onPainterColor }) {
+  const t = useT();
   const ref = useRef(null);
   useBarHeight(ref);
   const daily = account?.daily;
   const mailCount = account?.replies?.length || 0;
   const items = account
     ? [
-        daily && { key: 'daily', label: daily.available ? 'Daily' : `Day ${daily.streak}`, icon: <GiftIcon />, onClick: onDaily, disabled: !daily.available, ready: daily.available, title: daily.available ? `Claim ${daily.reward} (day ${daily.streak})` : 'Come back tomorrow', className: `bar-btn daily${daily.available ? ' ready' : ''}` },
-        { key: 'shop', label: 'Shop', icon: <ChestIcon />, onClick: onShop, className: 'bar-btn shop' },
-        { key: 'locker', label: 'Locker', icon: <Hanger />, onClick: onLocker, className: 'bar-btn locker' },
-        onBoards && { key: 'boards', label: 'Boards', icon: <Trophy />, onClick: onBoards, title: 'Leaderboards', className: 'bar-btn boards' },
-        mailCount > 0 && onMail && { key: 'mail', label: 'Mail', icon: <Mail />, onClick: onMail, count: mailCount, title: `${mailCount} repl${mailCount === 1 ? 'y' : 'ies'} from Ryan`, className: 'bar-btn mail has-mail' },
+        daily && { key: 'daily', label: daily.available ? t('Daily') : t('Day {day}', { day: daily.streak }), icon: <GiftIcon />, onClick: onDaily, disabled: !daily.available, ready: daily.available, title: daily.available ? t('Claim {reward} (day {day})', { reward: daily.reward, day: daily.streak }) : t('Come back tomorrow'), className: `bar-btn daily${daily.available ? ' ready' : ''}` },
+        { key: 'shop', label: t('Shop'), icon: <ChestIcon />, onClick: onShop, className: 'bar-btn shop' },
+        { key: 'locker', label: t('Locker'), icon: <Hanger />, onClick: onLocker, className: 'bar-btn locker' },
+        onBoards && { key: 'boards', label: t('Boards'), icon: <Trophy />, onClick: onBoards, title: t('Leaderboards'), className: 'bar-btn boards' },
+        mailCount > 0 && onMail && { key: 'mail', label: t('Mail'), icon: <Mail />, onClick: onMail, count: mailCount, title: t(mailCount === 1 ? '{count} reply from Ryan' : '{count} replies from Ryan', { count: mailCount }), className: 'bar-btn mail has-mail' },
         account.admin && { key: 'admin', label: 'Admin', icon: <Shield />, onClick: onAdmin, title: 'Manage players and tags', className: 'bar-btn admin-btn' },
       ].filter(Boolean)
     : [];
@@ -106,7 +109,7 @@ export default function AccountBar({ account, discordEnabled, onShop, onLocker, 
   return (
     <div className="account-bar" ref={ref}>
       <Nameplate plate={account.equipped.nameplate} className="account-plate">
-        <button type="button" className="account-profile-btn" onClick={onProfile} title="View your profile and stats" aria-label="View your profile and stats">
+        <button type="button" className="account-profile-btn" onClick={onProfile} title={t('View your profile and stats')} aria-label={t('View your profile and stats')}>
           <span className="level-badge">{account.level}</span>
           <span className="account-info">
             <span className="account-name-row">
@@ -119,16 +122,16 @@ export default function AccountBar({ account, discordEnabled, onShop, onLocker, 
           </span>
         </button>
         {account.discordLinked && !IS_ACTIVITY && (
-          <button className="discord-linked" onClick={onSignOut} title="Signed in with Discord. Click to sign out.">
+          <button className="discord-linked" onClick={onSignOut} title={t('Signed in with Discord. Click to sign out.')}>
             <DiscordLogo />
           </button>
         )}
       </Nameplate>
 
       {!IS_ACTIVITY && discordEnabled && !account.discordLinked && (
-        <button className="discord-signin" onClick={onDiscord} title="Save your progress to your Discord account">
+        <button className="discord-signin" onClick={onDiscord} title={t('Save your progress to your Discord account')}>
           <DiscordLogo />
-          <span>Sign in with Discord</span>
+          <span>{t('Sign in with Discord')}</span>
         </button>
       )}
 

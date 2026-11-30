@@ -80,7 +80,7 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       if (hits > GUEST_LIMIT_PER_HOUR) throw new ApiError('Too many new accounts from this network, try again later');
       const user = accounts.createUser({ name: req.body?.name || 'Player' });
       accounts.noteIp(user, req.ip);
-      return { token: accounts.createSession(user.id), profile: profileOf(user.id) };
+      return { token: accounts.createSession(user.id, { browserLocale: req.body?.locale }), profile: profileOf(user.id) };
     })
   );
 
@@ -118,11 +118,12 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       const state = take(`state:${req.query.state}`);
       if (!state || !req.query.code) return back('login_error=cancelled');
       const tokens = await discord.exchangeCode(req.query.code, { redirect: discord.redirectUri() });
-      const user = accounts.loginDiscord(await discord.fetchUser(tokens.access_token), state.guestId);
+      const me = await discord.fetchUser(tokens.access_token);
+      const user = accounts.loginDiscord(me, state.guestId);
       if (accounts.banReason(user, req.ip)) return back('login_error=banned');
       accounts.noteIp(user, req.ip);
       const code = randomKey();
-      put(`login:${code}`, accounts.createSession(user.id), 2 * 60 * 1000);
+      put(`login:${code}`, accounts.createSession(user.id, { discordLocale: me.locale }), 2 * 60 * 1000);
       onProfileChange(user.id);
       return back(`login=${code}`);
     } catch (err) {
@@ -165,6 +166,7 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       if (!user) throw new ApiError('That login link expired, please try again');
       const banned = accounts.banReason(user, req.ip);
       if (banned) throw new ApiError(banned);
+      accounts.resumeLocale(user.id, token, req.body?.locale);
       try { await syncPurchases(user.id); } catch (err) { console.error('[purchases]', err); }
       return { token, profile: profileOf(user.id) };
     })
@@ -176,19 +178,25 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       if (!discord.isEnabled()) throw new ApiError('Discord is not configured on this server');
       if (!req.body?.code) throw new ApiError('Missing authorization code');
       const tokens = await discord.exchangeCode(req.body.code);
-      const user = accounts.loginDiscord(await discord.fetchUser(tokens.access_token));
+      const me = await discord.fetchUser(tokens.access_token);
+      const user = accounts.loginDiscord(me);
       const banned = accounts.banReason(user, req.ip);
       if (banned) throw new ApiError(banned);
       accounts.noteIp(user, req.ip);
       try { await syncPurchases(user.id); } catch (err) { console.error('[purchases]', err); }
-      return { token: accounts.createSession(user.id), accessToken: tokens.access_token, profile: profileOf(user.id) };
+      return { token: accounts.createSession(user.id, { discordLocale: me.locale, browserLocale: req.body.locale }), accessToken: tokens.access_token, profile: profileOf(user.id) };
     })
   );
 
-  router.get('/me', auth, handle(async (req) => {
+  const loadMe = handle(async (req) => {
     try { await syncPurchases(req.user.id); } catch (err) { console.error('[purchases]', err); }
     return { profile: profileOf(req.user.id) };
-  }));
+  });
+  router.get('/me', auth, loadMe);
+  router.post('/auth/resume', auth, (req, res) => {
+    accounts.resumeLocale(req.user.id, req.token, req.body?.locale);
+    return loadMe(req, res);
+  });
 
   router.post(
     '/me/luckiest/claim',

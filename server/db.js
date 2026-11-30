@@ -161,6 +161,8 @@ const MIGRATIONS = [
   ['users', 'last_ip', 'TEXT'],
   ['users', 'lucky_picks', 'INTEGER NOT NULL DEFAULT 0'],
   ['users', 'unlucky_picks', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'locale', 'TEXT'],
+  ['users', 'locale_from_discord', 'INTEGER NOT NULL DEFAULT 0'],
   ['match_players', 'roll_count', 'INTEGER'],
   ['match_players', 'six_count', 'INTEGER'],
 ];

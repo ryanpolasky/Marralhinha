@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ITEMS, CURRENCY, TAGS, skinKey, rarityOf } from '../game/catalog';
 import { SEAT_COLORS } from '../game/geometry';
 import WellspringName from './WellspringName';
+import { useT } from '../i18n';
 
 const ItemPreview = lazy(() => import('../three/Preview'));
 
@@ -57,10 +58,11 @@ export function Nameplate({ plate, children, className = '', style }) {
 }
 
 export function RarityTag({ rarity, item }) {
+  const t = useT();
   const r = item ? rarityOf(item) : rarityOf({ rarity });
   return (
     <span className={`rarity-tag rarity-${item?.rarity || rarity}${item?.tag ? ` tag-${item.tag}` : ''}`} style={{ '--rarity': r.color }}>
-      {r.label}
+      {t(r.label)}
     </span>
   );
 }
@@ -245,6 +247,7 @@ function ModelStage({ itemId, seat, color, replay }) {
 }
 
 export function ItemCard({ itemId, owned = true, equipped = false, selected = false, onClick, onPointerEnter, onPointerLeave, onFocus, onBlur, footer, seat = 0, label, disabled = false, thumbLoading = false }) {
+  const t = useT();
   const item = ITEMS[itemId];
   const rarity = rarityOf(item);
   return (
@@ -263,9 +266,9 @@ export function ItemCard({ itemId, owned = true, equipped = false, selected = fa
     >
       <span className="item-thumb-slot">{thumbLoading ? <span className="thumb thumb-loading" /> : <ItemThumb itemId={itemId} seat={seat} />}</span>
       <span className="item-name">{item.name}</span>
-      <span className="item-rarity">{rarity.short || rarity.label}</span>
-      {equipped && <span className="item-badge">Equipped</span>}
-      {!owned && !footer && <span className="item-lock">{item.id === 'dice.lucky' ? '7 days as Luckiest' : item.tag ? `${TAGS[item.tag]?.label || rarity.short} only` : 'Locked'}</span>}
+      <span className="item-rarity">{t(rarity.short || rarity.label)}</span>
+      {equipped && <span className="item-badge">{t('Equipped')}</span>}
+      {!owned && !footer && <span className="item-lock">{item.id === 'dice.lucky' ? t('7 days as Luckiest') : item.tag ? t('{tag} only', { tag: TAGS[item.tag]?.label || rarity.short }) : t('Locked')}</span>}
       {footer}
     </button>
   );

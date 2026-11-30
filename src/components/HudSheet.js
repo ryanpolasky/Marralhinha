@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '../i18n';
 
 const CLOSE_DRAG = 70;
 
 export default function HudSheet({ open, onClose, label = 'Game menu', children }) {
+  const t = useT();
   const [drag, setDrag] = useState(0);
   const start = useRef(null);
 
@@ -39,7 +41,7 @@ export default function HudSheet({ open, onClose, label = 'Game menu', children 
   };
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()} style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}>
+      <div className="sheet" role="dialog" aria-label={t(label)} onClick={(e) => e.stopPropagation()} style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}>
         <div className="sheet-grab" {...grab}>
           <span />
         </div>

@@ -225,6 +225,20 @@ export default function Analytics() {
           <Chart title="People signed in" rows={data.sessions} field="users" now={data.now} />
           <Chart title="Games finished" rows={matches.byDay} now={data.now} />
         </div>
+
+        <div className="stat-card">
+          <div className="stat-card-head">Player languages</div>
+          <div className="muted small-text">Latest detected locale per player, excluding drive-by guests.</div>
+          <div className="analytics-list">
+            {data.locales?.map(({ locale, players }) => (
+              <div key={locale ?? ''} className="admin-row static">
+                <span>{locale ?? 'Unknown'}</span>
+                <span className="admin-row-meta">{players.toLocaleString()} {players === 1 ? 'player' : 'players'}</span>
+              </div>
+            ))}
+            {!data.locales?.length && <div className="muted small-text">No player languages yet.</div>}
+          </div>
+        </div>
       </>
     );
   }

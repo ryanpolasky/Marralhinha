@@ -4,8 +4,10 @@ import { ITEMS, SLOTS, SLOT_KEYS, canUse, collectible } from '../game/catalog';
 import { ItemThumb, Nameplate, TagBadges } from './Economy';
 import { StatGrid, MatchHistory, RacePanels, MATCH_LIMIT } from './Stats';
 import { Close } from './Icons';
+import { useT } from '../i18n';
 
 export default function Profile({ account, onClose, onLocker, onReport, onClaimLucky, onClaimUnlucky, history }) {
+  const t = useT();
   const [matches, setMatches] = useState(history || null);
 
   useEffect(() => {
@@ -32,10 +34,10 @@ export default function Profile({ account, onClose, onLocker, onReport, onClaimL
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal profile-modal" role="dialog" aria-modal="true" aria-label="Your profile" onClick={(e) => e.stopPropagation()}>
+      <div className="panel modal profile-modal" role="dialog" aria-modal="true" aria-label={t('Your profile')} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>Profile</h2>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <h2>{t('Profile')}</h2>
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -53,17 +55,17 @@ export default function Profile({ account, onClose, onLocker, onReport, onClaimL
           </span>
         </Nameplate>
         <p className="profile-xp muted">
-          Level {account.level} · {account.into.toLocaleString()} / {account.need.toLocaleString()} XP to level {account.level + 1}
+          {t('Level')} {account.level} · {account.into.toLocaleString()} / {account.need.toLocaleString()} XP to level {account.level + 1}
         </p>
 
         <StatGrid stats={stats} />
 
         <RacePanels lucky={account.lucky} unlucky={account.unlucky} onClaimLucky={onClaimLucky} onClaimUnlucky={onClaimUnlucky} />
 
-        <h3 className="profile-section">Match history <span className="muted small-text">(last {MATCH_LIMIT})</span></h3>
+        <h3 className="profile-section">{t('Match history')} <span className="muted small-text">(last {MATCH_LIMIT})</span></h3>
         <MatchHistory matches={matches} meId={account.id} />
 
-        <h3 className="profile-section">Loadout</h3>
+        <h3 className="profile-section">{t('Loadout')}</h3>
         <div className="profile-loadout">
           {SLOT_KEYS.map((slot) => {
             const item = ITEMS[account.equipped[slot]];
@@ -85,11 +87,11 @@ export default function Profile({ account, onClose, onLocker, onReport, onClaimL
           </span>
           {onReport && (
             <button className="btn link" onClick={onReport}>
-              Found a bug?
+              {t('Found a bug?')}
             </button>
           )}
           <button className="btn secondary" onClick={onLocker}>
-            Open locker
+            {t('Open locker')}
           </button>
         </div>
       </div>

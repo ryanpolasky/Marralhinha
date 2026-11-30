@@ -14,6 +14,7 @@ The first time you open the game, a guest account is created for you automatical
 - The display name you pick (or a randomly generated one)
 - Your game progress: Marbucks balance, XP and level, games played, wins and captures, lootboxes opened, daily bonus streak, the cosmetics you own and the ones you have equipped
 - When the account was created and last used
+- Your browser language setting, such as `tr` or `pt-BR`
 - A login token, so the game remembers you. Only a one-way hash of this token is kept on the server.
 
 ### When you log in with Discord (on the website or as a Discord Activity)
@@ -22,6 +23,7 @@ The game asks Discord for the `identify` permission only. From that, it stores:
 - Your Discord user ID
 - Your Discord username or display name (used as your in-game name when a new account is created)
 - Your Discord avatar ID
+- Your Discord language setting when available, instead of your browser language
 
 The game does **not** get your email address, friends list, servers or messages. Discord access tokens are only used at login to look up your profile and are never saved on the server. If you log in with Discord after playing as a guest, your guest progress is merged into your Discord-linked account.
 
@@ -33,10 +35,12 @@ If you buy the Supporter Pack or the Halloween Pack, the server asks Discord whe
 - The server may keep basic error logs to help fix bugs. The hosting provider may also keep standard access logs (such as IP addresses and request times).
 
 ### Stored in your browser
-The game keeps three items in your browser's local storage: your login token, the room you were last in (so a refresh puts you back), and whether sound is muted. The game does not use cookies, analytics, advertising or tracking scripts, and its fonts are served by the game itself rather than by a third party.
+The game keeps your login token, the room you were last in (so a refresh puts you back), and game preferences in your browser's local storage. The game does not use cookies or third-party analytics, advertising or tracking scripts, and its fonts are served by the game itself.
 
 ## How your information is used
 To run the game: saving your progress and cosmetics, showing your name, level and cosmetics to other players at your table, paying out rewards, checking optional Supporter entitlements, preventing abuse, and fixing problems.
+
+The game uses your language setting to choose the interface language and counts players by language in a private dashboard to help decide which translations to add next.
 
 ## Who can see it
 - **Other players** at your table can see your display name, level, equipped cosmetics, what you do in the game (rolls, moves and reactions), and the chat messages you send. Please don't share personal information in chat.

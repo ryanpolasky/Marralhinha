@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { SEAT_COLORS } from '../game/geometry';
 import { openExternal } from '../net/auth';
 import { IS_ACTIVITY } from '../net/config';
+import { useT } from '../i18n';
 
 export const AUTHOR = {
   name: 'Ryan Polasky',
@@ -34,11 +35,12 @@ export function ExternalLink({ href, children, className }) {
 }
 
 export function LegalLinks({ className = '' }) {
+  const t = useT();
   return (
     <div className={`legal-links ${className}`}>
-      <ExternalLink href={LEGAL.terms}>Terms of Service</ExternalLink>
+      <ExternalLink href={LEGAL.terms}>{t('Terms of Service')}</ExternalLink>
       <span aria-hidden="true">·</span>
-      <ExternalLink href={LEGAL.privacy}>Privacy Policy</ExternalLink>
+      <ExternalLink href={LEGAL.privacy}>{t('Privacy Policy')}</ExternalLink>
     </div>
   );
 }
@@ -75,6 +77,7 @@ const Mail = () => (
 );
 
 export function AboutModal({ onClose }) {
+  const t = useT();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -83,13 +86,13 @@ export function AboutModal({ onClose }) {
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal about" role="dialog" aria-label="About this game" onClick={(e) => e.stopPropagation()}>
+      <div className="panel modal about" role="dialog" aria-label={t('About this game')} onClick={(e) => e.stopPropagation()}>
         <div className="about-marbles" aria-hidden="true">
           {SEAT_COLORS.map((c, i) => (
             <span key={i} className="marble-dot" style={{ '--seat': c.main, '--seat-light': c.light, '--i': i }} />
           ))}
         </div>
-        <h2>About this game</h2>
+        <h2>{t('About this game')}</h2>
         <div className="about-body">
           <div className="about-story">
             <p>
