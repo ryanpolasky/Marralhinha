@@ -150,6 +150,7 @@ const MIGRATIONS = [
   ['users', 'golden_die_unlocked_at', 'INTEGER'],
   ['users', 'supporter_entitlement_id', 'TEXT'],
   ['users', 'halloween_entitlement_id', 'TEXT'],
+  ['users', 'christmas_entitlement_id', 'TEXT'],
   ['users', 'painter_entitlement_id', 'TEXT'],
   ['users', 'painter_color', 'TEXT'],
   ['users', 'granted_packs', "TEXT NOT NULL DEFAULT '[]'"],

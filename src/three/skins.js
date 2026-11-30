@@ -250,6 +250,101 @@ function signalMarble(c, seat) {
   `);
 }
 
+function knitStitches(ctx, { x0 = 0, y0 = 0, w, h, cols, rows, colorAt, fuzz = 0, seed = 1, hi = 0.22 }) {
+  const rand = seeded(seed);
+  const sw = w / cols;
+  const sh = h / rows;
+  for (let r = -1; r <= rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const color = colorAt(((col % cols) + cols) % cols, Math.min(rows - 1, Math.max(0, r)));
+      const cx = x0 + (col + 0.5) * sw;
+      const cy = y0 + (r + 0.5) * sh;
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.translate(cx + side * sw * 0.22, cy);
+        ctx.rotate(side * -0.52);
+        ctx.fillStyle = mix(color, '#000000', 0.42);
+        ctx.beginPath();
+        ctx.ellipse(0, sh * 0.04, sw * 0.27, sh * 0.66, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, -sh * 0.02, sw * 0.23, sh * 0.6, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = mix(color, '#ffffff', hi);
+        ctx.beginPath();
+        ctx.ellipse(-side * sw * 0.03, -sh * 0.16, sw * 0.1, sh * 0.34, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = mix(color, '#000000', 0.25);
+        ctx.lineWidth = Math.max(0.6, sw * 0.03);
+        for (let f = -1; f <= 1; f += 2) {
+          ctx.beginPath();
+          ctx.moveTo(f * sw * 0.08, -sh * 0.5);
+          ctx.quadraticCurveTo(f * sw * 0.14, 0, f * sw * 0.06, sh * 0.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+  }
+  for (let i = 0; i < fuzz; i++) {
+    const x = x0 + rand() * w;
+    const y = y0 + rand() * h;
+    const a = rand() * TAU;
+    const l = sw * (0.15 + rand() * 0.35);
+    ctx.strokeStyle = `rgba(255,255,255,${0.05 + rand() * 0.12})`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
+  }
+}
+
+const SNOWFLAKE = ['...#...', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '...#...'];
+const KNIT_TREE = ['...#...', '..###..', '..###..', '.#####.', '..###..', '#######', '...#...'];
+
+function handKnit(c, seat, motif) {
+  const W = 1024, H = 512, cols = 36, rows = 21;
+  const { r, g, b } = new THREE.Color(c.main);
+  const ink = r * 0.213 + g * 0.715 + b * 0.072 > 0.48 ? '#653237' : '#f6deaf';
+  const isMotif = (col, row) => {
+    const patch = Math.floor(col / 9);
+    const x = col % 9 - 1;
+    const y = row - 2 - (patch % 2) * 6;
+    return motif[y]?.[x] === '#';
+  };
+  const [canvas, ctx] = makeCanvas(W, H);
+  ctx.fillStyle = mix(c.main, '#000000', 0.22);
+  ctx.fillRect(0, 0, W, H);
+  knitStitches(ctx, { w: W, h: H, cols, rows, colorAt: (col, row) => isMotif(col, row) ? ink : c.main, fuzz: 400, seed: 31 + seat, hi: 0.08 });
+  const [bump, bctx] = makeCanvas(W, H);
+  bctx.fillStyle = '#777';
+  bctx.fillRect(0, 0, W, H);
+  knitStitches(bctx, { w: W, h: H, cols, rows, colorAt: () => '#aaa' });
+  const [glow, gctx] = makeCanvas(W, H);
+  gctx.fillStyle = '#000';
+  gctx.fillRect(0, 0, W, H);
+  knitStitches(gctx, { w: W, h: H, cols, rows, colorAt: (col, row) => isMotif(col, row) ? '#fff' : '#000', hi: 0 });
+  const time = { value: 0 };
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  return {
+    map: finishMarble(canvas), bumpMap: finishMarble(bump), bumpScale: 0.55, roughness: 0.94,
+    sheen: 0.45, sheenColor: c.light, envMapIntensity: 0.62,
+    emissiveMap: finishMarble(glow), emissive: ink,
+    onBeforeCompile: (shader) => {
+      shader.uniforms.uKnitTime = time;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uKnitTime;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float passingStitch = pow(0.5 + 0.5 * cos((vEmissiveMapUv.y * 2.0 - uKnitTime) * 6.283185), 8.0);
+          totalEmissiveRadiance *= 0.1 + 0.85 * passingStitch;`);
+    },
+    customProgramCacheKey: () => 'marble-hand-knit',
+    animate: (_, t) => { time.value = motion?.matches ? 0 : t * 0.48 + seat * 0.18; },
+  };
+}
+
 const MARBLES = {
   wellspring: (c) => wellMarble(c),
   // Each face of an invisible cube gets the 16px ore block, projected from object space so it rolls with the marble
@@ -1355,6 +1450,9 @@ const MARBLES = {
       animate: (m, t) => (uniforms.uTime.value = t + seat * 1.3),
     };
   },
+  christmas: (c, seat) => handKnit(c, seat, KNIT_TREE),
+  'christmas-flake': (c, seat) => handKnit(c, seat, SNOWFLAKE),
+  'christmas-tree': (c, seat) => handKnit(c, seat, KNIT_TREE),
 };
 
 const hueGlsl = (name, sat) => `
@@ -1451,6 +1549,7 @@ const DICE = {
   beta: { bg: 'beta', pip: '#ffffff', one: '#ffd166', roughness: 0.3, clearcoat: 0.5 },
   supporter: { bg: 'supporter', pip: '#125058', one: '#125058', roughness: 0.14, metalness: 0.36, clearcoat: 1, extra: { iridescence: 0.26, envMapIntensity: 1.4 } },
   arcade: { bg: 'arcade', pip: '#ffe94d', one: '#ff4fd8', roughness: 0.4, clearcoat: 0.3 },
+  christmas: { bg: 'christmas', pip: '#f4efe4', one: '#f4efe4', roughness: 0.95, extra: { sheen: 1, sheenColor: new THREE.Color('#ffd6d6'), sheenRoughness: 0.6, envMapIntensity: 0.6 } },
   halloween: { bg: 'halloween', pip: '#ffcf80', one: '#ffe2a8', roughness: 0.16, metalness: 0.12, clearcoat: 1, extra: { iridescence: 0.2, envMapIntensity: 1.3 } },
   minecraft: { bg: 'minecraft', pip: '#2fd8e8', one: '#22d36a', roughness: 0.85 },
   defuse: { bg: 'defuse', pip: '#d9d3c1', one: '#cf2f28', roughness: 0.7 },
@@ -1605,6 +1704,10 @@ function dieBackground(ctx, style, size, value) {
       ctx.fillStyle = ring === 2 || ring === 3 ? (corner ? '#ff4fd8' : '#2fe6ff') : ring < 2 ? '#0a0520' : (x + y) % 2 ? '#140a2e' : '#1b0f40';
       ctx.fillRect(x * px, y * px, px, px);
     }
+  } else if (style === 'christmas') {
+    ctx.fillStyle = '#4d151c';
+    ctx.fillRect(0, 0, size, size);
+    knitStitches(ctx, { w: size, h: size, cols: 9, rows: 11, seed: 90 + value, hi: 0.06, colorAt: (_col, row) => (row === 0 || row === 10 ? '#4b5340' : '#842832') });
   } else if (style === 'halloween') {
     const g = ctx.createLinearGradient(0, 0, size, size);
     g.addColorStop(0, '#3a1658');
@@ -1945,6 +2048,50 @@ function blockPips(ctx, value, size, color, lit = true) {
 }
 
 const DIE_FACE_ORDER = [2, 5, 1, 6, 3, 4];
+const POM_PIP_MATERIAL = new THREE.MeshPhysicalMaterial({
+  color: '#f1dfb9', roughness: 1, sheen: 1, sheenColor: '#f5ead5', emissive: '#ffc982', emissiveIntensity: 0.08,
+});
+const pomMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const POM_GEOMETRIES = new WeakMap();
+
+export function diceGeometry(itemId, base) {
+  if (skinKey(itemId) !== 'christmas') return base;
+  if (POM_GEOMETRIES.has(base)) return POM_GEOMETRIES.get(base);
+  const size = base.parameters.width;
+  const puff = new THREE.SphereGeometry(1, 10, 8).toNonIndexed();
+  const pieces = [base];
+  DIE_FACE_ORDER.forEach((value, face) => {
+    const n = new THREE.Vector3().setComponent(Math.floor(face / 2), face % 2 ? -1 : 1);
+    const u = new THREE.Vector3(0, 1, 0).cross(n);
+    if (u.lengthSq() === 0) u.set(1, 0, 0);
+    const v = new THREE.Vector3().crossVectors(n, u);
+    const axis = new THREE.Vector3(0, 0, 1);
+    const q = new THREE.Quaternion().setFromUnitVectors(axis, n);
+    for (const [x, y] of PIPS[value]) {
+      const center = n.clone().multiplyScalar(size * 0.486).addScaledVector(u, (x - 0.5) * size * 0.87).addScaledVector(v, (0.5 - y) * size * 0.87);
+      const r = size * (value === 1 ? 0.16 : 0.112);
+      pieces.push(puff.clone().scale(r, r, r * 0.53).applyQuaternion(q).translate(...center));
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(base.attributes)) {
+    const array = new Float32Array(pieces.reduce((n, piece) => n + piece.attributes[name].array.length, 0));
+    let offset = 0;
+    for (const piece of pieces) {
+      const { array: data } = piece.attributes[name];
+      array.set(data, offset);
+      offset += data.length;
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(array, attr.itemSize));
+  }
+  for (const { start, count, materialIndex } of base.groups) geometry.addGroup(start, count, materialIndex);
+  const firstPip = base.attributes.position.count;
+  geometry.addGroup(firstPip, geometry.attributes.position.count - firstPip, DIE_FACE_ORDER.length);
+  pieces.slice(1).forEach((piece) => piece.dispose());
+  puff.dispose();
+  POM_GEOMETRIES.set(base, geometry);
+  return geometry;
+}
 
 export function diceSkin(itemId) {
   const key = DICE[skinKey(itemId)] ? skinKey(itemId) : 'ivory';
@@ -1952,12 +2099,12 @@ export function diceSkin(itemId) {
     const spec = DICE[key];
     const time = { value: 0 };
     const tint = [{ value: 0 }, { value: 1 }];
-    return DIE_FACE_ORDER.map((value) => {
+    const materials = DIE_FACE_ORDER.map((value) => {
       const size = 256;
       const [canvas, ctx] = makeCanvas(size, size);
       dieBackground(ctx, spec.bg, size, value);
       if (key === 'wellspring') wellPips(ctx, value, size, PIPS[value]);
-      else ({ arcade: blockPips, defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
+      else if (key !== 'christmas') ({ arcade: blockPips, defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
       const map = new THREE.CanvasTexture(canvas);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
@@ -2154,10 +2301,19 @@ export function diceSkin(itemId) {
       }
       return material;
     });
+    if (key === 'christmas') {
+      POM_PIP_MATERIAL.userData.reducedMotion = pomMotion();
+      return [...materials, POM_PIP_MATERIAL];
+    }
+    return materials;
   });
 }
 
 export function animateDiceSkin(materials, color = null) {
+  if (materials.includes(POM_PIP_MATERIAL)) {
+    const t = POM_PIP_MATERIAL.userData.reducedMotion?.matches ? 0 : performance.now() / 1000;
+    POM_PIP_MATERIAL.emissiveIntensity = 0.08 + 0.46 * (0.5 - 0.5 * Math.cos(t * 2.7)) ** 3;
+  }
   const time = materials[0]?.userData.skinTime;
   if (time) time.value = materials[0].userData.reducedMotion?.matches ? 0 : performance.now() / 1000;
   const tint = materials[0]?.userData.devTint;
@@ -5465,6 +5621,128 @@ const WATER_DAMAGE_SHADER = `{
   }
 }`;
 
+const SWEATER_DEER = ['....#.#....', '.....###...', '....####N..', '.######....', '#######....', '.#...#.....', '.#...#.....'];
+const SWEATER_STAG = ['..#...#..', '.###.###.', '...#.#...', '...###...', '..#####..', '...#N#...', '....#....'];
+
+function sweaterBoard(layout, { body, motif, trim, deer, ribs }) {
+  const { canvas, ctx, S, W, L } = boardSpace(layout, 2048);
+  const k = BOARD_R * S;
+  const cols = Math.round(S / (k * 0.22));
+  const rows = Math.round(S / (k * 0.32));
+  const inCross = (x, z, w, l) => (Math.abs(x) <= w && Math.abs(z) <= l) || (Math.abs(z) <= w && Math.abs(x) <= l);
+  const colorAt = (col, row) => {
+    const x = ((col + 0.5) * S / cols - S / 2) / k;
+    const z = ((row + 0.5) * S / rows - S / 2) / k;
+    if (inCross(x, z, W, L) && !inCross(x, z, W - 0.28, L - 0.28)) return trim;
+    return ribs[col % ribs.length];
+  };
+  ctx.fillStyle = mix(body, '#000000', 0.35);
+  ctx.fillRect(0, 0, S, S);
+  knitStitches(ctx, { w: S, h: S, cols, rows, colorAt, fuzz: 1500, seed: 1225, hi: 0.075 });
+  const [glow, g] = makeCanvas(S, S);
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, S, S);
+  const cell = k * 0.18;
+  for (let side = 0; side < 4; side++) {
+    for (const target of [ctx, g]) {
+      target.save();
+      target.translate(S / 2, S / 2);
+      target.rotate(side * Math.PI / 2);
+      target.translate(-deer[0].length * cell / 2, k * 0.92);
+    }
+    deer.forEach((line, row) => [...line].forEach((mark, col) => {
+      const x = (col + 0.5) * cell, y = (row + 0.5) * cell;
+      if (mark === '#') {
+        ctx.strokeStyle = motif;
+        ctx.lineWidth = cell * 0.36;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - cell * 0.35, y - cell * 0.28);
+        ctx.lineTo(x, y + cell * 0.27);
+        ctx.lineTo(x + cell * 0.35, y - cell * 0.28);
+        ctx.stroke();
+      } else if (mark === 'N') {
+        for (const [target, color] of [[ctx, '#b92925'], [g, '#ff0000']]) {
+          target.fillStyle = color;
+          target.beginPath();
+          target.arc(x, y, cell * 0.56, 0, TAU);
+          target.fill();
+        }
+      }
+    }));
+    ctx.restore();
+    g.restore();
+
+    const arm = [[W, W], [W, L], [-W, L], [-W, W]].map(([x, z]) => [(x - Math.sign(x) * 0.2) * k, (z - 0.2) * k]);
+    for (const target of [ctx, g]) {
+      target.save();
+      target.translate(S / 2, S / 2);
+      target.rotate(side * Math.PI / 2);
+    }
+    ctx.strokeStyle = '#26372a';
+    ctx.lineWidth = k * 0.032;
+    ctx.beginPath();
+    arm.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke();
+    for (let i = 1; i < arm.length; i++) {
+      const [x0, y0] = arm[i - 1], [x1, y1] = arm[i];
+      const count = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / (k * 0.62)));
+      for (let j = 0; j < count; j++) {
+        const p = (j + 0.5) / count;
+        const x = THREE.MathUtils.lerp(x0, x1, p), y = THREE.MathUtils.lerp(y0, y1, p);
+        const phase = Math.round(((side + (i - 1 + p) / 3) / 4) * 255);
+        for (const [target, color] of [[ctx, '#9d6240'], [g, `rgb(0,255,${phase})`]]) {
+          target.fillStyle = color;
+          target.beginPath();
+          target.ellipse(x, y, k * 0.074, k * 0.096, i % 2 ? Math.PI / 2 : 0, 0, TAU);
+          target.fill();
+        }
+      }
+    }
+    ctx.restore();
+    g.restore();
+  }
+  return [canvas, glow];
+}
+
+function sweaterDish(layout, { trim, dish }) {
+  const S = 1024;
+  const { dishR } = layout.spec;
+  const R = 0.5 / (dishR + 0.1);
+  const k = R * S;
+  const cols = Math.round(S / (k * 0.22));
+  const [canvas, ctx] = makeCanvas(S, S);
+  const recess = mix(dish, '#000000', 0.25);
+  ctx.fillStyle = mix(dish, '#000000', 0.5);
+  ctx.fillRect(0, 0, S, S);
+  knitStitches(ctx, { w: S, h: S, cols, rows: cols, seed: 77, fuzz: 2500, hi: 0.1, colorAt: (col, row) => {
+    const d = Math.hypot(((col + 0.5) * S) / cols - S / 2, ((row + 0.5) * S) / cols - S / 2) / k;
+    if (d > dishR - 0.3) return trim;
+    return col % 3 === 2 ? recess : dish;
+  } });
+  return [canvas, R];
+}
+
+function uglySweater(layout, body, dish, trim, motif, deer, dark) {
+  const [canvas, glowCanvas] = sweaterBoard(layout, { body, trim, motif, deer, ribs: [body, body, dark] });
+  const [dishCanvas, dishRepeat] = sweaterDish(layout, { trim, dish });
+  return {
+    canvas, glowCanvas, glowData: true, repeat: BOARD_R, roughness: 0.96,
+    params: { sheen: 0.45, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ddb3a5') },
+    dishCanvas, dishRepeat, dish, felt: '#3b2a22', cup: '#311916', side: dark, core: '#672831',
+    accent: { color: trim, metalness: 0, roughness: 0.96 },
+    shader: `{
+      vec3 stitch = texture2D(emissiveMap, vEmissiveMapUv).rgb;
+      float phase = stitch.b / max(stitch.g, 0.001);
+      float chase = pow(0.5 + 0.5 * cos((phase * 4.0 - uSkinTime * 0.64) * 6.283185), 6.0);
+      float blink = smoothstep(0.27, 0.62, cos(uSkinTime * 2.6 + atan(vSkinPos.z, vSkinPos.x)));
+      vec3 bulb = mix(vec3(1.0, 0.27, 0.045), vec3(0.12, 0.64, 0.27), step(0.0, sin(phase * 113.0)));
+      totalEmissiveRadiance = stitch.r * vec3(1.0, 0.045, 0.02) * (0.08 + blink * 1.2)
+        + stitch.g * bulb * (0.14 + chase * 1.75);
+    }`,
+  };
+}
+
 const SPECIAL_BOARDS = {
   wellspring: wellBoard,
   // An oak deck with a log rim, stump trays with bark sides, and a crafting table in the middle.
@@ -5506,6 +5784,8 @@ const SPECIAL_BOARDS = {
       dishShader: DEFUSE_DISH_SHADER,
     };
   },
+  christmas: (layout) => uglySweater(layout, '#962c38', '#354b38', '#b9655e', '#f6d8a3', SWEATER_DEER, '#671e2d'),
+  'christmas-fir': (layout) => uglySweater(layout, '#2b5d50', '#344442', '#527e68', '#f6d5a5', SWEATER_STAG, '#193d38'),
   halloween: (layout) => {
     const [base, data] = velvetBoard(layout);
     const [dishBase, dishGlow, dishRepeat] = ouijaDish(layout);
@@ -5679,7 +5959,7 @@ const SPECIAL_BOARDS = {
   }),
 };
 
-const LAYOUT_BOARDS = new Set(['dev', 'beta', 'supporter', 'arcade', 'halloween', 'defuse', 'picnic', 'minecraft', 'lucky', 'unlucky', 'wild', 'cardboard', 'glass', 'wellspring']);
+const LAYOUT_BOARDS = new Set(['dev', 'beta', 'supporter', 'arcade', 'halloween', 'christmas', 'christmas-fir', 'defuse', 'picnic', 'minecraft', 'lucky', 'unlucky', 'wild', 'cardboard', 'glass', 'wellspring']);
 
 function patchSkinShader(material, { body, common = '', uniforms = {}, key, post = false }) {
   const time = { value: 0 };

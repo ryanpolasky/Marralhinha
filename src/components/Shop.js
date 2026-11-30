@@ -38,9 +38,14 @@ const PACKS = {
     thanks: 'Welcome to the séance! Your Haunted set is ready in the locker.',
     missing: 'No Halloween Pack purchase found yet. If you just bought it, wait a moment and try again.',
   },
+  christmas: {
+    thanks: 'It fits! Your Ugly Sweater set is waiting in the locker.',
+    missing: 'No Christmas Pack purchase found yet. If you just bought it, wait a moment and try again.',
+  },
 };
 
 const PACK_SLOTS = ['marble', 'board', 'dice', 'plate', 'fx', 'trail'];
+const PACK_SLOT_LABELS = { marble: 'Marble', board: 'Board', dice: 'Dice', plate: 'Nameplate', fx: 'Kill Effect', trail: 'Move Trail' };
 
 function usePeek() {
   const [peek, setPeek] = useState(null);
@@ -111,6 +116,7 @@ function PeekPop({ peek, children }) {
 }
 
 function PackItems({ kind, peek }) {
+  const t = useT();
   const rowRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -179,10 +185,10 @@ function PackItems({ kind, peek }) {
       {PACK_SLOTS.map((slot) => {
         const item = ITEMS[`${slot}.${kind}`];
         return (
-          <button key={item.id} type="button" className="pack-item" aria-label={`Preview ${item.name}`} {...peek.bind(item.id)} onClick={(e) => peek.tapped(item.id, e.currentTarget)}>
+          <button key={item.id} type="button" className="pack-item" aria-label={t('Preview {item}', { item: item.name })} {...peek.bind(item.id)} onClick={(e) => peek.tapped(item.id, e.currentTarget)}>
             <ItemThumb itemId={item.id} />
             {item.name}
-            <small>{catalog.slots[item.slot].label.replace(/s$/, '')}</small>
+            <small>{t(PACK_SLOT_LABELS[slot])}</small>
           </button>
         );
       })}
@@ -212,6 +218,11 @@ function PackArtwork({ kind, shop, className }) {
       animated: '/halloween-pack.mp4',
       alt: 'A crystal ball and a candlelit die on a séance table under a crescent moon',
     },
+    christmas: {
+      still: '/christmas-pack-still.png',
+      animated: '/christmas-pack.mp4',
+      alt: 'A Hand-Knit marble and Pom Pom die floating above a tartan pedestal',
+    },
   }[kind];
   const lazy = kind === 'supporter' ? {} : { loading: 'lazy' };
   useEffect(() => {
@@ -220,15 +231,16 @@ function PackArtwork({ kind, shop, className }) {
 
   return (
     <div className={`pack-art ${className}`}>
-      {reduced ? (
-        <img className="pack-hero" src={artwork.still} alt={artwork.alt} width="680" height="240" {...lazy} />
+      {reduced || !artwork.animated ? (
+        <img className="pack-hero" src={artwork.still} alt={t(artwork.alt)} width="680" height="240" {...lazy} />
       ) : (
         <>
           {!loaderGone && <PreviewLoader />}
-          <video ref={videoRef} className={`pack-hero pack-video${playing ? ' in' : ''}`} src={artwork.animated} poster={artwork.still} width="680" height="240" autoPlay muted loop playsInline preload="auto" aria-label={artwork.alt} onPlaying={() => setPlaying(true)} onError={() => setPlaying(true)} onTransitionEnd={() => setLoaderGone(true)} />
+          <video ref={videoRef} className={`pack-hero pack-video${playing ? ' in' : ''}`} src={artwork.animated} poster={artwork.still} width="680" height="240" autoPlay muted loop playsInline preload="auto" aria-label={t(artwork.alt)} onPlaying={() => setPlaying(true)} onError={() => setPlaying(true)} onTransitionEnd={() => setLoaderGone(true)} />
         </>
       )}
       {kind === 'halloween' && <span className="halloween-ribbon">{t('Only available in October!')}</span>}
+      {kind === 'christmas' && <span className="halloween-ribbon christmas-ribbon">{t('Only available in December!')}</span>}
     </div>
   );
 }
@@ -242,7 +254,7 @@ function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
         <b>{item.name}</b>
         <RarityTag item={item} />
       </div>
-      {item.desc && <p>{item.desc}</p>}
+      {item.desc && <p>{t(item.desc)}</p>}
       {offer && (owned ? (
         <span className="item-price owned">{t('Owned')}</span>
       ) : (
@@ -330,7 +342,7 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
           <RarityTag rarity={result.rarity} />
           <PreviewStage itemId={item.id} playerName={account.name} />
           <h2 className="reveal-name">{item.name}</h2>
-          <p className="reveal-desc">{item.desc}</p>
+          <p className="reveal-desc">{t(item.desc)}</p>
           {result.duplicate ? (
             <div className="reveal-dupe">
               Duplicate! Converted to <Coins amount={result.refund} animate={false} />
@@ -443,9 +455,9 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
     try {
       const { profile } = await post(`/shop/${kind}/refresh`);
       onProfile(profile);
-      notify(profile.tags.includes(kind) ? PACKS[kind].thanks : PACKS[kind].missing, 'good');
+      notify(t(profile.tags.includes(kind) ? PACKS[kind].thanks : PACKS[kind].missing), 'good');
     } catch (err) {
-      notify(err.message);
+      notify(t(err.message));
     } finally {
       setSyncing(null);
     }
@@ -468,8 +480,11 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
   const hasHalloween = account.tags.includes('halloween');
   const hasPainter = account.tags.includes('painter');
   const halloweenOpen = packInSeason('halloween');
+  const hasChristmas = account.tags.includes('christmas');
+  const christmasOpen = packInSeason('christmas');
   const supporterLabel = !shop?.supporter ? 'Discord checkout coming soon' : IS_ACTIVITY ? 'Purchase pack' : account.discordLinked ? 'Support the game on Discord' : 'Link Discord to support';
   const halloweenLabel = !shop ? 'Loading…' : !shop.halloween?.skuId ? 'Discord checkout coming soon' : IS_ACTIVITY ? 'Purchase pack' : account.discordLinked ? 'Get the Halloween Pack' : 'Link Discord to get it';
+  const christmasLabel = !shop ? 'Loading…' : !shop.christmas?.skuId ? 'Discord checkout coming soon' : IS_ACTIVITY ? 'Purchase pack' : account.discordLinked ? 'Get the Christmas Pack' : 'Link Discord to get it';
   const painterLabel = !shop?.painter ? 'Discord checkout coming soon' : IS_ACTIVITY ? 'Purchase pack' : account.discordLinked ? 'Get the Painter Pack' : 'Link Discord to get it';
   const openPack = (kind, e) => {
     packTrigger.current = e.currentTarget;
@@ -479,7 +494,7 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
     e?.stopPropagation();
     setPack(null);
   };
-  const packNames = { supporter: 'Supporter Pack', painter: 'Painter Pack', halloween: 'Halloween Pack' };
+  const packNames = { supporter: 'Supporter Pack', painter: 'Painter Pack', halloween: 'Halloween Pack', christmas: 'Christmas Pack' };
 
   return (
     <div className="modal-backdrop shop-backdrop" onClick={opening ? undefined : onClose}>
@@ -603,6 +618,13 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               <span className="pack-card-blurb">{t('Haunted badge and 6 candlelit cosmetics. October only.')}</span>
             </div>
           </button>}
+          {christmasOpen && <button type="button" className="pack-card xm" aria-label={`${t('Christmas Pack')}, ${hasChristmas ? t('Owned') : '$3.99'}`} onClick={(e) => openPack('christmas', e)}>
+            <PackArtwork kind="christmas" shop={shop} className="pack-card-art" />
+            <div className="pack-card-body">
+              <div className="pack-card-row"><h3>{t('Christmas Pack')}</h3><span className="pack-card-price">{hasChristmas ? t('Owned') : '$3.99'}</span></div>
+              <span className="pack-card-blurb">{t('Jolly badge and 6 hand-knit cosmetics. December only.')}</span>
+            </div>
+          </button>}
         </div>
       </div>
 
@@ -610,7 +632,7 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
         <div className="modal-backdrop pack-sheet-backdrop" onClick={closePack}>
           <div
             ref={packSheetRef}
-            className={`panel modal pack-sheet ${pack === 'supporter' ? 'sp' : pack === 'painter' ? 'pt' : 'hw'}`}
+            className={`panel modal pack-sheet ${pack === 'supporter' ? 'sp' : pack === 'painter' ? 'pt' : pack === 'christmas' ? 'xm' : 'hw'}`}
             role="dialog"
             aria-modal="true"
             aria-label={t(packNames[pack])}
@@ -670,6 +692,21 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
                   {shop?.halloween?.skuId && account.discordLinked && !hasHalloween && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('halloween')}>{syncing === 'halloween' ? t('Checking…') : t('Already purchased? Check access')}</button>}
                 </div>
                 <span className="small-text halloween-fine">{t('Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.')}</span>
+              </div>
+            )}
+            {pack === 'christmas' && (
+              <div className="christmas-shop-body pack-sheet-body">
+                <div className="christmas-shop-head"><span className="christmas-eyebrow">{t('Someone made you something')}</span><h3>{t('Christmas Pack')}</h3><span className="christmas-price">{t('{price} USD · one time', { price: '$3.99' })}</span></div>
+                <p>{t("It's itchy, it's a little big, and you're wearing it to dinner. A permanent Jolly badge and six hand-knit cosmetics, kill effect included. Only the look changes; never the gameplay.")}</p>
+                <PackItems kind="christmas" peek={peeker} />
+                <p className="christmas-note">{t("Thanks for spending December here. Grandma says it'll fit once you grow into it.")}</p>
+                <div className="christmas-actions">
+                  {hasChristmas ? <span className="christmas-owned">{t('Your Ugly Sweater set is waiting in the locker. Wear it with pride.')}</span> : (
+                    <button className="btn primary" disabled={!shop?.christmas?.skuId || shop.christmas.open === false || !!syncing} onClick={() => purchasePack('christmas')}>{t(christmasLabel)}</button>
+                  )}
+                  {shop?.christmas?.skuId && account.discordLinked && !hasChristmas && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('christmas')}>{syncing === 'christmas' ? t('Checking…') : t('Already purchased? Check access')}</button>}
+                </div>
+                <span className="small-text christmas-fine">{t('Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.')}</span>
               </div>
             )}
           </div>

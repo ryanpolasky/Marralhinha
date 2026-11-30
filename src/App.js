@@ -10,7 +10,8 @@ import { getSettings } from './game/settings';
 import { LocaleContext, translate, useLanguage } from './i18n';
 import PingMenu from './components/PingMenu';
 import Toast from './components/Toast';
-import { startMusic } from './game/music';
+import { setChristmasMusic, startMusic } from './game/music';
+import { useChristmasEnabled } from './game/christmas';
 import { CURRENCY } from './game/catalog';
 import { warmBoardSkin } from './game/skinWarm';
 import { quality } from './three/quality';
@@ -18,6 +19,7 @@ import { PING_LIFE_MS, START_WHEEL_SPIN_MS, coveringTurn } from './game/moves';
 import { useHandoff, useRollPending, useStartPending } from './game/pending';
 import BOARDS from './shared/boards.json';
 import Home from './components/Home';
+import ChristmasHome from './components/ChristmasHome';
 import Lobby from './components/Lobby';
 import LocalLobby from './components/LocalLobby';
 import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
@@ -304,6 +306,9 @@ const App = () => {
       socket.disconnect();
     };
   }, [enter, saveSession, notify]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const christmas = useChristmasEnabled();
+  useEffect(() => setChristmasMusic(christmas), [christmas]);
 
   useEffect(() => {
     const unlock = () => {
@@ -632,6 +637,7 @@ const App = () => {
   );
 
   let screen;
+  let christmasHome = false;
   if (localView && !localView.game) {
     screen = <LocalLobby room={localView} onAction={onAction} onBack={closeLocal} onResume={savedGameExists() ? () => openLocal(true) : undefined} onDiscard={discardSaved} />;
   } else if (authError && !localView) {
@@ -661,6 +667,7 @@ const App = () => {
       </div>
     );
   } else if (!inRoom) {
+    christmasHome = christmas;
     screen = (
       <Home
         name={name}
@@ -732,7 +739,7 @@ const App = () => {
 
   return (
     <LocaleContext.Provider value={language}>
-    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`}>
+    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`} data-christmas={christmasHome ? '' : undefined}>
       <svg className="puddle-filter-defs" aria-hidden="true" focusable="false">
         <filter id="puddle-wave" x="-10%" y="-10%" width="120%" height="125%">
           <feTurbulence type="fractalNoise" baseFrequency="0.018 0.08" numOctaves="2" seed="8">
@@ -741,6 +748,7 @@ const App = () => {
           <feDisplacementMap in="SourceGraphic" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
+      {christmasHome && <ChristmasHome />}
       <div className="scene-layer">
         <SceneBoundary>
           <Suspense fallback={<div className="scene-loading" aria-hidden="true" />}>
@@ -748,7 +756,7 @@ const App = () => {
               {...sceneProps}
               phonePlates={phonePlates}
               preview={preview}
-              paused={(!!modal && sceneProps.mode !== 'game') || !boardRevealed}
+              paused={(!!modal && sceneProps.mode !== 'game') || !boardRevealed || christmasHome}
               mySeat={inRoom ? mySeat : -1}
               boardSkinId={boardSkinId}
               devSeat={devSeat}

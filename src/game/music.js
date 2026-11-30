@@ -1,8 +1,12 @@
 import { getSettings, onSettingsChange } from './settings';
 
 const MUSIC_GAIN = 0.5;
+const NORMAL_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha.mp3`;
+const CHRISTMAS_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha-christmas.mp3`;
 
 let track = null;
+let christmas = false;
+let source = null;
 let hidden = false;
 let duck = 1;
 let duckTimer = null;
@@ -10,15 +14,35 @@ let fadeFrame = null;
 
 const targetVolume = () => MUSIC_GAIN * getSettings().music * duck;
 
+function applyPlayback() {
+  if (!track) return;
+  if (hidden || getSettings().music <= 0) {
+    track.pause();
+  } else if (track.paused) {
+    track.play().catch((error) => {
+      if (error.name !== 'AbortError' && error.name !== 'NotSupportedError') console.warn('Background music playback failed', error);
+    });
+  }
+}
+
 function applySettings() {
   if (!track) return;
   cancelAnimationFrame(fadeFrame);
   track.volume = targetVolume();
-  if (hidden || getSettings().music <= 0) {
-    track.pause();
-  } else if (track.paused) {
-    track.play().catch((error) => console.warn('Background music playback failed', error));
-  }
+  applyPlayback();
+}
+
+function selectTrack(next) {
+  if (!track || source === next) return;
+  source = next;
+  track.src = next;
+  applyPlayback();
+}
+
+export function setChristmasMusic(enabled) {
+  if (christmas === enabled) return;
+  christmas = enabled;
+  selectTrack(christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
 }
 
 function fadeTo(volume, ms) {
@@ -62,10 +86,15 @@ export function unduckMusic(ms = 600) {
 // Called on every user gesture: if an earlier play() was blocked by autoplay rules, the next gesture retries it
 export function startMusic() {
   if (track) return applySettings();
-  track = new Audio(`${process.env.PUBLIC_URL}/audio/marralhinha.mp3`);
+  track = new Audio();
+  hidden = document.hidden;
   track.loop = true;
   track.preload = 'auto';
-  applySettings();
+  track.volume = targetVolume();
+  track.addEventListener('error', () => {
+    if (track.error && source === CHRISTMAS_TRACK) selectTrack(NORMAL_TRACK);
+  });
+  selectTrack(christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
   onSettingsChange(applySettings);
   document.addEventListener('visibilitychange', () => {
     hidden = document.hidden;

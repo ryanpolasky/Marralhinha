@@ -1,0 +1,137 @@
+.christmas-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-christmas] > .vignette,
+[data-christmas] > .scene-layer {
+  display: none;
+}
+
+[data-christmas] {
+  --holiday-panel: #263b31;
+  --holiday-line: #a68a5b;
+  --holiday-field: #1a2e26;
+  --holiday-main: #a03e40;
+  --holiday-edge: #69232b;
+  --holiday-secondary: #4c5e49;
+  --holiday-secondary-edge: #314334;
+  --holiday-gold: #eed09d;
+  --holiday-muted: #e1dcc4;
+  --holiday-title: #fff0cb;
+}
+
+[data-christmas] .screen:has(.home) {
+  --ink: #fff8e9;
+  --ink-dim: var(--holiday-muted);
+  --accent: var(--holiday-main);
+  --gold: var(--holiday-gold);
+  --glass-line: var(--holiday-line);
+}
+
+[data-christmas] .panel.home {
+  background: var(--holiday-panel);
+  border-color: var(--holiday-line);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 4px var(--holiday-panel), inset 0 0 0 5px color-mix(in srgb, var(--holiday-line) 30%, transparent), 0 14px 30px #15131466;
+  border-radius: 12px;
+  border-style: dashed;
+}
+
+[data-christmas] .account-actions .bar-btn {
+  background-color: var(--holiday-panel);
+  border-color: var(--holiday-line);
+}
+
+[data-christmas] .home .logo span {
+  color: var(--holiday-title);
+  text-shadow: 0 3px 0 #0006;
+}
+
+[data-christmas] .home .logo span:nth-child(even) {
+  color: var(--holiday-gold);
+}
+
+[data-christmas] .home .logo-marbles .marble-dot {
+  background: #b94d4c;
+  border: 1px solid #1008;
+  box-shadow: inset -3px -4px #0003, 0 3px 0 #1105;
+}
+
+[data-christmas] .home .logo-marbles .marble-dot:nth-child(2) { background: #d3a860; }
+[data-christmas] .home .logo-marbles .marble-dot:nth-child(3) { background: #628970; }
+[data-christmas] .home .logo-marbles .marble-dot:nth-child(4) { background: #eee0c2; }
+
+[data-christmas] .home .logo-marbles .marble-dot::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 4px;
+  margin: 4px 5px;
+  background: #fff7;
+  border-radius: 50%;
+  transform: rotate(-25deg);
+}
+
+[data-christmas] .home .btn.primary {
+  --btn-edge: var(--holiday-edge);
+}
+
+[data-christmas] .home .btn.secondary {
+  --btn: var(--holiday-secondary);
+  --btn-edge: var(--holiday-secondary-edge);
+}
+
+[data-christmas] .home .play-btn:not(:disabled)::after {
+  content: none;
+}
+
+[data-christmas] .home input {
+  background: var(--holiday-field);
+}
+
+[data-christmas] .home :is(input, button):focus-visible {
+  outline: 2px solid var(--holiday-gold);
+  outline-offset: 2px;
+}
+
+[data-christmas] .screen-foot .credit {
+  color: #fff6e8;
+  text-shadow: 0 1px 3px #151314;
+}
+
+.christmas-backdrop svg {
+  position: absolute;
+  bottom: 0;
+}
+
+.christmas-backdrop .left { left: 0; }
+.christmas-backdrop .right { right: 0; }
+
+[data-christmas] .christmas-backdrop {
+  background-color: #461c26;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-3 3l6-6m-6 12L9-3M3 9l6-6' stroke='%23f8d0a0' stroke-opacity='.12'/%3E%3Cpath d='M0 0v6m3-6v6M0 1h6M0 4h6' stroke='%23181519' stroke-opacity='.24'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='156'%3E%3Cpath fill='%238e4047' d='M24 0h60v156H24z'/%3E%3Cpath fill='%23a45551' opacity='.52' d='M0 24h156v60H0z'/%3E%3Cpath fill='%231d3d34' opacity='.75' d='M100 0h32v156h-32zM0 100h156v32H0z'/%3E%3Cpath stroke='%23c6a36a' opacity='.8' d='M17 0v156m74 0V0M0 17h156m0 74H0M114 0v156m4 0V0M0 114h156m0 4H0' fill='none'/%3E%3Cpath stroke='%23221621' stroke-width='3' opacity='.62' d='M26 0v156m56 0V0M0 26h156m0 56H0' fill='none'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 110px #20171980;
+}
+
+.christmas-backdrop .christmas-sprig {
+  width: min(30%, 360px);
+  bottom: auto;
+  top: 0;
+}
+
+.christmas-sprig.right { transform: scaleX(-1); }
+
+.christmas-backdrop .christmas-sprig.left {
+  top: auto;
+  bottom: 0;
+  transform: scaleY(-1);
+}
+
+@media (max-width: 600px) {
+  .christmas-backdrop .christmas-sprig { width: 48%; }
+}

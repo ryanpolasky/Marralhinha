@@ -8,6 +8,7 @@ const config = () => ({
   botToken: process.env.DISCORD_BOT_TOKEN || '',
   supporterSkuId: process.env.DISCORD_SUPPORTER_SKU_ID || '',
   halloweenSkuId: process.env.DISCORD_HALLOWEEN_SKU_ID || '',
+  christmasSkuId: process.env.DISCORD_CHRISTMAS_SKU_ID || '',
   painterSkuId: process.env.DISCORD_PAINTER_SKU_ID || '',
   guildId: process.env.DISCORD_GUILD_ID || '',
   luckiestWebhookUrl: process.env.DISCORD_LUCKIEST_WEBHOOK_URL || '',
@@ -61,6 +62,7 @@ const packOpen = (kind, now = Date.now()) => inSeason(catalog.tags[kind]?.season
 const PACKS = {
   supporter: { sku: 'supporterSkuId', name: 'Supporter', checkoutName: 'Supporter', linkPrompt: 'to support the game' },
   halloween: { sku: 'halloweenSkuId', name: 'Halloween', checkoutName: 'Halloween', linkPrompt: 'to get the Halloween Pack' },
+  christmas: { sku: 'christmasSkuId', name: 'Christmas', checkoutName: 'Christmas', linkPrompt: 'to get the Christmas Pack' },
   painter: { sku: 'painterSkuId', name: 'Painter', checkoutName: 'Painter Pack', linkPrompt: 'to get the Painter Pack' },
 };
 

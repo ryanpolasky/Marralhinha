@@ -540,6 +540,12 @@ export const sfx = {
     tone({ freq: 500, to: 180, type: 'sine', dur: 0.28, vol: 0.12 });
     noise({ dur: 0.12, vol: 0.1, freq: 4200, delay: 0.2 });
   },
+  snag: () => {
+    tone({ freq: 2600, to: 1900, type: 'triangle', dur: 0.05, vol: 0.06 });
+    noise({ dur: 0.32, vol: 0.14, freq: 1800, to: 400, q: 1.6, delay: 0.04 });
+    tone({ freq: 220, to: 90, type: 'sine', dur: 0.22, vol: 0.12, delay: 0.05 });
+  },
+  jingle: () => [0, 0.05, 0.11, 0.16].forEach((d, i) => ring({ freq: [2637, 3136, 2794, 3520][i], vol: 0.035, hold: 0.02, fade: 0.35, delay: d, type: 'triangle' })),
   spooky: () => {
     tone({ freq: 620, to: 240, type: 'sine', dur: 0.9, vol: 0.1 });
     tone({ freq: 311, to: 466, type: 'sine', dur: 0.7, vol: 0.05, delay: 0.15 });

@@ -9,7 +9,7 @@ import { useT } from '../i18n';
 
 export const KIND_LABEL = { bug: 'Bug report', idea: 'Feature idea' };
 
-export const PACK_LABEL = { supporter: 'Supporter Pack', halloween: 'Halloween Pack', painter: 'Painter Pack' };
+export const PACK_LABEL = { supporter: 'Supporter Pack', halloween: 'Halloween Pack', christmas: 'Christmas Pack', painter: 'Painter Pack' };
 
 // Human-readable label for a resolution gift
 export const giftLabel = (gift) => {
@@ -126,7 +126,7 @@ export function ReportModal({ onClose, notify, reports }) {
                   </div>
                   <p className="report-text-view">{r.text}</p>
                   {r.response && <p className="report-response">“{r.response}”</p>}
-                  {r.gift && <p className="report-gift muted small-text">{t('Gift attached:')} {giftLabel(r.gift)}{r.claimed ? ` ${t('· claimed')}` : ''}</p>}
+                  {r.gift && <p className="report-gift muted small-text">{t('Gift attached:')} {t(giftLabel(r.gift))}{r.claimed ? ` ${t('· claimed')}` : ''}</p>}
                 </div>
               ))}
             </div>
@@ -157,8 +157,8 @@ export function RepliesModal({ replies: incoming, onClose, onClaim }) {
     try {
       if (r.gift) {
         const res = await post(`/reports/${r.id}/claim`);
-        const got = res.result?.set ? `the ${SETS[res.result.set].name} set` : res.result?.item ? ITEMS[res.result.item]?.name : giftLabel(r.gift);
-        const note = res.result?.duplicate ? `${got} (dupe, refunded ${res.result.refund} ${CURRENCY})` : res.result?.refund ? `Claimed ${got}! (+${res.result.refund} ${CURRENCY} for pieces you had)` : `Claimed ${got}!`;
+        const got = res.result?.set ? `the ${SETS[res.result.set].name} set` : res.result?.item ? ITEMS[res.result.item]?.name : t(giftLabel(r.gift));
+        const note = res.result?.duplicate ? `${got} (dupe, refunded ${res.result.refund} ${CURRENCY})` : res.result?.refund ? `Claimed ${got}! (+${res.result.refund} ${CURRENCY} for pieces you had)` : t('Claimed {gift}!', { gift: got });
         setResults((m) => ({ ...m, [r.id]: note }));
         sfx.coins();
         onClaim?.(res.profile);
@@ -203,7 +203,7 @@ export function RepliesModal({ replies: incoming, onClose, onClaim }) {
                   <button className={`btn ${r.gift ? 'primary' : 'secondary'}`} disabled={busy === r.id} onClick={() => act(r)}>
                     {r.gift ? (
                       <>
-                        <Coin size={16} /> {t('Claim')} {giftLabel(r.gift)}
+                        <Coin size={16} /> {t('Claim')} {t(giftLabel(r.gift))}
                       </>
                     ) : (
                       t('Got it, thanks!')

@@ -4,6 +4,7 @@ import { fx } from './fx';
 import { videoFor } from './Spectacle';
 import { ORES as MC_ORES } from './minecraft';
 import { ANVIL, BALL, TRAIN, MOP, mopDir } from './Props';
+import { GIFT_WRAP } from './GiftWrap';
 
 const col = (s) => SEAT_COLORS[s];
 export const WELL_STOMP = { dur: 0.5, height: 0.72 };
@@ -357,6 +358,12 @@ const KILL_FX = {
     seq(2, 140, (k) => emit('ring', { position: base, color: k ? '#7dffb4' : '#ffd166', size: 3 - k, life: 0.6 }));
     emit('shake', { amount: 0.3 });
     sfx('twinkle');
+  },
+
+  christmas: (emit, { at, sfx, later }) => {
+    emit('gift-wrap', { at });
+    sfx('snag');
+    later(GIFT_WRAP.pop * 1000, () => sfx('pop'));
   },
 
   // Ghosts and bats swirl up out of a glowing circle

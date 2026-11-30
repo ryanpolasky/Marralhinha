@@ -338,6 +338,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const seatVars = { '--seat': color.main, '--seat-light': color.light, '--seat-dark': color.dark };
   const who = seat === mySeat ? 'your' : `${player?.name || color.name}'s`;
   const cosmetic = skinKey(player?.cosmetics?.nameplate) || 'basic';
+  const detailBelow = fullPlate || cosmetic === 'christmas';
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
   const badges = (
     <>
@@ -397,10 +398,10 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
         <div className="chip-name">
           {cosmetic === 'wellspring'
             ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
-            : fullPlate ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
-          {!fullPlate && badges}
+            : detailBelow ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
+          {!detailBelow && badges}
         </div>
-        {fullPlate ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
+        {detailBelow ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
       </div>
     </div>
   );

@@ -6,6 +6,8 @@ import { ARCADE_GLSL } from './skins';
 import { clipToBoard } from './boardClip';
 import { Holes, Warps } from './Gravity';
 import { WELL_GEM, WELL_FLAMES, WELL_MISSILE } from './wellspring';
+import { yarnU, YARN_MAP } from './yarn';
+import GiftWrap from './GiftWrap';
 
 const T = 64;
 const FLOOR = 0.08;
@@ -546,17 +548,19 @@ const jagged = (from, to, jag, n) => {
 const STRANDS = 48;
 const STRAND_PTS = 40;
 const STRAND_SIDES = 5;
+const STRAND_RING = STRAND_SIDES + 1;
 const STRAND_LAYERS = [[1, 1], [4, 0.4]];
 
 const strandGeometry = () => {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STRAND_PTS * STRAND_SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STRAND_PTS * STRAND_RING * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(STRAND_PTS * STRAND_RING * 2), 2).setUsage(THREE.DynamicDrawUsage));
   const idx = [];
   for (let i = 0; i < STRAND_PTS - 1; i++) {
     for (let k = 0; k < STRAND_SIDES; k++) {
-      const a = i * STRAND_SIDES + k;
-      const b = i * STRAND_SIDES + ((k + 1) % STRAND_SIDES);
-      idx.push(a, a + STRAND_SIDES, b, b, a + STRAND_SIDES, b + STRAND_SIDES);
+      const a = i * STRAND_RING + k;
+      const b = a + 1;
+      idx.push(a, a + STRAND_RING, b, b, a + STRAND_RING, b + STRAND_RING);
     }
   }
   g.setIndex(idx);
@@ -572,30 +576,44 @@ const nu = new THREE.Vector3();
 const nv = new THREE.Vector3();
 const samples = Array.from({ length: STRAND_PTS }, () => new THREE.Vector3());
 
-const writeStrand = (geos, pts, radius) => {
+const writeStrand = (geos, pts, radius, edge, yarn) => {
   const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.15);
   const n = Math.min(STRAND_PTS, pts.length * 3 + 1);
   for (let i = 0; i < n; i++) curve.getPoint(i / (n - 1), samples[i]);
   geos.forEach((g, layer) => {
-    const r = radius * STRAND_LAYERS[layer][0];
+    const outer = edge && layer === 1;
+    const r = radius * (outer ? 1.52 : STRAND_LAYERS[layer][0]);
     const arr = g.attributes.position.array;
+    const uv = g.attributes.uv;
     for (let i = 0; i < n; i++) {
       tan.subVectors(samples[Math.min(i + 1, n - 1)], samples[Math.max(i - 1, 0)]).normalize();
       nu.crossVectors(tan, Math.abs(tan.y) < 0.9 ? UP : SIDE).normalize();
       nv.crossVectors(tan, nu);
-      for (let k = 0; k < STRAND_SIDES; k++) {
-        const a = (k / STRAND_SIDES) * Math.PI * 2;
-        const c = Math.cos(a) * r;
-        const s = Math.sin(a) * r;
-        const o = (i * STRAND_SIDES + k) * 3;
+      const u = yarn ? yarnU(samples[i]) : 0;
+      const fuzz = yarn ? Math.sin(u * Math.PI * 8) * 0.045 : 0;
+      for (let k = 0; k < STRAND_RING; k++) {
+        const v = k / STRAND_SIDES;
+        const a = v * Math.PI * 2;
+        const ply = yarn ? Math.cos((u + 2 * v) * Math.PI * 2) * (outer ? 0.065 : 0.23) : 0;
+        const strandRadius = r * (1 + fuzz + ply);
+        const c = Math.cos(a) * strandRadius;
+        const s = Math.sin(a) * strandRadius;
+        const vertex = i * STRAND_RING + k;
+        const o = vertex * 3;
         arr[o] = samples[i].x + nu.x * c + nv.x * s;
         arr[o + 1] = samples[i].y + nu.y * c + nv.y * s;
         arr[o + 2] = samples[i].z + nu.z * c + nv.z * s;
+        if (yarn && !outer) uv.setXY(vertex, u, v);
       }
     }
     g.attributes.position.clearUpdateRanges();
-    g.attributes.position.addUpdateRange(0, n * STRAND_SIDES * 3);
+    g.attributes.position.addUpdateRange(0, n * STRAND_RING * 3);
     g.attributes.position.needsUpdate = true;
+    if (yarn && !outer) {
+      uv.clearUpdateRanges();
+      uv.addUpdateRange(0, n * STRAND_RING * 2);
+      uv.needsUpdate = true;
+    }
     g.setDrawRange(0, (n - 1) * STRAND_SIDES * 6);
   });
 };
@@ -633,17 +651,26 @@ function Bolts({ bus }) {
     () =>
       bus.on((type, d) => {
         if (type !== 'bolt') return;
-        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0 } = d;
+        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0, path = null, soft = false, edge = null, yarn = false } = d;
         const add = (pts, r) => {
           const s = strands[claim(strands, cursor)];
-          Object.assign(s, { alive: true, t: -delay, life });
-          writeStrand(s.geos, pts, r);
-          s.meshes[0].material.color.set(color).lerp(WHITE, 0.75);
-          s.meshes[1].material.color.set(color);
+          Object.assign(s, { alive: true, t: -delay, life, soft, edge });
+          writeStrand(s.geos, pts, r, edge, yarn);
+          s.meshes.forEach((m, j) => {
+            const blending = soft ? THREE.NormalBlending : THREE.AdditiveBlending;
+            const side = edge && j === 0 ? THREE.DoubleSide : THREE.FrontSide;
+            const map = yarn && j === 0 ? YARN_MAP : null;
+            if (m.material.blending !== blending || m.material.side !== side || m.material.map !== map) {
+              Object.assign(m.material, { blending, side, map, needsUpdate: true });
+            }
+            m.renderOrder = edge && j === 0 ? 1 : 0;
+          });
+          s.meshes[0].material.color.set(color);
+          if (!soft) s.meshes[0].material.color.lerp(WHITE, 0.75);
+          s.meshes[1].material.color.set(edge || color);
           s.meshes.forEach((m) => (m.visible = false));
         };
-        const segs = Math.max(8, Math.round(new THREE.Vector3(...from).distanceTo(new THREE.Vector3(...to)) * 2.2));
-        const main = jagged(from, to, jag, segs);
+        const main = path ? path.map((q) => new THREE.Vector3(...q)) : jagged(from, to, jag, Math.max(8, Math.round(new THREE.Vector3(...from).distanceTo(new THREE.Vector3(...to)) * 2.2)));
         add(main, radius);
         for (let i = 0; i < branches; i++) {
           const at = main[Math.floor(rand(2, main.length - 3))];
@@ -665,10 +692,10 @@ function Bolts({ bus }) {
         return;
       }
       const k = Math.max(0, s.t / s.life);
-      const flicker = 0.45 + Math.random() * 0.55;
+      const flicker = s.soft ? 1 : 0.45 + Math.random() * 0.55;
       s.meshes.forEach((m, j) => {
-        m.visible = s.t >= 0;
-        m.material.opacity = STRAND_LAYERS[j][1] * flicker * (1 - k * k);
+        m.visible = s.t >= 0 && (!s.soft || !j || !!s.edge);
+        m.material.opacity = (s.edge ? 1 : STRAND_LAYERS[j][1]) * flicker * (1 - k * k);
       });
     });
   });
@@ -1353,6 +1380,7 @@ export default function Spectacle({ bus = fx, clip = null, timeScale = 1 }) {
       <Shards bus={bus} clip={clip} />
       <Domes bus={bus} />
       <Bolts bus={bus} />
+      <GiftWrap bus={bus} timeScale={timeScale} />
       <VideoClip bus={bus} />
       <SpriteLayer bus={bus} atlas={atlas} clip={clip} timeScale={timeScale} />
       <SpriteLayer bus={bus} atlas={atlas} clip={clip} additive timeScale={timeScale} />

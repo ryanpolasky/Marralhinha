@@ -162,6 +162,22 @@ const TRAILS = {
     if (n % 4 === 0) emit('spr', { position: p, tile: TILE.flare, c: ['#7dffb4'], size: 0.45, size2: 0, life: 0.5, a: 0.85 });
   },
 
+  christmas: (emit, p, { prev, by, color, bumps = [] }) => {
+    if (!prev) return;
+    const c = (color || col(by) || col(0)).main;
+    const steps = Math.max(3, Math.ceil(Math.hypot(p[0] - prev[0], p[2] - prev[2]) / 0.07));
+    const at = (t) => {
+      const x = prev[0] + (p[0] - prev[0]) * t;
+      const z = prev[2] + (p[2] - prev[2]) * t;
+      const y = bumps.reduce((h, [bx, bz]) => {
+        const d = Math.min(1, Math.hypot(x - bx, z - bz) / 0.82);
+        return Math.max(h, 0.83 * (1 - d * d) ** 2);
+      }, 0);
+      return [x, 0.13 + y, z];
+    };
+    emit('bolt', { path: Array.from({ length: steps + 1 }, (_, k) => at(k / steps)), color: c, edge: '#f4dec1', radius: 0.047, life: 1.45, branches: 0, soft: true, yarn: true });
+  },
+
   // wisps and the occasional bat
   halloween: (emit, p, { n }) => {
     emit('spr', { position: p, tile: TILE.ghost, c: ['#d9ffe9', '#e2d4ff'], add: false, rot: 0, size: 0.45, size2: 0.55, life: 1.3, up: 0.45, uj: 0, a: 0.7, drag: 0.7, fade: 1.6, fadeIn: 0.35, jitter: 0 });
