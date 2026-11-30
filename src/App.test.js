@@ -130,7 +130,7 @@ test('Christmas Pack previews all six items and the Jolly badge in December and 
     rerender(<Shop {...shop.props} account={{ ...account }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Christmas Pack, $3.99' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Christmas Pack' }));
-    const artwork = sheet.getByLabelText(/Hand-Knit marble and Pom Pom die/);
+    const artwork = sheet.getByLabelText('A Hand-Knit marble and Pom Pom die floating above a tartan pedestal');
     expect(artwork).toHaveAttribute('src', '/christmas-pack.mp4');
     expect(artwork).toHaveAttribute('poster', '/christmas-pack-still.png');
     expect(artwork).toHaveAttribute('loop');
@@ -163,7 +163,7 @@ test('the Christmas shop localizes its copy, artwork and item preview labels', (
     const sheet = within(screen.getByRole('dialog', { name: 'Paquete de Navidad' }));
     expect(sheet.getByText('¡Disponible solo en diciembre!')).toBeInTheDocument();
     expect(sheet.getByText('$3.99 USD · pago único')).toBeInTheDocument();
-    expect(sheet.getByLabelText(/Una canica Hand-Knit y un dado Pom Pom/)).toHaveAttribute('src', '/christmas-pack.mp4');
+    expect(sheet.getByLabelText('Una canica Hand-Knit y un dado Pom Pom flotando sobre un pedestal de tartán')).toHaveAttribute('src', '/christmas-pack.mp4');
     expect(sheet.getByRole('button', { name: 'Vista previa de Hand-Knit' })).toHaveTextContent('Canica');
     expect(sheet.getByText(/Gracias por pasar diciembre aquí/)).toBeInTheDocument();
   } finally {
