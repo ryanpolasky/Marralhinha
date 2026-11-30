@@ -7,7 +7,6 @@ import { SettingsButton } from './components/Settings';
 import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
-import { CHRISTMAS_HOME_STYLE } from './game/christmas';
 import { setChristmasMusic } from './game/music';
 
 // CRA resets jest.fn mocks between tests, so plain functions it is
@@ -287,16 +286,16 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   expect(await screen.findByText('Example report')).toBeInTheDocument();
 });
 
-test.each(['snow', 'hearth', 'table'])('Christmas preview %s styles the home screen only', async (style) => {
+test('Christmas preview styles the home screen only', async () => {
   const url = window.location.href;
-  window.history.replaceState(null, '', `?christmas=${style}`);
+  window.history.replaceState(null, '', '?christmas=on');
   try {
     render(<App />);
     const local = await screen.findByRole('button', { name: 'Local' });
-    expect(screen.getByTestId(`christmas-${style}`)).toBeInTheDocument();
+    expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
     fireEvent.click(local);
     expect(await screen.findByText('Pass & play')).toBeInTheDocument();
-    expect(screen.queryByTestId(/^christmas-/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(true);
   } finally {
     window.history.replaceState(null, '', url);
@@ -308,15 +307,15 @@ test('Christmas switches on and off at UTC midnight without reloading', async ()
   try {
     render(<App />);
     expect(await screen.findByRole('button', { name: 'Local' })).toBeInTheDocument();
-    expect(screen.queryByTestId(/^christmas-/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(false);
     now.mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
     act(() => window.dispatchEvent(new Event('focus')));
-    expect(screen.getByTestId(`christmas-${CHRISTMAS_HOME_STYLE}`)).toBeInTheDocument();
+    expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(true);
     now.mockReturnValue(Date.parse('2027-01-01T00:00:00Z'));
     act(() => document.dispatchEvent(new Event('visibilitychange')));
-    expect(screen.queryByTestId(/^christmas-/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(false);
   } finally {
     now.mockRestore();

@@ -11,7 +11,7 @@ import { LocaleContext, translate, useLanguage } from './i18n';
 import PingMenu from './components/PingMenu';
 import Toast from './components/Toast';
 import { setChristmasMusic, startMusic } from './game/music';
-import { useChristmasStyle } from './game/christmas';
+import { useChristmasEnabled } from './game/christmas';
 import { CURRENCY } from './game/catalog';
 import { warmBoardSkin } from './game/skinWarm';
 import { quality } from './three/quality';
@@ -307,9 +307,8 @@ const App = () => {
     };
   }, [enter, saveSession, notify]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const christmas = useChristmasStyle();
-  const christmasMusic = Boolean(christmas);
-  useEffect(() => setChristmasMusic(christmasMusic), [christmasMusic]);
+  const christmas = useChristmasEnabled();
+  useEffect(() => setChristmasMusic(christmas), [christmas]);
 
   useEffect(() => {
     const unlock = () => {
@@ -638,7 +637,7 @@ const App = () => {
   );
 
   let screen;
-  let homeStyle = null;
+  let christmasHome = false;
   if (localView && !localView.game) {
     screen = <LocalLobby room={localView} onAction={onAction} onBack={closeLocal} onResume={savedGameExists() ? () => openLocal(true) : undefined} onDiscard={discardSaved} />;
   } else if (authError && !localView) {
@@ -668,7 +667,7 @@ const App = () => {
       </div>
     );
   } else if (!inRoom) {
-    homeStyle = christmas;
+    christmasHome = christmas;
     screen = (
       <Home
         name={name}
@@ -736,7 +735,7 @@ const App = () => {
 
   return (
     <LocaleContext.Provider value={language}>
-    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`} data-christmas={homeStyle || undefined}>
+    <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`} data-christmas={christmasHome ? '' : undefined}>
       <svg className="puddle-filter-defs" aria-hidden="true" focusable="false">
         <filter id="puddle-wave" x="-10%" y="-10%" width="120%" height="125%">
           <feTurbulence type="fractalNoise" baseFrequency="0.018 0.08" numOctaves="2" seed="8">
@@ -745,7 +744,7 @@ const App = () => {
           <feDisplacementMap in="SourceGraphic" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      {homeStyle && <ChristmasHome style={homeStyle} />}
+      {christmasHome && <ChristmasHome />}
       <div className="scene-layer">
         <SceneBoundary>
           <Suspense fallback={<div className="scene-loading" aria-hidden="true" />}>
@@ -753,7 +752,7 @@ const App = () => {
               {...sceneProps}
               phonePlates={phonePlates}
               preview={preview}
-              paused={(!!modal && sceneProps.mode !== 'game') || !boardRevealed || !!homeStyle}
+              paused={(!!modal && sceneProps.mode !== 'game') || !boardRevealed || christmasHome}
               mySeat={inRoom ? mySeat : -1}
               boardSkinId={boardSkinId}
               devSeat={devSeat}
