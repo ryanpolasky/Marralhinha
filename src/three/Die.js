@@ -7,7 +7,7 @@ import { ROLL_REVEAL_MS } from '../game/moves';
 import { boardSurfaceY, burnClock, cutClock, stuntClock, stuntLive } from '../game/stunts';
 import { sfx } from '../game/sound';
 import { makeNumberTexture } from './textures';
-import { diceSkin, animateDiceSkin } from './skins';
+import { diceSkin, diceGeometry, animateDiceSkin } from './skins';
 import { skinKey } from '../game/catalog';
 import { TABLE_Y, DISH_BEVEL } from './Board';
 import { useRainbow } from '../game/rainbow';
@@ -231,7 +231,7 @@ function DieBody({ seat, skin, color, spawnT, lastRoll, active, canRoll, onRoll,
     skin || '',
     () => ({ id: skin, materials: diceSkin(skin) }),
     (next) => {
-      const probe = new THREE.Mesh(assets.geometry, next.materials);
+      const probe = new THREE.Mesh(diceGeometry(next.id, assets.geometry), next.materials);
       probe.castShadow = true;
       if (skinKey(next.id) === 'unlucky') probe.add(new THREE.Mesh(assets.geometry, HALF_FULL_ACRYLIC));
       return probe;
@@ -375,7 +375,7 @@ function DieBody({ seat, skin, color, spawnT, lastRoll, active, canRoll, onRoll,
       <group ref={ref}>
         <group ref={orientation}>
           {halfFull && <mesh geometry={assets.geometry} material={HALF_FULL_ACRYLIC} renderOrder={3} />}
-          <mesh geometry={assets.geometry} material={materials} castShadow renderOrder={4} {...interactive}>
+          <mesh geometry={diceGeometry(shownSkin, assets.geometry)} material={materials} castShadow renderOrder={4} {...interactive}>
             {loaded && <LeadSlug />}
           </mesh>
           {halfFull && <HalfFullWater orientation={orientation} state={anim.current} />}
@@ -576,7 +576,7 @@ function DiceStorm({ stunt, skin, color, assets, layout, onPickDie }) {
 
   return (
     <group>
-      <instancedMesh key={`${stunt.id}:${count}`} ref={meshRef} args={[assets.geometry, materials, count]} frustumCulled={false} castShadow receiveShadow {...interactive} />
+      <instancedMesh key={`${stunt.id}:${count}`} ref={meshRef} args={[diceGeometry(skin, assets.geometry), materials, count]} frustumCulled={false} castShadow receiveShadow {...interactive} />
       <mesh ref={glowRef} rotation-x={-Math.PI / 2} visible={false}>
         <ringGeometry args={[0.72, 0.92, 48]} />
         <meshBasicMaterial color="#ffd166" transparent toneMapped={false} depthWrite={false} />

@@ -572,12 +572,12 @@ const nu = new THREE.Vector3();
 const nv = new THREE.Vector3();
 const samples = Array.from({ length: STRAND_PTS }, () => new THREE.Vector3());
 
-const writeStrand = (geos, pts, radius) => {
+const writeStrand = (geos, pts, radius, edge) => {
   const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.15);
   const n = Math.min(STRAND_PTS, pts.length * 3 + 1);
   for (let i = 0; i < n; i++) curve.getPoint(i / (n - 1), samples[i]);
   geos.forEach((g, layer) => {
-    const r = radius * STRAND_LAYERS[layer][0];
+    const r = radius * (edge && layer === 1 ? 1.52 : STRAND_LAYERS[layer][0]);
     const arr = g.attributes.position.array;
     for (let i = 0; i < n; i++) {
       tan.subVectors(samples[Math.min(i + 1, n - 1)], samples[Math.max(i - 1, 0)]).normalize();
@@ -633,18 +633,20 @@ function Bolts({ bus }) {
     () =>
       bus.on((type, d) => {
         if (type !== 'bolt') return;
-        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0, path = null, soft = false } = d;
+        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0, path = null, soft = false, edge = null } = d;
         const add = (pts, r) => {
           const s = strands[claim(strands, cursor)];
-          Object.assign(s, { alive: true, t: -delay, life, soft });
-          writeStrand(s.geos, pts, r);
-          s.meshes.forEach((m) => {
+          Object.assign(s, { alive: true, t: -delay, life, soft, edge });
+          writeStrand(s.geos, pts, r, edge);
+          s.meshes.forEach((m, j) => {
             const blending = soft ? THREE.NormalBlending : THREE.AdditiveBlending;
-            if (m.material.blending !== blending) Object.assign(m.material, { blending, needsUpdate: true });
+            const side = edge && j === 0 ? THREE.DoubleSide : THREE.FrontSide;
+            if (m.material.blending !== blending || m.material.side !== side) Object.assign(m.material, { blending, side, needsUpdate: true });
+            m.renderOrder = edge && j === 0 ? 1 : 0;
           });
           s.meshes[0].material.color.set(color);
           if (!soft) s.meshes[0].material.color.lerp(WHITE, 0.75);
-          s.meshes[1].material.color.set(color);
+          s.meshes[1].material.color.set(edge || color);
           s.meshes.forEach((m) => (m.visible = false));
         };
         const main = path ? path.map((q) => new THREE.Vector3(...q)) : jagged(from, to, jag, Math.max(8, Math.round(new THREE.Vector3(...from).distanceTo(new THREE.Vector3(...to)) * 2.2)));
@@ -671,8 +673,8 @@ function Bolts({ bus }) {
       const k = Math.max(0, s.t / s.life);
       const flicker = s.soft ? 1 : 0.45 + Math.random() * 0.55;
       s.meshes.forEach((m, j) => {
-        m.visible = s.t >= 0 && !(s.soft && j > 0);
-        m.material.opacity = STRAND_LAYERS[j][1] * flicker * (1 - k * k);
+        m.visible = s.t >= 0 && (!s.soft || !j || !!s.edge);
+        m.material.opacity = (s.edge ? 1 : STRAND_LAYERS[j][1]) * flicker * (1 - k * k);
       });
     });
   });
@@ -912,21 +914,6 @@ const DECALS = {
     g.beginPath();
     g.ellipse(c * 0.68, c * 0.43, c * 0.24, c * 0.08, -0.4, 0, 6.28);
     g.stroke();
-  }],
-  yarn: [256, 256, (g, w) => {
-    const c = w / 2;
-    g.strokeStyle = '#fff';
-    g.lineCap = 'round';
-    for (let i = 0; i < 22; i++) {
-      const a = i * 2.39;
-      const r = c * (0.18 + (i % 7) * 0.08);
-      g.lineWidth = 5 + (i % 3);
-      g.globalAlpha = 0.55 + (i % 4) * 0.12;
-      g.beginPath();
-      g.ellipse(c + Math.cos(a) * c * 0.12, c + Math.sin(a) * c * 0.1, r, r * 0.7, a, 0, 4.6);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
   }],
   rune: [256, 256, (g, w) => {
     const c = w / 2;

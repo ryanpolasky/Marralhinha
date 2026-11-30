@@ -7,6 +7,7 @@ import { ANVIL, BALL, TRAIN, MOP, mopDir } from './Props';
 
 const col = (s) => SEAT_COLORS[s];
 export const WELL_STOMP = { dur: 0.5, height: 0.72 };
+export const SNAG = { hook: 0.21, pull: 0.38, return: 0.21, slide: 0.38 };
 // Dev kit effects follow the dev's live seat color, and fall back to red anywhere there's no player
 export const DEV_RED = SEAT_COLORS[0];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -359,21 +360,28 @@ const KILL_FX = {
     sfx('twinkle');
   },
 
-  // Ghosts and bats swirl up out of a glowing circle
-  // A knitting needle hooks the victim and one yank unravels it into a pile of its own yarn
   christmas: (emit, { at, victim, victimColor, sfx, later }) => {
     const c = victimColor || col(victim);
-    emit('bolt', { from: off(at, 0.9, 1.7), to: off(at, 0.05, 0.2), color: '#c9ced6', radius: 0.035, life: 0.32, jag: 0, branches: 0, soft: true });
-    later(140, () => {
-      emit('bolt', { from: at, to: off(at, -4.5, 1.4), color: c.main, radius: 0.02, life: 0.5, jag: 0.02, branches: 0, soft: true });
-      emit('spr', { position: off(at, 0, 0.2), n: 18, tile: TILE.streak, c: [c.main, c.light], add: false, radius: 0.25, speed: 2.4, up: 1.1, size: 0.34, size2: 0.06, life: 0.75, swirl: 5, drag: 1.2, a: 0.95 });
-      emit('decal', { position: ground(at), kind: 'yarn', color: c.main, size: 1.3, life: 2.4, grow: 0.12, add: false });
-      emit('ring', { position: ground(at), color: c.light, size: 1.6, life: 0.35 });
-      emit('shake', { amount: 0.16 });
+    const strand = (pts, style) => emit('bolt', { path: pts.map(([x, y, z]) => off(at, x, y, z)), branches: 0, soft: true, ...style });
+    strand([[-2.6, 1.25, -0.55], [-1.75, 0.99, -0.3], [-0.48, 0.47, 0.03], [-0.18, 0.29, 0.24], [0.15, 0.27, 0.24], [0.29, 0.46, 0.09], [0.14, 0.55, -0.05]],
+      { color: '#ffdfa0', edge: '#512934', radius: 0.1, life: SNAG.hook + SNAG.pull * 0.45 });
+    later(SNAG.hook * 1000, () => {
+      strand([[0.06, 0.15, 0.17], [-0.49, 0.25, 0.08], [-0.9, 0.66, -0.02], [-1.55, 0.94, -0.22], [-2.35, 1.28, -0.53]],
+        { color: c.main, edge: '#fff1d8', radius: 0.052, life: SNAG.pull });
       sfx('snag');
+    });
+    later((SNAG.hook + SNAG.pull * 0.77) * 1000, () => {
+      const coil = Array.from({ length: 34 }, (_, i) => {
+        const k = i / 33;
+        const angle = k * Math.PI * 5.5;
+        const r = 0.63 - k * 0.49;
+        return [-SNAG.slide + r * Math.cos(angle), -0.25 + k * 0.24, r * Math.sin(angle)];
+      });
+      strand(coil, { color: c.main, edge: c.light, radius: 0.069, life: 0.42 });
     });
   },
 
+  // Ghosts and bats swirl up out of a glowing circle
   halloween: (emit, { at, victim, sfx, later, seq }) => {
     emit('decal', { position: ground(at), kind: 'rune', color: '#7bf1a8', size: 3.2, life: 1.9, spin: -1, grow: 0.3, add: true });
     emit('dome', { position: at, color: '#b36bff', size: 1.6, life: 0.5 });

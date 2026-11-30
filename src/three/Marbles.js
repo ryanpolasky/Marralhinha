@@ -11,7 +11,7 @@ import { TapeX, Seep } from './DuctTape';
 import { useWarmed } from './warm';
 import { useRainbow } from '../game/rainbow';
 import { fx } from './fx';
-import { playKillFx, WELL_STOMP } from './killfx';
+import { playKillFx, SNAG, WELL_STOMP } from './killfx';
 import { ANVIL, BALL, TRAIN, MOP, ballRock, mopDir } from './Props';
 import { skinKey } from '../game/catalog';
 import { playTrail } from './trails';
@@ -116,6 +116,12 @@ export function planMove(lastMove, board, layout = CLASSIC_LAYOUT, killFx = []) 
 }
 
 export function victimPlan(kind, spot, home, start, across = new THREE.Vector3(spot.x >= 0 ? 1 : -1, 0, 0)) {
+  if (kind === 'christmas') return [
+    { to: spot.clone(), dur: SNAG.hook, height: 0, quiet: true, ...start },
+    { to: spot.clone().add(new THREE.Vector3(-SNAG.slide, -0.23, 0)), dur: SNAG.pull, height: 0, quiet: true, scale: [0, 0, 0] },
+    { to: home.clone(), dur: 0.01, height: 0, quiet: true, scale: [0, 0, 0] },
+    { to: home, dur: SNAG.return, height: 0, quiet: true, scale: [1, 1, 1], final: true },
+  ];
   if (kind === 'wellspring') return [
     { to: spot.clone(), dur: 0.8, height: 0, quiet: true, vanish: true, scale: [0, 0, 0], ...start },
     { to: home.clone(), dur: 0.01, height: 0, quiet: true, scale: [0, 0, 0] },
@@ -282,13 +288,14 @@ function Marble({ seat, color = SEAT_COLORS[seat], target, plan, planKey, materi
     if (plan && planKey !== a.seen && (!a.seen || planKey > a.seen)) {
       a.seen = planKey;
       a.segs = plan.map((s) => ({ ...s, start: null }));
+      if (skinKey(trail) === 'christmas') a.trailAt = null;
       a.stomping = plan.some((s) => s.stomp || s.contactSignal);
       a.bumps = plan.filter((s) => s.tap).map((s) => [s.to.x, s.to.z]);
     } else if (planKey == null && a.seen != null) {
       a.seen = undefined;
       a.segs = [];
     }
-  }, [plan, planKey]);
+  }, [plan, planKey, trail]);
 
   const prev = useMemo(() => new THREE.Vector3(), []);
   const axis = useMemo(() => new THREE.Vector3(), []);
@@ -299,9 +306,9 @@ function Marble({ seat, color = SEAT_COLORS[seat], target, plan, planKey, materi
     const stomping = a.stomping && a.segs.length > 0;
     const now = state.clock.elapsedTime;
     prev.copy(a.pos);
-    const dropTrail = (drop = 0.08) => {
+    const dropTrail = (drop = 0.08, finish = false) => {
       if (!a.trailAt) a.trailAt = a.pos.clone();
-      else if (a.pos.distanceTo(a.trailAt) > TRAIL_GAP) {
+      else if (a.pos.distanceTo(a.trailAt) > (finish ? 0.02 : TRAIL_GAP)) {
         playTrail(trail, [a.pos.x, a.pos.y - drop, a.pos.z], { by: seat, color: tint, prev: [a.trailAt.x, a.trailAt.y - drop, a.trailAt.z], bumps: a.bumps });
         a.trailAt.copy(a.pos);
       }
@@ -348,6 +355,7 @@ function Marble({ seat, color = SEAT_COLORS[seat], target, plan, planKey, materi
       }
       if (t >= 1) {
         a.pos.copy(seg.to);
+        if (seg.final && !seg.quiet && skinKey(trail) === 'christmas') dropTrail(0.08, true);
         if (seg.stomp) seg.stomp.hit = true;
         a.segs.shift();
         if (seg.scale) body.current.scale.fromArray(seg.scale);

@@ -1,16 +1,62 @@
 import * as THREE from 'three';
 import { planMove, hopPosition, MARBLE_R, worldOf } from './Marbles';
-import { marbleSkin, diceSkin, animateDiceSkin, boardSkin, animateBoardSkin, devTintAngle, devTintSat } from './skins';
+import { marbleSkin, diceSkin, diceGeometry, animateDiceSkin, boardSkin, animateBoardSkin, devTintAngle, devTintSat } from './skins';
 import { layoutFor } from '../game/geometry';
 import { ITEMS, rarityOf } from '../game/catalog';
 import { campsiteBlocks } from './MinecraftProps';
-import { KILL_FX, DEV_RED, WELL_STOMP } from './killfx';
+import { KILL_FX, DEV_RED, SNAG, WELL_STOMP } from './killfx';
 import { TRAILS } from './trails';
 import { diskFrame, holeEnvelope } from './Gravity';
 import { GEM_GEO } from './marbleGeometry';
 
 const track = (idx) => ({ zone: 'track', idx });
 const base = { zone: 'base' };
+
+test('Loose Thread joins consecutive lengths and clears a hopped marble', () => {
+  const emit = jest.fn();
+  const previous = [-1, 0, 0], join = [0, 0, 0], next = [1, 0, 0];
+  const info = { by: 0, bumps: [[0, 0]] };
+  TRAILS.christmas(emit, join, { ...info, prev: previous });
+  TRAILS.christmas(emit, next, { ...info, prev: join });
+  const [[type, first], [, second]] = emit.mock.calls;
+  expect(type).toBe('bolt');
+  expect(first.path.at(-1)).toEqual(second.path[0]);
+  expect(second.path[0][1]).toBeGreaterThan(2 * MARBLE_R);
+  expect(first.edge).not.toBe(first.color);
+});
+
+test('Snag shrinks on the capture spot before returning the victim to base', () => {
+  const board = { active: [0, 1], marbles: [[track(13)], [base]] };
+  const move = { seat: 0, marble: 0, from: track(12), to: track(13), path: [track(13)], capture: { seat: 1, marble: 0 } };
+  const [, shrink, hidden, restore] = planMove(move, board, layoutFor('classic'), ['fx.christmas'])['1-0'];
+  expect(shrink.scale).toEqual([0, 0, 0]);
+  expect(shrink.dur).toBe(SNAG.pull);
+  expect(hidden.to.equals(restore.to)).toBe(true);
+  expect(restore.to.equals(worldOf(1, base, 0))).toBe(true);
+  expect(restore.scale).toEqual([1, 1, 1]);
+  const emit = jest.fn(), sfx = jest.fn(), timers = [];
+  KILL_FX.christmas(emit, { at: [0, 0.4, 0], victim: 1, sfx, later: (ms, fn) => timers.push([ms, fn]) });
+  expect(emit.mock.calls[0][1].path.length).toBeGreaterThan(2);
+  expect(timers[0][0]).toBeCloseTo(SNAG.hook * 1000);
+  timers.forEach(([, fn]) => fn());
+  expect(emit.mock.calls.at(-1)[1].path).toHaveLength(34);
+  expect(sfx).toHaveBeenCalledWith('snag');
+});
+
+test('Pom Pom retains all six numbered faces and adds a raised shared pip mesh group', () => {
+  const base = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  base.parameters = { width: 1 };
+  const puffy = diceGeometry('dice.christmas', base);
+  expect(diceGeometry('dice.ivory', base)).toBe(base);
+  expect(diceGeometry('dice.christmas', base)).toBe(puffy);
+  expect(puffy.groups.slice(0, 6)).toEqual(base.groups);
+  expect(puffy.groups[6].materialIndex).toBe(6);
+  const puff = new THREE.SphereGeometry(1, 10, 8);
+  expect(puffy.groups[6].count).toBe(21 * puff.index.count);
+  puff.dispose();
+  puffy.computeBoundingBox();
+  expect(puffy.boundingBox.max.y).toBeGreaterThan(0.5);
+});
 
 test('Wellspring keeps seats opaque and animates its well and gem dice on both boards', () => {
   const ctx = new Proxy({}, { get: () => () => {} });

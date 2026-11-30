@@ -9671,25 +9671,24 @@ textarea.report-text {
 
 .plate-christmas {
   --plate-ink: #fff6e8;
-  border: 2px solid #f4efe4 !important;
-  background-color: #a81c24 !important;
-  background-image: repeating-linear-gradient(90deg, #2f6b3f 0 5px, #f4efe4 5px 10px), repeating-linear-gradient(90deg, #f4efe4 0 5px, #2f6b3f 5px 10px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='9'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.28' stroke-width='1.2'%3E%3Cpath d='M1 1q2 4 4 7M9 1q-2 4-4 7'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='0.08'%3E%3Cellipse cx='3' cy='4' rx='1.4' ry='3' transform='rotate(-28 3 4)'/%3E%3Cellipse cx='7' cy='4' rx='1.4' ry='3' transform='rotate(28 7 4)'/%3E%3C/g%3E%3C/svg%3E") !important;
-  background-size: 100% 3px, 100% 3px, 10px 9px !important;
-  background-position: 0 0, 0 100%, 0 0 !important;
-  background-repeat: no-repeat, no-repeat, repeat !important;
+  border: 1px solid #bd796b !important;
+  background: #722730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='10'%3E%3Cpath d='M1 1q3 2 4.5 7Q7 3 10 1' fill='none' stroke='%23a45653' stroke-opacity='.44' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
 }
 
 .plate-christmas .account-name,
 .plate-christmas .chip-name-text,
 .plate-christmas .seat-name-text,
 .plate-christmas.big > span:not(.avatar) {
-  font-family: 'Courier New', Courier, monospace;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-shadow: 1px 1px 0 rgba(70, 8, 12, 0.7);
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 1px #410d14;
 }
 
+.chip.plate-christmas .chip-name { min-width: 0; max-width: 100%; }
+.chip.plate-christmas .chip-name-text { white-space: normal; overflow-wrap: anywhere; text-align: start; line-height: 1.08; }
+.chip.plate-christmas .nameplate-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; max-width: 100%; }
+.plate-christmas :is(.account-name, .seat-name-text) { white-space: normal; overflow-wrap: anywhere; mask-image: none; }
+.plate-christmas .seat-name-text .marquee-inner { display: inline; animation: none; }
 .plate-christmas .badge { background: rgba(255, 255, 255, 0.16); }
 
 .thumb-marble.skin-halloween {

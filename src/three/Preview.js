@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Lights } from './Stage';
 import FrameCap from './FrameCap';
 import { tuneRenderer } from './quality';
-import { marbleSkin, diceSkin, animateDiceSkin } from './skins';
+import { marbleSkin, diceSkin, diceGeometry, animateDiceSkin } from './skins';
 import { LeadSlug, HalfFullWater, HALF_FULL_ACRYLIC } from './Die';
 import Board, { hasBoardProps } from './Board';
 import KillFxLayer from './KillFxLayer';
@@ -64,7 +64,7 @@ function DicePreview({ itemId }) {
     <Spinner speed={0.8} tilt={0.6}>
       <group ref={orientation}>
         {halfFull && <mesh geometry={geometry} material={HALF_FULL_ACRYLIC} renderOrder={3} />}
-        <mesh geometry={geometry} material={materials} renderOrder={4}>
+        <mesh geometry={diceGeometry(itemId, geometry)} material={materials} renderOrder={4}>
           {skinKey(itemId) === 'loaded' && <LeadSlug size={1.9} />}
         </mesh>
         {halfFull && <HalfFullWater orientation={orientation} state={state} size={1.9} />}
@@ -91,7 +91,7 @@ const HOP_TIME = 0.2;
 const START = 0.9;
 const PERIOD = 5.5;
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-const FLIGHTS = ['deflate', 'stage', 'anvil', 'claw', 'wild', 'train', 'unlucky'];
+const FLIGHTS = ['deflate', 'stage', 'anvil', 'claw', 'wild', 'train', 'unlucky', 'christmas'];
 const VICTIM_AT = new THREE.Vector3(0, 0.07, 0);
 const ACROSS = new THREE.Vector3(0, 0, -1);
 
