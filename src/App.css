@@ -2889,6 +2889,7 @@ body.stunt-flashed .scene-layer {
 /* ---------- Lobby: turn timer ---------- */
 
 .turn-timer {
+  --timer-thumb: 14px;
   margin: 12px 0 4px;
   padding: 10px 14px 6px;
   border-radius: 14px;
@@ -2909,16 +2910,77 @@ body.stunt-flashed .scene-layer {
   font-size: 15px;
 }
 
-.turn-timer input[type='range'] {
-  width: 100%;
+.turn-timer-slider {
+  position: relative;
   margin: 8px 0 2px;
-  accent-color: var(--gold);
+  height: 44px;
+}
+
+.turn-timer-track {
+  position: absolute;
+  inset-inline: calc(var(--timer-thumb) / 2);
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--gold), var(--gold)) left / calc(var(--pct) * 100%) 100% no-repeat,
+    rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.turn-timer input[type='range'] {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
   cursor: pointer;
+}
+
+.turn-timer input[type='range']:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.turn-timer input[type='range']::-webkit-slider-runnable-track {
+  height: var(--timer-thumb);
+  background: transparent;
+}
+
+.turn-timer input[type='range']::-moz-range-track {
+  height: var(--timer-thumb);
+  background: transparent;
+}
+
+.turn-timer input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--timer-thumb);
+  height: var(--timer-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.turn-timer input[type='range']::-moz-range-thumb {
+  width: var(--timer-thumb);
+  height: var(--timer-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.turn-timer.readonly .turn-timer-slider {
+  opacity: 0.6;
 }
 
 .turn-timer.readonly input[type='range'] {
   cursor: default;
-  opacity: 0.6;
 }
 
 .turn-timer-scale {
@@ -2939,7 +3001,7 @@ body.stunt-flashed .scene-layer {
 
 /* 45s is the second-to-last stop of eight */
 .turn-timer-scale span:nth-child(2) {
-  left: calc(6 / 7 * 100%);
+  left: calc(var(--timer-thumb) / 2 + (100% - var(--timer-thumb)) * 6 / 7);
   transform: translateX(-50%);
 }
 
@@ -7855,7 +7917,7 @@ select.admin-input optgroup {
 .activity-lobby .mode-picker { padding: 3px; }
 .activity-lobby .mode-option { padding: 6px 8px; font-size: 13px; }
 .activity-lobby .turn-timer { margin: 0; padding: 6px 10px 4px; }
-.activity-lobby .turn-timer input[type='range'] { margin: 3px 0 0; }
+.activity-lobby .turn-timer-slider { margin: 3px 0 0; }
 .activity-lobby .lobby-mode { font-size: 12px; line-height: 1.25; }
 .activity-lobby .btn.big { padding: 9px 18px; font-size: 17px; }
 .activity-lobby .waiting { padding: 9px; }

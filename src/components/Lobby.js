@@ -61,32 +61,35 @@ function TurnTimer({ seconds, isHost, onChange, commitOnRelease = false }) {
         <span>{t('Turn timer')}</span>
         <b>{label}</b>
       </div>
-      <input
-        type="range"
-        min="0"
-        max={TURN_SECONDS.length - 1}
-        step="1"
-        value={index}
-        disabled={!isHost}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          setIndex(next);
-          if (commitOnRelease && !dragging.current && next !== serverIndex) onChange(TURN_SECONDS[next]);
-        }}
-        onPointerDown={commitOnRelease ? () => { dragging.current = true; } : undefined}
-        onPointerUp={commitOnRelease ? (event) => {
-          dragging.current = false;
-          const next = Number(event.currentTarget.value);
-          if (next !== serverIndex) onChange(TURN_SECONDS[next]);
-        } : undefined}
-        onPointerCancel={commitOnRelease ? () => {
-          dragging.current = false;
-          setIndex(serverIndex);
-        } : undefined}
-        aria-label={t('Turn timer')}
-        aria-valuetext={label}
-        title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
-      />
+      <div className="turn-timer-slider">
+        <span className="turn-timer-track" aria-hidden="true" />
+        <input
+          type="range"
+          min="0"
+          max={TURN_SECONDS.length - 1}
+          step="1"
+          value={index}
+          disabled={!isHost}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setIndex(next);
+            if (commitOnRelease && !dragging.current && next !== serverIndex) onChange(TURN_SECONDS[next]);
+          }}
+          onPointerDown={commitOnRelease ? () => { dragging.current = true; } : undefined}
+          onPointerUp={commitOnRelease ? (event) => {
+            dragging.current = false;
+            const next = Number(event.currentTarget.value);
+            if (next !== serverIndex) onChange(TURN_SECONDS[next]);
+          } : undefined}
+          onPointerCancel={commitOnRelease ? () => {
+            dragging.current = false;
+            setIndex(serverIndex);
+          } : undefined}
+          aria-label={t('Turn timer')}
+          aria-valuetext={label}
+          title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
+        />
+      </div>
       <div className="turn-timer-scale" aria-hidden="true">
         <span>15s</span>
         <span>45s</span>
