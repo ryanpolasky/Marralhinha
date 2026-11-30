@@ -1184,6 +1184,9 @@ button.room-pill.copied {
 .feed-entry.chat {
   background: rgba(255, 246, 232, 0.12);
   overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
 }
 
 .chat-name {
@@ -3265,21 +3268,25 @@ img.emote-glyph {
   overflow: auto;
   padding: 14px 16px 18px;
   background: #0b1f24;
+  display: grid;
+  grid-template: "title close" auto "actions actions" auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
 }
 
-.first-language-head,
 .first-language-actions {
+  grid-area: actions;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.first-language-head {
-  justify-content: space-between;
-  margin-bottom: 8px;
+.first-language > .icon-btn {
+  grid-area: close;
 }
 
 .first-language h2 {
+  grid-area: title;
   margin: 0;
   color: var(--gold);
   font-size: 18px;
@@ -3292,6 +3299,24 @@ img.emote-glyph {
 
 .first-language .language-select {
   flex: 1;
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .first-language {
+    width: min(620px, calc(100% - 24px));
+    padding: 4px 8px 6px 12px;
+    border-radius: 16px;
+    grid-template: "title actions close" auto / auto minmax(0, 1fr) auto;
+  }
+
+  .first-language h2 {
+    font-size: 15px;
+  }
+
+  .first-language > .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 @media (min-width: 1260px) and (min-height: 721px) {

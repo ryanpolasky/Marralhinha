@@ -40,10 +40,7 @@ export default function FirstLanguagePrompt({ locale }) {
   const t = (text, values) => translate(detected || 'en', text, values);
   return (
     <section ref={panel} className="panel first-language" aria-labelledby={title} lang={detected || 'en'}>
-      <div className="first-language-head">
-        <h2 id={title}>{detected ? t('Playing in {language}?', { language: LANGUAGE_OPTIONS[detected] }) : 'Choose your language'}</h2>
-        <button type="button" className="icon-btn" onClick={() => finish()} aria-label={t('Close')}><Close /></button>
-      </div>
+      <h2 id={title}>{detected ? t('Playing in {language}?', { language: LANGUAGE_OPTIONS[detected] }) : 'Choose your language'}</h2>
       <div className="first-language-actions">
         {detected && <button type="button" className="btn primary" onClick={() => finish(detected)}>{t('Yes')}</button>}
         <LanguageSelect
@@ -54,6 +51,7 @@ export default function FirstLanguagePrompt({ locale }) {
           onSelect={(code) => code && finish(code)}
         />
       </div>
+      <button type="button" className="icon-btn" onClick={() => finish()} aria-label={t('Close')}><Close /></button>
     </section>
   );
 }
