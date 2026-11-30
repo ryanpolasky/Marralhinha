@@ -23,6 +23,7 @@ test('Loose Thread joins consecutive lengths and clears a hopped marble', () => 
   expect(first.path.at(-1)).toEqual(second.path[0]);
   expect(second.path[0][1]).toBeGreaterThan(2 * MARBLE_R);
   expect(first.edge).not.toBe(first.color);
+  expect(first.yarn).toBe(true);
 });
 
 test('Snag shrinks on the capture spot before returning the victim to base', () => {

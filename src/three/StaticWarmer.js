@@ -6,6 +6,7 @@ import { boardSkin, diceSkin, marbleSkin } from './skins';
 import { warmBucket } from './BucketModel';
 import { TAPE_MATERIAL, SEEP_MATERIAL } from './DuctTape';
 import { GEM_GEO } from './marbleGeometry';
+import { YARN_MAP } from './yarn';
 
 const PROBE_GEO = new THREE.PlaneGeometry(1, 1);
 const PROBE_MAP = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
@@ -18,6 +19,7 @@ export const probeMaterials = () => {
     new THREE.SpriteMaterial({ map: PROBE_MAP, transparent: true }),
     new THREE.SpriteMaterial({ map: PROBE_MAP, transparent: true, toneMapped: false }),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }),
+    new THREE.MeshBasicMaterial({ map: YARN_MAP, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }),
     new THREE.MeshPhysicalMaterial({ roughness: 0.1, clearcoat: 1, flatShading: true }),
   ];
   const marble = marbleSkin('marble.unlucky', 0);

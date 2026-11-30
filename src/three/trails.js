@@ -175,7 +175,7 @@ const TRAILS = {
       }, 0);
       return [x, 0.13 + y, z];
     };
-    emit('bolt', { path: Array.from({ length: steps + 1 }, (_, k) => at(k / steps)), color: c, edge: '#f4dec1', radius: 0.047, life: 1.45, branches: 0, soft: true });
+    emit('bolt', { path: Array.from({ length: steps + 1 }, (_, k) => at(k / steps)), color: c, edge: '#f4dec1', radius: 0.047, life: 1.45, branches: 0, soft: true, yarn: true });
   },
 
   // wisps and the occasional bat
