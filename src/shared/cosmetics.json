@@ -278,7 +278,7 @@
       { "key": "rocket", "emoji": "🚀", "hint": "To the moon" },
       { "key": "mind", "emoji": "🤯", "hint": "Mind blown" }
     ] },
-    { "id": "emotes.salty", "slot": "emotes", "name": "Salt Shaker", "rarity": "rare", "desc": "Season the table after every capture.", "emotes": [
+    { "id": "emotes.salty", "slot": "emotes", "name": "Salt Shaker", "rarity": "common", "desc": "Season the table after every capture.", "emotes": [
       { "key": "salt", "emoji": "🧂", "hint": "Salty" },
       { "key": "sob", "emoji": "😭", "hint": "Sobbing" },
       { "key": "skull", "emoji": "💀", "hint": "Dead" },
@@ -398,7 +398,7 @@
       { "key": "vibin", "img": "/emotes/groovin/vibin.webp", "hint": "Vibin" },
       { "key": "penguin", "img": "/emotes/groovin/penguin.gif", "hint": "Waddle" }
     ] },
-    { "id": "emotes.grinch", "slot": "emotes", "name": "Mean One", "rarity": "legendary", "desc": "Stole Christmas. Kept the vibes.", "emotes": [
+    { "id": "emotes.grinch", "slot": "emotes", "name": "Mean One", "rarity": "epic", "desc": "Stole Christmas. Kept the vibes.", "emotes": [
       { "key": "shook", "img": "/emotes/grinch/shook.webp", "hint": "Shook" },
       { "key": "smitten", "img": "/emotes/grinch/smitten.webp", "hint": "Smitten" },
       { "key": "cackle", "img": "/emotes/grinch/cackle.webp", "hint": "Cackle" },
@@ -406,7 +406,7 @@
       { "key": "fuming", "img": "/emotes/grinch/fuming.webp", "hint": "Fuming" },
       { "key": "sob", "img": "/emotes/grinch/sob.webp", "hint": "Sob" }
     ] },
-    { "id": "emotes.doro", "slot": "emotes", "name": "Doro", "rarity": "epic", "desc": "Small cat. Big feelings. Sometimes a knife.", "emotes": [
+    { "id": "emotes.doro", "slot": "emotes", "name": "Doro", "rarity": "rare", "desc": "Small cat. Big feelings. Sometimes a knife.", "emotes": [
       { "key": "kek", "img": "/emotes/doro/kek.webp", "hint": "Kek" },
       { "key": "cry", "img": "/emotes/doro/cry.webp", "hint": "Cry" },
       { "key": "knife", "img": "/emotes/doro/knife.webp", "hint": "Knife" },
