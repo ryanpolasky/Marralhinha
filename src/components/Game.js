@@ -1065,6 +1065,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const [feedOpen, setFeedOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const menuButton = useRef(null);
   const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const [overOpen, setShowOver] = useState(game.phase === 'over');
   // The state lags a render behind a rematch, so gate on the live phase or WinCard renders a game with no winners
@@ -1415,7 +1416,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       )}
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
-      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onReport={local ? undefined : onReport} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onReport={local ? undefined : onReport} returnFocus={menuButton} />}
     </>
   );
 
@@ -1440,7 +1441,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
         {portrait && !startPending && !room.activity && game.phase !== 'over' && <RotateHint />}
 
         <div className="hud-bottom">
-          <button type="button" className="icon-btn more-btn" onClick={() => setSheetOpen(true)} aria-label={local ? t('Menu') : t('Menu, chat and emotes')} aria-expanded={sheetOpen} title={t('Menu')}>
+          <button ref={menuButton} type="button" className="icon-btn more-btn" onClick={() => setSheetOpen(true)} aria-label={local ? t('Menu') : t('Menu, chat and emotes')} aria-expanded={sheetOpen} title={t('Menu')}>
             <Dots />
             {unread > 0 && <span className="unread">{unread}</span>}
           </button>

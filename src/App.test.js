@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import Shop from './components/Shop';
 import Lobby from './components/Lobby';
 import Game from './components/Game';
 import { SettingsButton } from './components/Settings';
+import { ReportModal } from './components/Reports';
 import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
+import * as auth from './net/auth';
+import { getSettings, updateSettings } from './game/settings';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 import { setChristmasMusic } from './game/music';
 import { LocaleContext } from './i18n';
@@ -21,6 +25,7 @@ jest.mock('./net/api', () => ({
   setToken: () => {},
 }));
 jest.mock('./net/auth', () => ({
+  __esModule: true,
   bootstrapAuth: () =>
     Promise.resolve({
       profile: {
@@ -214,15 +219,44 @@ test('phone game menu closes before opening Settings', () => {
   const matchMedia = window.matchMedia;
   window.matchMedia = (query) => ({ matches: query.startsWith('(max-width: 620px)') });
   try {
+    const onAction = jest.fn();
     const room = { code: 'T', hostId: 'p1', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
       phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
     } };
-    render(<Game room={room} playerId="p1" onAction={() => {}} onResetView={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu, chat and emotes' }));
+    function GameWithReports() {
+      const [reportOpen, setReportOpen] = useState(false);
+      return (
+        <>
+          <Game room={room} playerId="p1" onAction={onAction} onResetView={() => {}} onReport={() => setReportOpen(true)} />
+          {reportOpen && <ReportModal onClose={() => setReportOpen(false)} reports={[]} />}
+        </>
+      );
+    }
+    render(<GameWithReports />);
+    const menu = screen.getByRole('button', { name: 'Menu, chat and emotes' });
+    menu.focus();
+    fireEvent.click(menu);
     expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    settings.focus();
+    fireEvent.click(settings);
     expect(screen.queryByRole('dialog', { name: 'Game menu' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Language' })).toBeVisible();
+    fireEvent.keyDown(document.activeElement, { key: ' ' });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(menu).toHaveFocus();
+
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Report & ideas' }));
+    expect(screen.getByRole('radio', { name: 'Found a bug' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /report/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement, { key: ' ' });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(menu).toHaveFocus();
   } finally {
     window.matchMedia = matchMedia;
   }
@@ -310,6 +344,7 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   fireEvent.click(await screen.findByRole('button', { name: 'Report & ideas' }));
   expect(screen.getByRole('dialog', { name: /report/i })).toBeInTheDocument();
   expect(await screen.findByText('Example report')).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Found a bug' })).toHaveFocus();
 });
 
 test('Christmas preview styles the home screen only', async () => {
@@ -357,5 +392,31 @@ test('a pass & play reload skips the first-launch language prompt', async () => 
     expect(screen.queryByRole('dialog', { name: 'Choose your language' })).not.toBeInTheDocument();
   } finally {
     window.history.replaceState(null, '', url);
+  }
+});
+
+test.each(['lucky', 'unlucky'])('the %s reward is reachable before the first-launch language picker', async (race) => {
+  const { profile } = await auth.bootstrapAuth();
+  const reward = {
+    pending: [{ month: '2026-10', granted: true }],
+    set: [`plate.${race}`],
+    setOwned: [],
+  };
+  const bootstrap = jest.spyOn(auth, 'bootstrapAuth').mockResolvedValueOnce({ profile: { ...profile, [race]: reward } });
+  const { language, languagePromptSeen } = getSettings();
+  updateSettings({ language: null, languagePromptSeen: false });
+  const { unmount } = render(<App />);
+  try {
+    const claim = await screen.findByRole('dialog', { name: /pick your .* reward/i });
+    expect(screen.queryByRole('dialog', { name: 'Choose your language' })).not.toBeInTheDocument();
+    const later = within(claim).getByRole('button', { name: 'Later' });
+    later.focus();
+    expect(later).toHaveFocus();
+    fireEvent.click(later);
+    expect(screen.getByRole('dialog', { name: 'Choose your language' })).toHaveFocus();
+  } finally {
+    unmount();
+    updateSettings({ language, languagePromptSeen });
+    bootstrap.mockRestore();
   }
 });
