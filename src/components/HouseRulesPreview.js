@@ -253,6 +253,7 @@ export default function HouseRulesPreview({ variant }) {
   const [role, setRole] = useState(() => params().get('role'));
   const portrait = useMedia(PORTRAIT_LOBBY);
   const standalone = isPreviewPage();
+  const showToolbar = standalone && params().get('chrome') !== '0';
   const playerId = role === 'watcher' ? 'watcher' : role === 'player' ? '1' : room.hostId;
   const isHost = playerId === room.hostId;
   const toggleRule = isHost ? (key) => setSelected((previous) => ({ ...previous, [key]: !previous[key] })) : undefined;
@@ -292,8 +293,8 @@ export default function HouseRulesPreview({ variant }) {
   };
   return (
     <LocaleContext.Provider value={locale}>
-      <div className={standalone ? 'house-rule-preview-page' : undefined}>
-        {standalone && (
+      <div className={showToolbar ? 'house-rule-preview-page' : undefined}>
+        {showToolbar && (
           <div className="house-rule-preview-tools" role="group" aria-label={t('House rules preview')}>
             <strong>{t('House rules preview')}</strong>
             <button type="button" className="btn tiny secondary" aria-pressed={!isHost} onClick={() => setRole(isHost ? 'player' : null)}>

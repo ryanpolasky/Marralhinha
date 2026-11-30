@@ -102,6 +102,22 @@ test('the hidden house-rules route previews both roles and the match without a s
   }
 });
 
+test.each([
+  ['', 'Edit rules'],
+  ['&role=player', 'View rules'],
+  ['&stage=game', 'Active house rules (4)'],
+])('the house-rules preview supports chrome=0%s', (options, button) => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', `/preview/house-rules?chrome=0&lang=en${options}`);
+  try {
+    render(<App />);
+    expect(screen.queryByRole('group', { name: 'House rules preview' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: button })).toBeVisible();
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
 test('holding Luckiest alone does not unlock the Luckiest set', () => {
   const account = { tags: ['lucky'], inventory: [], lucky: { setOwned: [] } };
   expect(canUse(account, 'dice.lucky')).toBe(false);
