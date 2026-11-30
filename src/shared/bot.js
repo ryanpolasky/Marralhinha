@@ -1,4 +1,4 @@
-const { specOf, progressOf, entryIdx, exitCorner, isFinished, partnerOf } = require('./rules');
+const { specOf, progressOf, entryIdx, exitCorner, entryCorners, isFinished, partnerOf } = require('./rules');
 
 function effectiveProgress(seat, pos, spec) {
   if (pos.zone === 'base') return -Math.round(spec.arm / 2);
@@ -22,7 +22,7 @@ function threatAt(state, owner, pos, spec) {
         const oppProgress = progressOf(seat, opp.idx, spec);
         if (dist >= 1 && dist <= 6 && oppProgress + dist <= spec.lastTrack) threats += 1;
       } else if (opp.zone === 'base' && pos.idx === entryIdx(seat, spec)) threats += 0.7;
-      else if (opp.zone === 'center' && pos.idx === exitCorner(seat, spec)) threats += 0.6;
+      else if (opp.zone === 'center' && (pos.idx === exitCorner(seat, spec) || (state.houseRules?.wildCenter && entryCorners(seat, spec).includes(pos.idx)))) threats += 0.6;
     });
   });
   return threats;
