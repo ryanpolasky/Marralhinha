@@ -10561,6 +10561,10 @@ body {
 }
 
 @media (max-width: 620px), (max-height: 500px) and (orientation: landscape) {
+  .rules-modal .tutorial-nav > .credit {
+    display: none;
+  }
+
   .panel.home {
     background: rgba(6, 15, 18, 0.95);
   }
@@ -10621,6 +10625,11 @@ body {
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
+  .screen > .lobby ~ .screen-foot .credit,
+  .screen > .lobby ~ .feed .feed-toggle {
+    display: none;
+  }
+
   .lobby .seat-name {
     font-size: 16px;
   }

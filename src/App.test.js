@@ -51,6 +51,57 @@ jest.mock('./net/auth', () => ({
 jest.mock('./three/Scene', () => () => null);
 jest.mock('./game/music', () => ({ startMusic: () => {}, setChristmasMusic: jest.fn() }));
 
+test('the hidden house-rules route previews both roles and the match without a server session', () => {
+  const url = window.location.href;
+  const bootstrap = jest.spyOn(auth, 'bootstrapAuth');
+  const connect = jest.spyOn(net.socket, 'connect');
+  const proto = HTMLDialogElement.prototype;
+  const { showModal, close } = proto;
+  proto.showModal = function () { this.setAttribute('open', ''); };
+  proto.close = function () { this.removeAttribute('open'); };
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'index';
+  document.head.append(robots);
+  window.history.replaceState(null, '', '/preview/house-rules?lang=en');
+  const { unmount } = render(<App />);
+  try {
+    expect(screen.getByRole('group', { name: 'House rules preview' })).toBeVisible();
+    expect(robots).toHaveAttribute('content', 'noindex');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+    const speeding = screen.getByRole('checkbox', { name: 'Speeding' });
+    expect(speeding).toBeChecked();
+    fireEvent.click(speeding);
+    expect(speeding).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    const readOnly = screen.getByRole('button', { name: 'Read-only' });
+    fireEvent.click(readOnly);
+    expect(readOnly).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'View rules' }));
+    expect(screen.getByRole('checkbox', { name: 'Speeding' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Speeding' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview match' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Active house rules (3)' }));
+    const active = within(screen.getByRole('dialog', { name: 'Active house rules' }));
+    expect(active.queryByText('Speeding')).not.toBeInTheDocument();
+    expect(active.getByText('Play for placements')).toBeVisible();
+    fireEvent.click(active.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to lobby' }));
+    expect(screen.getByRole('button', { name: 'View rules' })).toBeVisible();
+    expect(bootstrap).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+  } finally {
+    unmount();
+    robots.remove();
+    proto.showModal = showModal;
+    proto.close = close;
+    window.history.replaceState(null, '', url);
+    bootstrap.mockRestore();
+    connect.mockRestore();
+  }
+});
+
 test('holding Luckiest alone does not unlock the Luckiest set', () => {
   const account = { tags: ['lucky'], inventory: [], lucky: { setOwned: [] } };
   expect(canUse(account, 'dice.lucky')).toBe(false);

@@ -40,13 +40,14 @@ function useSeatEvents(room, playerId) {
 }
 
 // Host-only slider: 15-45 seconds per turn, with "no limit" at the far right. Sends once the thumb settles
-function TurnTimer({ seconds, isHost, onChange }) {
+function TurnTimer({ seconds, isHost, onChange, commitOnRelease = false }) {
   const t = useT();
+  const dragging = useRef(false);
   const serverIndex = Math.max(0, TURN_SECONDS.indexOf(seconds));
   const [index, setIndex] = useState(serverIndex);
   useEffect(() => setIndex(serverIndex), [serverIndex]);
   useEffect(() => {
-    if (index === serverIndex) return undefined;
+    if (commitOnRelease || index === serverIndex) return undefined;
     const t = setTimeout(() => onChange(TURN_SECONDS[index]), 250);
     return () => clearTimeout(t);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,7 +66,21 @@ function TurnTimer({ seconds, isHost, onChange }) {
         step="1"
         value={index}
         disabled={!isHost}
-        onChange={(e) => setIndex(Number(e.target.value))}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          setIndex(next);
+          if (commitOnRelease && !dragging.current && next !== serverIndex) onChange(TURN_SECONDS[next]);
+        }}
+        onPointerDown={commitOnRelease ? () => { dragging.current = true; } : undefined}
+        onPointerUp={commitOnRelease ? (event) => {
+          dragging.current = false;
+          const next = Number(event.currentTarget.value);
+          if (next !== serverIndex) onChange(TURN_SECONDS[next]);
+        } : undefined}
+        onPointerCancel={commitOnRelease ? () => {
+          dragging.current = false;
+          setIndex(serverIndex);
+        } : undefined}
         aria-label={t('Turn timer')}
         aria-valuetext={label}
         title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
@@ -209,7 +224,7 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats }) {
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, inviteLink }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -236,7 +251,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const seated = room.seats.filter(Boolean).length;
   const offered = room.swapOffers?.find((offer) => offer.fromId === playerId);
   const incoming = room.swapOffers?.filter((offer) => offer.toId === playerId) || [];
-  const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${room.code}`;
+  const inviteUrl = inviteLink ?? `${window.location.origin}${window.location.pathname}?room=${room.code}`;
   const chatEntries = [...(room.chat || [])].reverse();
   const isMine = (entry) => (entry.from ? entry.from === playerId : entry.seat === mySeat);
   const unread = feedOpen ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;
@@ -255,6 +270,58 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
       });
     }
   };
+
+  const rulesControls = (
+    <>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
+        {Object.values(BOARDS).map((spec) => (
+          <button
+            key={spec.id}
+            role="radio"
+            aria-checked={(room.variant || 'classic') === spec.id}
+            className={`mode-option${(room.variant || 'classic') === spec.id ? ' on' : ''}`}
+            disabled={!isHost}
+            onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
+          >
+            {t(spec.label)}
+          </button>
+        ))}
+      </div>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
+        {[
+          [false, 'Free-for-all'],
+          [true, 'Teams 2v2'],
+        ].map(([value, label]) => (
+          <button
+            key={label}
+            role="radio"
+            aria-checked={room.teams === value}
+            className={`mode-option${room.teams === value ? ' on' : ''}`}
+            disabled={!isHost}
+            onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} commitOnRelease={!!renderRules} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
+      <p className="lobby-mode">
+        {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
+      </p>
+      <p className="lobby-mode">
+        {seated < 2
+          ? t('You need at least 2 players. Invite a friend or add a bot.')
+          : !room.teams
+            ? t('Every player for themselves.')
+            : seated === 4
+              ? (() => {
+                  const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
+                  return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
+                })()
+              : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
+      </p>
+    </>
+  );
 
   return (
     <div ref={screenRef} className={`screen${room.activity ? ' activity-lobby-screen' : ''}`}>
@@ -422,56 +489,11 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           })}
         </div>
 
+        {renderRules ? renderRules(rulesControls) : underSeats}
         {!!room.spectators?.length && <p className="lobby-spectators">{t('Spectating: {names}', { names: room.spectators.map((p) => p.name).join(', ') })}</p>}
         </div>
         <div className="lobby-controls">
-        <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
-          {Object.values(BOARDS).map((spec) => (
-            <button
-              key={spec.id}
-              role="radio"
-              aria-checked={(room.variant || 'classic') === spec.id}
-              className={`mode-option${(room.variant || 'classic') === spec.id ? ' on' : ''}`}
-              disabled={!isHost}
-              onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
-            >
-              {t(spec.label)}
-            </button>
-          ))}
-        </div>
-        <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
-          {[
-            [false, 'Free-for-all'],
-            [true, 'Teams 2v2'],
-          ].map(([value, label]) => (
-            <button
-              key={label}
-              role="radio"
-              aria-checked={room.teams === value}
-              className={`mode-option${room.teams === value ? ' on' : ''}`}
-              disabled={!isHost}
-              onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
-        <p className="lobby-mode">
-          {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
-        </p>
-        <p className="lobby-mode">
-          {seated < 2
-            ? t('You need at least 2 players. Invite a friend or add a bot.')
-            : !room.teams
-              ? t('Every player for themselves.')
-              : seated === 4
-                ? (() => {
-                    const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
-                    return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
-                  })()
-                : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
-        </p>
+        {!renderRules && rulesControls}
 
         {isHost && seated < 4 && (
           <button

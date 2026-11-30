@@ -1055,7 +1055,7 @@ export function Rewards({ reward, onRevealed }) {
   );
 }
 
-export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat }) {
+export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat, activeRules }) {
   const t = useT();
   const { game, seats } = room;
   const local = !!room.local;
@@ -1434,6 +1434,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           <div className="hud-buttons">
             {devPicker}
             {cameraBtn}
+            {activeRules}
           </div>
         </div>
 
@@ -1512,6 +1513,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           {devPicker}
           <SettingsButton onReport={local ? undefined : onReport} table={!!room.table} />
           {cameraBtn}
+          {activeRules}
           <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />
           </button>

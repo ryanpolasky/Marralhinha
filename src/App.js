@@ -22,6 +22,7 @@ import Home from './components/Home';
 import ChristmasHome from './components/ChristmasHome';
 import ChristmasWipe from './components/ChristmasWipe';
 import Lobby from './components/Lobby';
+import HouseRulesPreview, { previewVariant } from './components/HouseRulesPreview';
 import LocalLobby from './components/LocalLobby';
 import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
 import { applyUpdate } from './serviceWorkerRegistration';
@@ -848,4 +849,7 @@ const App = () => {
   );
 };
 
-export default App;
+export default function AppEntry() {
+  const variant = previewVariant();
+  return variant ? <HouseRulesPreview variant={variant} /> : <App />;
+}

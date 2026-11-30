@@ -216,6 +216,9 @@ app.use('/api', createApi({ accounts, economy, rooms, reports, matches, analytic
 legalRoutes(app);
 
 if (fs.existsSync(BUILD_DIR)) {
+  app.get('/preview/house-rules', (req, res) =>
+    res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' }).sendFile(path.join(BUILD_DIR, 'index.html'))
+  );
   app.use(
     express.static(BUILD_DIR, {
       setHeaders: (res, file) => {
