@@ -12349,6 +12349,10 @@ body {
   scrollbar-width: thin;
 }
 
+.paint-select-options:focus {
+  outline: none;
+}
+
 .paint-select-options [role='option'] {
   display: flex;
   align-items: center;
@@ -12368,6 +12372,17 @@ body {
 .paint-select-options:focus-within .active {
   border-color: var(--glass-line);
   background: rgba(255, 255, 255, 0.07);
+}
+
+.paint-select-options:focus-visible .active {
+  border-color: var(--gold);
+}
+
+@media (forced-colors: active) {
+  .paint-select-options:focus-visible .active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .paint-select-options [aria-selected='true'] {
