@@ -111,7 +111,7 @@
 .christmas-backdrop .left { left: 0; }
 .christmas-backdrop .right { right: 0; }
 
-[data-christmas] .christmas-backdrop {
+.christmas-backdrop {
   background-color: #461c26;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-3 3l6-6m-6 12L9-3M3 9l6-6' stroke='%23f8d0a0' stroke-opacity='.12'/%3E%3Cpath d='M0 0v6m3-6v6M0 1h6M0 4h6' stroke='%23181519' stroke-opacity='.24'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='156'%3E%3Cpath fill='%238e4047' d='M24 0h60v156H24z'/%3E%3Cpath fill='%23a45551' opacity='.52' d='M0 24h156v60H0z'/%3E%3Cpath fill='%231d3d34' opacity='.75' d='M100 0h32v156h-32zM0 100h156v32H0z'/%3E%3Cpath stroke='%23c6a36a' opacity='.8' d='M17 0v156m74 0V0M0 17h156m0 74H0M114 0v156m4 0V0M0 114h156m0 4H0' fill='none'/%3E%3Cpath stroke='%23221621' stroke-width='3' opacity='.62' d='M26 0v156m56 0V0M0 26h156m0 56H0' fill='none'/%3E%3C/svg%3E");

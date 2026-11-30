@@ -357,7 +357,43 @@ test('Christmas preview styles the home screen only', async () => {
     fireEvent.click(local);
     expect(await screen.findByText('Pass & play')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
+    const departure = screen.getByTestId('christmas-departure');
+    expect(departure).toHaveAttribute('data-transition', 'wipe');
+    expect(departure).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.animationEnd(departure);
+    expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(true);
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
+test.each(['burst', 'swirl'])('a Christmas Home departure can preview the %s variant', async (variant) => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', `?christmas=on&christmas-transition=${variant}`);
+  try {
+    render(<App />);
+    const local = await screen.findByRole('button', { name: 'Local' });
+    expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
+    jest.spyOn(local, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 30, width: 60, height: 40 });
+    fireEvent.click(local);
+    const departure = screen.getByTestId('christmas-departure');
+    expect(departure).toHaveAttribute('data-transition', variant);
+    expect(departure.style.getPropertyValue('--departure-x')).toBe('40px');
+    expect(departure.style.getPropertyValue('--departure-y')).toBe('50px');
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
+test('previewing a departure variant does not enable Christmas', async () => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', '?christmas=off&christmas-transition=burst');
+  try {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Local' }));
+    expect(await screen.findByText('Pass & play')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
   } finally {
     window.history.replaceState(null, '', url);
   }
