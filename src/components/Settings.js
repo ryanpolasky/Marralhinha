@@ -80,9 +80,17 @@ function VolumeSlider({ label, value, onChange, onRelease, icons: [On, Off], hin
   );
 }
 
-export function SettingsModal({ onClose, onReport, account, onPainterColor, table = false }) {
+export function SettingsModal({ onClose, onReport, account, onPainterColor, table = false, returnFocus }) {
   const t = useT();
   const settings = useSettings();
+  const closeButton = useRef(null);
+  useLayoutEffect(() => {
+    const trigger = returnFocus?.current;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [returnFocus]);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -94,7 +102,7 @@ export function SettingsModal({ onClose, onReport, account, onPainterColor, tabl
       <div className="panel modal settings-modal" role="dialog" aria-label={t('Settings')} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{t('Settings')}</h2>
-          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
+          <button ref={closeButton} className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -341,12 +349,13 @@ export function AutoRollToggle() {
 export function SettingsButton({ className = 'icon-btn', onReport, account, onPainterColor, table = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)} aria-label={t('Settings')} title={t('Settings')}>
+      <button ref={trigger} className={className} onClick={() => setOpen(true)} aria-label={t('Settings')} title={t('Settings')}>
         <Gear />
       </button>
-      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} table={table} />}
+      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} table={table} returnFocus={trigger} />}
     </>
   );
 }

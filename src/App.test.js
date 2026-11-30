@@ -163,15 +163,25 @@ test('phone game menu closes before opening Settings', () => {
   const matchMedia = window.matchMedia;
   window.matchMedia = (query) => ({ matches: query.startsWith('(max-width: 620px)') });
   try {
+    const onAction = jest.fn();
     const room = { code: 'T', hostId: 'p1', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
       phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
     } };
-    render(<Game room={room} playerId="p1" onAction={() => {}} onResetView={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Menu, chat and emotes' }));
+    render(<Game room={room} playerId="p1" onAction={onAction} onResetView={() => {}} />);
+    const menu = screen.getByRole('button', { name: 'Menu, chat and emotes' });
+    menu.focus();
+    fireEvent.click(menu);
     expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    settings.focus();
+    fireEvent.click(settings);
     expect(screen.queryByRole('dialog', { name: 'Game menu' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Language' })).toBeVisible();
+    fireEvent.keyDown(document.activeElement, { key: ' ' });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(menu).toHaveFocus();
   } finally {
     window.matchMedia = matchMedia;
   }
