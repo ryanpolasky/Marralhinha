@@ -353,7 +353,8 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const seatVars = { '--seat': color.main, '--seat-light': color.light, '--seat-dark': color.dark };
   const who = seat === mySeat ? 'your' : `${player?.name || color.name}'s`;
   const cosmetic = skinKey(player?.cosmetics?.nameplate) || 'basic';
-  const detailBelow = fullPlate || cosmetic === 'christmas';
+  const staticName = fullPlate || cosmetic === 'christmas';
+  const detailBelow = staticName || rank > 0;
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
   const badges = (
     <>
@@ -407,14 +408,14 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
         {clock && <TurnClock key={`${clock.key}:${clock.deadline}`} deadline={clock.deadline} total={clock.total} />}
         {(player?.name || '?').slice(0, 1).toUpperCase()}
         {player?.avatar && <img className="avatar-img" src={player.avatar} alt="" draggable={false} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+        {!!rank && <span className="chip-placement">#{rank}</span>}
         {player?.level && <span className="avatar-level">{player.level}</span>}
       </span>
       <div className="chip-body">
         <div className="chip-name">
           {cosmetic === 'wellspring'
             ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
-            : detailBelow ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
-          {!!rank && <span className="chip-placement">#{rank}</span>}
+            : staticName ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
           {!detailBelow && badges}
         </div>
         {detailBelow ? <div className="nameplate-detail">{pips}{badges}</div> : pips}

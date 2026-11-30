@@ -1,7 +1,7 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access */
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { PlacementNotice, StartWheel } from './Game';
+import { PlacementNotice, PlayerChip, StartWheel } from './Game';
 
 const palette = [{ main: '#ff0000' }, { main: '#00ff00', rainbow: true }];
 const props = { contenders: [0, 1], palette, target: 1700, spun: true, landed: false, elapsedAtMount: 0 };
@@ -53,4 +53,19 @@ test('the placement notice shows the settled reward and offers watching or leavi
     proto.showModal = showModal;
     proto.close = close;
   }
+});
+
+test('placed player chips show the rank on the avatar without replacing the name or tags', () => {
+  const player = { name: 'Caramelo Dourado', level: 42, cosmetics: { nameplate: 'nameplate.honey' }, tags: ['supporter'], isBot: true };
+  const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
+  const { rerender } = render(<PlayerChip seat={0} player={player} game={game} />);
+  const chip = within(screen.getByRole('button'));
+  expect(chip.getByText('#2').parentElement).toHaveClass('avatar');
+  expect(chip.getByText('42')).toBeVisible();
+  expect(chip.getByText('Caramelo Dourado')).toBeVisible();
+  expect(chip.getByText(/supporter/i)).toBeVisible();
+  expect(chip.getByText('bot')).toBeVisible();
+  expect(chip.getByText('bot').parentElement).toHaveClass('nameplate-detail');
+  rerender(<PlayerChip seat={0} player={player} game={{ ...game, placements: [1] }} />);
+  expect(chip.queryByText('#2')).not.toBeInTheDocument();
 });

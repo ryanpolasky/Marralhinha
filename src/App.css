@@ -994,10 +994,19 @@ button.room-pill.copied {
 }
 
 .chip-placement {
-  margin-inline-start: 5px;
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -4px;
+  inset-inline-end: -5px;
+  padding: 0 3px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: #211a12;
   color: var(--gold);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 12px;
   font-weight: 800;
+  text-shadow: none;
 }
 
 .chip-name > :not(.chip-name-text) {
