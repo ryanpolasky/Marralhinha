@@ -68,8 +68,12 @@ test('placed player chips show the rank on the avatar without replacing the name
   expect(within(plate.querySelector('.chip-name-fit')).getAllByText('Caramelo Dourado')[0]).toBeVisible();
   expect(nameRow.getByText(/supporter/i)).toBeVisible();
   expect(nameRow.getByText('bot')).toBeVisible();
+  const stack = plate.querySelector('.chip-content');
+  expect(Array.from(stack.children, row => row.className)).toEqual(['chip-name chip-name-fit', 'pips']);
+  expect(stack.lastElementChild).toHaveAccessibleName('0 of 0 marbles home');
   rerender(<PlayerChip seat={0} player={player} game={{ ...game, placements: [1] }} />);
   expect(chip.queryByText('#2')).not.toBeInTheDocument();
+  expect(Array.from(stack.children, row => row.className)).toEqual(['chip-name chip-name-fit', 'pips']);
 });
 
 test('tags fit after reserving space for the full name and BOT', () => {

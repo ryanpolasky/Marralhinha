@@ -355,7 +355,6 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const who = seat === mySeat ? 'your' : `${player?.name || color.name}'s`;
   const cosmetic = skinKey(player?.cosmetics?.nameplate) || 'basic';
   const staticName = fullPlate || cosmetic === 'christmas';
-  const detailBelow = staticName || rank > 0;
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
   const nameText = cosmetic === 'wellspring'
     ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
@@ -421,14 +420,17 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
         {player?.level && <span className="avatar-level">{player.level}</span>}
       </span>
       <div className="chip-body">
-        <div className="chip-name-slot">
-          <div className="chip-name chip-name-size" aria-hidden="true">
+        <div className="chip-size" aria-hidden="true">
+          <div className="chip-name">
             {nameText}
-            {!detailBelow && badges}
+            {!staticName && badges}
           </div>
-          <ChipName name={nameText} label={name} status={status} player={player} />
+          {staticName ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
         </div>
-        {detailBelow ? <div className="nameplate-detail chip-pip-row">{pips}{badges}</div> : pips}
+        <div className="chip-content">
+          <ChipName name={nameText} label={name} status={status} player={player} />
+          {pips}
+        </div>
       </div>
     </div>
   );
