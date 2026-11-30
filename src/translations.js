@@ -51,6 +51,8 @@ const messages = {
   'Send message': ['Mesaj gönder', 'Enviar mensagem', null, 'Enviar mensaje'],
   'Chat & log': ['Sohbet ve oyun günlüğü', 'Chat e histórico', null, 'Chat e historial'],
   'Chat': ['Sohbet', 'Chat', null, 'Chat'],
+  '{count} unread message': ['{count} okunmamış mesaj', '{count} mensagem não lida', '{count} mensagem por ler', '{count} mensaje sin leer'],
+  '{count} unread messages': ['{count} okunmamış mesaj', '{count} mensagens não lidas', '{count} mensagens por ler', '{count} mensajes sin leer'],
   "There's nothing in the chat yet!": ['Sohbet henüz boş!', 'O chat ainda está vazio!', null, '¡Todavía no hay mensajes!'],
   'Hide': ['Gizle', 'Ocultar', null, 'Ocultar'],
   'View all': ['Tümünü göster', 'Ver tudo', null, 'Ver todo'],

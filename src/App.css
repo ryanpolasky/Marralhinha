@@ -10577,38 +10577,99 @@ body {
 
 @media (orientation: landscape) and (max-height: 600px) {
   .screen:has(> .lobby:not(.activity-lobby)) {
-    --screen-top: max(10px, calc(var(--bar-h, 0px) + 10px));
-    --screen-bottom: 10px;
-    flex-direction: column;
+    --lobby-edge-y: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    --lobby-card-edge-y: max(var(--lobby-edge-y), calc(var(--bar-h, 0px) + 10px));
+    --lobby-edge-x: max(var(--screen-x, 20px), env(safe-area-inset-left), env(safe-area-inset-right));
+    --lobby-corner-gutter: 52px;
+    --lobby-corner-size: calc(var(--lobby-corner-gutter) - 8px);
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
+    padding: var(--lobby-card-edge-y) var(--lobby-edge-x);
   }
 
   .screen > .lobby:not(.activity-lobby) {
     flex-shrink: 0;
-    margin: auto 0;
+    margin: 0;
   }
 
-  .screen > .lobby:not(.activity-lobby) + .feed.lifted,
+  .lobby-chat-button,
   .screen > .lobby:not(.activity-lobby) ~ .screen-foot > .home-report {
-    position: static;
-    flex-shrink: 0;
-    align-self: flex-start;
-    margin-top: 10px;
+    position: absolute;
+    bottom: var(--lobby-edge-y);
+    width: var(--lobby-corner-size);
+    height: var(--lobby-corner-size);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .lobby-chat-button {
+    left: var(--lobby-edge-x);
+  }
+
+  .lobby-chat-button .unread {
+    position: absolute;
+    top: -5px;
+    right: -4px;
+  }
+
+  .screen > .lobby:not(.activity-lobby) ~ .screen-foot > .home-report {
+    right: var(--lobby-edge-x);
+  }
+
+  .screen > .lobby:not(.activity-lobby) ~ .screen-foot .home-report > span {
+    display: none;
   }
 
   .screen > .lobby:not(.activity-lobby) ~ .screen-foot {
     display: contents;
   }
 
-  .screen > .lobby:not(.activity-lobby) + .feed.open .feed-list {
-    max-height: clamp(28px, calc(100dvh - 340px), 25dvh);
-    padding: 6px;
-  }
-
   .screen > .lobby:not(.activity-lobby) ~ .screen-foot .credit {
     display: none;
   }
+}
+
+.lobby-chat-backdrop.modal-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.lobby-chat-backdrop:not([open]) {
+  display: none;
+}
+
+.lobby-chat-backdrop::backdrop {
+  background: transparent;
+}
+
+.lobby-chat-panel {
+  width: min(420px, 100%);
+  padding: 16px 20px;
+}
+
+.lobby-chat-panel .feed {
+  width: 100%;
+}
+
+.lobby-chat-panel .feed-tools {
+  display: none;
+}
+
+.lobby-chat-panel .feed-list {
+  min-height: 64px;
+  max-height: 36dvh;
+  overscroll-behavior: contain;
+}
+
+.lobby-chat-panel .feed-entry {
+  flex-shrink: 0;
 }
 
 /* Two-column results outside the Activity: same card layout, but it scrolls instead of zooming */

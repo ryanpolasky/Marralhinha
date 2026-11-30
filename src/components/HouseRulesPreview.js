@@ -249,7 +249,14 @@ const initialRoom = { code: 'MABL', seats, hostId: '0', spectators: [], turnSeco
 export default function HouseRulesPreview({ variant }) {
   const [selected, setSelected] = useState({ speeding: true, wildCenter: true, exactFinish: true, placements: true });
   const [started, setStarted] = useState(() => params().get('stage') === 'game');
-  const [room, setRoom] = useState(initialRoom);
+  const [seedChat] = useState(() => isPreviewPage() && params().get('chat') === 'unread');
+  const [room, setRoom] = useState(() => seedChat ? {
+    ...initialRoom,
+    chat: [
+      { chat: true, from: '1', seat: 1, name: 'Inês', text: 'Anyone up for a round?', t: Date.now() - 2000 },
+      { chat: true, from: '1', seat: 1, name: 'Inês', text: 'I’m by the board!', t: Date.now() - 1000 },
+    ],
+  } : initialRoom);
   const [role, setRole] = useState(() => params().get('role'));
   const portrait = useMedia(PORTRAIT_LOBBY);
   const standalone = isPreviewPage();
@@ -278,6 +285,12 @@ export default function HouseRulesPreview({ variant }) {
     };
   }, []);
   const onAction = async (event, value) => {
+    if (event === 'game:chat') {
+      const seat = room.seats.findIndex((p) => p?.id === playerId);
+      const entry = { chat: true, from: playerId, seat: seat < 0 ? null : seat, spectator: seat < 0, name: room.seats[seat]?.name || 'Guest', text: value.text, t: Date.now() };
+      setRoom((previous) => ({ ...previous, chat: [...(previous.chat || []), entry] }));
+      return true;
+    }
     if (!isHost) return false;
     if (event === 'game:start') setStarted(true);
     if (event === 'lobby:variant') setRoom((previous) => ({ ...previous, variant: value.variant }));
@@ -315,6 +328,7 @@ export default function HouseRulesPreview({ variant }) {
               onAction={onAction}
               onLeave={() => {}}
               inviteLink={standalone ? window.location.href : undefined}
+              initialChatSeenAt={seedChat ? 0 : undefined}
               underSeats={portrait ? undefined : <HouseRulesOptions variant={variant} selected={selected} onToggle={toggleRule} teams={room.teams} />}
               renderRules={portrait ? (controls) => <PortraitRules room={room} selected={selected} onToggle={toggleRule} controls={controls} /> : undefined}
             />

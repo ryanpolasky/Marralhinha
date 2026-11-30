@@ -1,6 +1,6 @@
 const PANELS = '.screen > .panel, .modal-backdrop > .modal';
 const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 540px)';
-const SHORT_LOBBY = '(orientation: landscape) and (max-height: 600px)';
+export const SHORT_LOBBY = '(orientation: landscape) and (max-height: 600px)';
 const MIN_ZOOM = 0.28;
 const LOBBY_FIT_BUFFER = 2;
 
@@ -30,19 +30,15 @@ export function startPanelFit() {
     const box = el.parentElement;
     const css = box && getComputedStyle(box);
     const boxHeight = (lobby && Math.floor(box.getBoundingClientRect().height)) || box?.clientHeight || window.innerHeight;
-    let avail = boxHeight - (css ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) : 24);
+    const avail = boxHeight - (css ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) : 24) - (lobby ? LOBBY_FIT_BUFFER : 0);
+    let widthScale = 1;
     if (lobby) {
-      avail -= LOBBY_FIT_BUFFER;
       observe(box);
-      box.querySelectorAll(':scope > .feed.lifted, :scope > .screen-foot > .home-report').forEach((item) => {
-        observe(item);
-        const height = item.getBoundingClientRect().height || item.offsetHeight;
-        if (!height) return;
-        const { marginTop, marginBottom } = getComputedStyle(item);
-        avail -= height + (parseFloat(marginTop) || 0) + (parseFloat(marginBottom) || 0);
-      });
+      const gutter = parseFloat(css.getPropertyValue('--lobby-corner-gutter')) || 0;
+      const width = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 2 * gutter;
+      widthScale = width / parseFloat(el.dataset.fitW);
     }
-    const next = Math.max(MIN_ZOOM, Math.min(1, avail / natural));
+    const next = Math.max(MIN_ZOOM, Math.min(1, avail / natural, widthScale));
     if (next === 1) return clear(el);
     if (Math.abs(next - zoom) > 0.01 || (lobby && next < zoom)) el.style.zoom = String(next);
     el.style.width = el.dataset.fitW;

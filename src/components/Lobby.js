@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useFitPanel from './useFitPanel';
 import { SEATS, SEAT_COLORS } from '../game/geometry';
@@ -8,13 +8,15 @@ import { useRainbow } from '../game/rainbow';
 import { TURN_SECONDS } from '../game/moves';
 import { sfx } from '../game/sound';
 import RulesButton from './Rules';
-import { Bug, Copy, Crown, Lock } from './Icons';
+import { Bug, Chat, Close, Copy, Crown, Lock } from './Icons';
 import { Nameplate, TagBadges } from './Economy';
 import { Credit } from './About';
 import { ask } from './Dialog';
 import Marquee from './Marquee';
 import Feed from './Feed';
 import HexInput from './HexInput';
+import useMedia from './useMedia';
+import { SHORT_LOBBY } from '../fitPanels';
 import BOARDS from '../shared/boards.json';
 import { useT } from '../i18n';
 
@@ -224,7 +226,46 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, inviteLink }) {
+function LobbyChat({ open, onOpen, onClose, entries, unread, isMine, onSend }) {
+  const t = useT();
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const dialog = dialogRef.current;
+    const trigger = triggerRef.current;
+    dialog.showModal();
+    dialog.querySelector('input').focus();
+    return () => {
+      dialog.close();
+      trigger.focus();
+    };
+  }, [open]);
+  const label = unread ? `${t('Chat')} · ${t(unread === 1 ? '{count} unread message' : '{count} unread messages', { count: unread })}` : t('Chat');
+  return (
+    <>
+      <button ref={triggerRef} type="button" className="icon-btn lobby-chat-button" aria-label={label} aria-haspopup="dialog" title={t('Chat')} onClick={onOpen}>
+        <Chat />
+        {unread > 0 && <span className="unread" aria-hidden="true">{unread}</span>}
+      </button>
+      {createPortal(
+        <dialog ref={dialogRef} className="modal-backdrop lobby-chat-backdrop" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+          <div className="panel modal lobby-chat-panel" data-fit-self>
+            <div className="modal-head">
+              <h2 id={titleId}>{t('Chat')}</h2>
+              <button type="button" className="icon-close" aria-label={t('Close')} onClick={onClose}><Close /></button>
+            </div>
+            <Feed entries={entries} isMine={isMine} onSend={onSend} docked />
+          </div>
+        </dialog>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, inviteLink, initialChatSeenAt }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -232,7 +273,17 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const closePaint = useCallback(() => setPaint(null), []);
   const [busy, setBusy] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
-  const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSeenAt, setChatSeenAt] = useState(() => initialChatSeenAt ?? Date.now());
+  const shortLandscape = useMedia(SHORT_LOBBY);
+  const compactChat = shortLandscape && !room.activity;
+  const closeChat = useCallback(() => {
+    setChatOpen(false);
+    setChatSeenAt(Date.now());
+  }, []);
+  useEffect(() => {
+    if (!compactChat && chatOpen) closeChat();
+  }, [compactChat, chatOpen, closeChat]);
   const [screenRef, panelRef] = useFitPanel(room.activity, room, { reserveBar: true, bottom: 100 });
   const events = useSeatEvents(room, playerId);
   const liveColors = useRainbow(SEATS.map((s) => room.colors?.[s] || room.seats[s]?.color || SEAT_COLORS[s]));
@@ -254,7 +305,8 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const inviteUrl = inviteLink ?? `${window.location.origin}${window.location.pathname}?room=${room.code}`;
   const chatEntries = [...(room.chat || [])].reverse();
   const isMine = (entry) => (entry.from ? entry.from === playerId : entry.seat === mySeat);
-  const unread = feedOpen ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;
+  const unread = (compactChat ? chatOpen : feedOpen) ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;
+  const sendChat = (text, channel) => onAction('game:chat', { text, channel });
 
   const copy = async () => {
     try {
@@ -532,21 +584,25 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         </div>
         </div>
       </div>
-      <Feed
-        entries={chatEntries}
-        open={feedOpen}
-        onToggle={() => {
-          setFeedOpen((o) => !o);
-          setChatSeenAt(Date.now());
-        }}
-        unread={unread}
-        isMine={isMine}
-        onSend={(text, channel) => onAction('game:chat', { text, channel })}
-        lifted
-      />
+      {compactChat ? (
+        <LobbyChat entries={chatEntries} open={chatOpen} onOpen={() => setChatOpen(true)} onClose={closeChat} unread={unread} isMine={isMine} onSend={sendChat} />
+      ) : (
+        <Feed
+          entries={chatEntries}
+          open={feedOpen}
+          onToggle={() => {
+            setFeedOpen((o) => !o);
+            setChatSeenAt(Date.now());
+          }}
+          unread={unread}
+          isMine={isMine}
+          onSend={sendChat}
+          lifted
+        />
+      )}
       <div className="screen-foot">
-        <button type="button" className="home-report" onClick={onReport} title={t('Report a bug or suggest a feature')}>
-          <Bug /> {t('Report & ideas')}
+        <button type="button" className="home-report" onClick={onReport} aria-label={t('Report & ideas')} title={t('Report a bug or suggest a feature')}>
+          <Bug /> <span>{t('Report & ideas')}</span>
         </button>
         <Credit className="corner" />
       </div>
