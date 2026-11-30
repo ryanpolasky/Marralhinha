@@ -338,14 +338,13 @@ export function AutoRollToggle() {
   );
 }
 
-export function SettingsButton({ className = 'icon-btn', label = false, onReport, account, onPainterColor }) {
+export function SettingsButton({ className = 'icon-btn', onReport, account, onPainterColor }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className={className} onClick={() => setOpen(true)} aria-label={t('Settings')} title={t('Settings')}>
         <Gear />
-        {label && <span>{t('Settings')}</span>}
       </button>
       {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} />}
     </>

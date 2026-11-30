@@ -156,6 +156,24 @@ test('in-game reporting lives in Settings', () => {
   expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
 });
 
+test('phone game menu closes before opening Settings', () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query.startsWith('(max-width: 620px)') });
+  try {
+    const room = { code: 'T', hostId: 'p1', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
+      phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
+    } };
+    render(<Game room={room} playerId="p1" onAction={() => {}} onResetView={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu, chat and emotes' }));
+    expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.queryByRole('dialog', { name: 'Game menu' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeVisible();
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
 test('Discord host can end a game after confirmation while guests cannot', async () => {
   const onAction = jest.fn();
   const onReport = jest.fn();
