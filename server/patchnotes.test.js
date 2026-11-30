@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { openDb } = require('./db');
-const { parseNote, composeNotes, splitMessage, listNotes, postPatchNotes, FOOTER } = require('./patchnotes');
+const { parseNote, composeNotes, splitMessage, listNotes, postPatchNotes, createPatchNotesCheck, FOOTER } = require('./patchnotes');
 
 const tmpDir = (files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notes-'));
@@ -61,6 +61,45 @@ test('without a webhook or after a failed post nothing is marked posted', async 
   await assert.rejects(postPatchNotes(db, { webhookUrl: 'https://hook', dir, fetchImpl: async () => ({ ok: false, status: 500 }) }));
   const calls = [];
   assert.deepEqual(await postPatchNotes(db, { webhookUrl: 'https://hook', dir, fetchImpl: okFetch(calls) }), ['a.md']);
+});
+
+test('scheduled frontmatter holds a note until its exact UTC time without holding unscheduled notes', async () => {
+  const db = openDb(':memory:');
+  const due = Date.parse('2026-12-01T00:00:00Z');
+  const dir = tmpDir({
+    'plain.md': '# Plain\n\n**Fixes**\n- ordinary update',
+    'seasonal.md': '---\npublishAt: 2026-12-01T00:00:00Z\n---\n# Seasonal\n\nAn intro.\n\n**Season**\n- seasonal update',
+    'invalid.md': '---\npublishAt: 2026-11-31T00:00:00Z\n---\n# Invalid\n\n**Fixes**\n- never publish',
+    'missing-zone.md': '---\npublishAt: 2026-12-01T00:00:00\n---\n# Missing zone\n\n**Fixes**\n- never publish',
+  });
+  const calls = [];
+  const options = { webhookUrl: 'https://hook', dir, fetchImpl: okFetch(calls) };
+  assert.deepEqual(await postPatchNotes(db, { ...options, now: due - 1 }), ['plain.md']);
+  assert.doesNotMatch(calls[0].body.content, /seasonal update/);
+  assert.deepEqual(await postPatchNotes(db, { ...options, now: due }), ['seasonal.md']);
+  assert.match(calls[1].body.content, /^# Seasonal\n\nAn intro\./);
+  assert.doesNotMatch(calls[1].body.content, /publishAt|never publish/);
+  assert.deepEqual(await postPatchNotes(db, { ...options, now: due + 1000 }), []);
+  assert.equal(calls.length, 2);
+});
+
+test('overlapping checks skip a pending webhook and retry a failed delivery', async () => {
+  const db = openDb(':memory:');
+  const dir = tmpDir({ 'a.md': '# A\n\n**Fixes**\n- fix' });
+  let finish;
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    if (finish) return okFetch(calls)(url, init);
+    return new Promise((resolve) => { finish = resolve; });
+  };
+  const check = createPatchNotesCheck(db, { webhookUrl: 'https://hook', dir, fetchImpl });
+  const first = check();
+  assert.deepEqual(await check(), []);
+  finish({ ok: false, status: 503 });
+  await assert.rejects(first, /503/);
+  assert.deepEqual(await check(), ['a.md']);
+  assert.deepEqual(await check(), []);
+  assert.equal(calls.length, 1);
 });
 
 test('the real patch notes parse and fit in one post', () => {

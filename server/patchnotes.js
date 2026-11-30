@@ -6,10 +6,25 @@ const META_KEY = 'patch_notes_posted';
 const LIMIT = 2000;
 const FOOTER = '-# Spotted a bug? Post in `#bugs-and-suggestions` or use the in-game report button.';
 
+function readSchedule(text) {
+  // Optional first-line frontmatter: --- / publishAt: YYYY-MM-DDTHH:mm:ssZ / ---
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  if (lines[0].trimEnd() !== '---') return { lines, publishAt: -Infinity };
+  const end = lines.findIndex((line, i) => i > 0 && line.trimEnd() === '---');
+  const metadata = end > 0 ? lines.slice(1, end) : [];
+  const fields = metadata.filter((line) => /^\s*publishAt\s*:/.test(line));
+  const utc = fields.length === 1 ? fields[0].match(/^\s*publishAt:\s*(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z)\s*$/)?.[1] : null;
+  const millis = utc ? Date.parse(utc) : NaN;
+  const canonical = utc && (utc.includes('.') ? utc : utc.replace('Z', '.000Z'));
+  const publishAt = Number.isFinite(millis) && new Date(millis).toISOString() === canonical ? millis : Infinity;
+  return { lines: end > 0 ? lines.slice(end + 1) : [], publishAt };
+}
+
 function parseNote(text) {
-  const note = { title: null, intro: [], sections: [] };
+  const { lines, publishAt } = readSchedule(text);
+  const note = { title: null, intro: [], sections: [], publishAt };
   let section = null;
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of lines) {
     const line = raw.trimEnd();
     if (!line.trim()) continue;
     const title = line.match(/^#\s+(.+)/);
@@ -57,17 +72,22 @@ function splitMessage(text, limit = LIMIT) {
 
 const listNotes = (dir = DIR) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort() : []);
 
-async function postPatchNotes(db, { webhookUrl = process.env.DISCORD_PATCH_NOTES_WEBHOOK_URL || '', dir = DIR, fetchImpl = fetch } = {}) {
+async function postPatchNotes(db, { webhookUrl = process.env.DISCORD_PATCH_NOTES_WEBHOOK_URL || '', dir = DIR, fetchImpl = fetch, now = Date.now() } = {}) {
+  if (!webhookUrl) return [];
   const files = listNotes(dir);
   const posted = JSON.parse(db.prepare('SELECT value FROM meta WHERE key = ?').get(META_KEY)?.value || '[]');
-  const pending = files.filter((f) => !posted.includes(f));
-  if (!pending.length || !webhookUrl) return [];
-  const text = composeNotes(pending.map((f) => parseNote(fs.readFileSync(path.join(dir, f), 'utf8'))));
+  const due = files.filter((file) => !posted.includes(file))
+    .map((file) => ({ file, note: parseNote(fs.readFileSync(path.join(dir, file), 'utf8')) }))
+    .filter(({ note }) => note.publishAt <= now);
+  if (!due.length) return [];
+  const pending = due.map(({ file }) => file);
+  const text = composeNotes(due.map(({ note }) => note));
   for (const content of splitMessage(text)) {
     const res = await fetchImpl(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`Patch notes webhook failed (${res.status})`);
   }
@@ -75,4 +95,17 @@ async function postPatchNotes(db, { webhookUrl = process.env.DISCORD_PATCH_NOTES
   return pending;
 }
 
-module.exports = { parseNote, composeNotes, splitMessage, listNotes, postPatchNotes, FOOTER };
+function createPatchNotesCheck(db, options) {
+  let inFlight = false;
+  return async () => {
+    if (inFlight) return [];
+    inFlight = true;
+    try {
+      return await postPatchNotes(db, options);
+    } finally {
+      inFlight = false;
+    }
+  };
+}
+
+module.exports = { parseNote, composeNotes, splitMessage, listNotes, postPatchNotes, createPatchNotesCheck, FOOTER };
