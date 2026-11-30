@@ -12622,3 +12622,84 @@ body {
 .race-tile .profile-lucky-claim { justify-self: start; }
 .profile-lucky.race-flat { margin: 0; border-radius: 12px; box-shadow: none; }
 .profile-lucky.race-flat .profile-lucky-details { display: grid; border-top: 0; }
+
+.thanks-modal {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  outline: none;
+}
+.thanks-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.thanks-head h2 { margin: 0; }
+.thanks-letter {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  line-height: 1.5;
+}
+.thanks-letter p { margin: 0 0 8px; }
+.thanks-sign { font-weight: 700; margin-bottom: 0 !important; }
+.thanks-gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.thanks-gift {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.thanks-gift:hover:not(:disabled) { transform: translateY(-2px); }
+.thanks-gift.on {
+  border-color: var(--gold, #f5c542);
+  background: rgba(245, 197, 66, 0.12);
+}
+.thanks-art {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+}
+.thanks-art .item-thumb, .thanks-done .item-thumb { width: 96px; height: 96px; }
+.thanks-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.thanks-name span { font-size: 0.85em; opacity: 0.7; }
+.thanks-coin { display: grid; place-items: center; }
+.thanks-actions { margin-top: 14px; gap: 10px; }
+.thanks-error { color: #ff7b7b; }
+.thanks-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  text-align: center;
+}
+.thanks-claimed { font-weight: 700; margin: 4px 0 0; }
+.thanks-rarity { font-weight: 700; text-transform: uppercase; font-size: 0.8em; letter-spacing: 0.05em; }
+.thank-tab { display: flex; flex-direction: column; gap: 10px; }
+.thank-players, .thank-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.thank-offers { display: flex; flex-direction: column; gap: 8px; }
+.thank-offers label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.thank-send { align-items: center; gap: 10px; flex-wrap: wrap; }
+.thank-ok { color: #7bdc8b; }

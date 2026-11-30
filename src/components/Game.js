@@ -26,6 +26,7 @@ import useFitPanel from './useFitPanel';
 import Feed from './Feed';
 import { AimBanner, BITS, HitOverlay, HitTab, useMarblePick } from './Hit';
 import { StuntOverlay } from './Stunt';
+import { ThankTab } from './Thanks';
 
 const BOX_PRICE = BOXES[0].price;
 
@@ -409,7 +410,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
 
 // Dev-only: swap the whole table's board, or force anyone's marble, dice and kill effect skins mid-game
 const TROLL_SLOTS = { marble: 'marbles', dice: 'dice', fx: 'kill effect', trail: 'move trail' };
-export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, game, mySeat = -1, onShoot, onUnshoot, onStunt, onBitStart, startOpen = false }) {
+export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, game, mySeat = -1, onShoot, onUnshoot, onStunt, onBitStart, thankPlayers, startOpen = false }) {
   const t = useT();
   const [open, setOpen] = useState(startOpen);
   const [tab, setTab] = useState('board');
@@ -496,6 +497,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                   ['board', 'Table board'],
                   ['dress', 'Dress the table'],
                   ...(game && onShoot ? [['bits', 'Bits']] : []),
+                  ...(thankPlayers ? [['thanks', 'Say thanks']] : []),
                 ].map(([key, label]) => (
                   <button key={key} role="tab" aria-selected={tab === key} className={`board-tab${tab === key ? ' on' : ''}`} onClick={() => pickTab(key)}>
                     {label}
@@ -503,6 +505,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                 ))}
               </div>
               <div className="dev-body">
+                {tab === 'thanks' && thankPlayers && <ThankTab players={thankPlayers} />}
                 {tab === 'board' && (
                   <>
                     <div className="board-picker-grid">
@@ -1304,6 +1307,10 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       onUnshoot={(id) => onAction('game:unshoot', { id })}
       onStunt={(stunt) => onAction('game:stunt', stunt)}
       onBitStart={() => onAction('game:pauseClock')}
+      thankPlayers={[
+        ...seats.filter((p) => p && !p.isBot && p.userId && p.id !== playerId).map((p) => ({ userId: p.userId, name: p.name })),
+        ...(room.spectators || []).filter((p) => p.connected && p.userId && p.id !== playerId).map((p) => ({ userId: p.userId, name: p.name, spectating: true })),
+      ]}
     />
   );
   const cameraBtn = (

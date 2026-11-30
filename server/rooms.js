@@ -1314,7 +1314,7 @@ class Room {
       turnEndsIn: this.turnDeadline ? Math.max(0, this.turnDeadline - Date.now()) : null,
       paused: this.paused,
       pauseEndsIn: this.paused ? Math.max(0, this.pausedAt + PAUSE_TTL_MS - Date.now()) : null,
-      spectators: [...this.spectators.values()].map((p) => ({ id: p.id, name: p.name, connected: p.connected, cosmetics: p.cosmetics, tags: p.tags || [], badges: p.badges || [] })),
+      spectators: [...this.spectators.values()].map((p) => ({ id: p.id, userId: p.userId ?? null, name: p.name, connected: p.connected, cosmetics: p.cosmetics, tags: p.tags || [], badges: p.badges || [] })),
       swapOffers: this.swapOffers,
       rematch: this.game?.phase === 'over' ? this.rematchStatus() : null,
       chat: this.chatLog,

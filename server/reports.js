@@ -152,4 +152,4 @@ class Reports {
   }
 }
 
-module.exports = { Reports, ReportError };
+module.exports = { Reports, ReportError, cleanGift };

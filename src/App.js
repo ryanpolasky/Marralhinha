@@ -38,6 +38,7 @@ import PlayerCard from './components/PlayerCard';
 import Leaderboard from './components/Leaderboard';
 import LuckyClaim from './components/LuckyClaim';
 import { ReportModal, RepliesModal } from './components/Reports';
+import { ThanksModal } from './components/Thanks';
 import { DialogHost, ask } from './components/Dialog';
 
 const Scene = lazy(() => import(/* webpackPreload: true */ './three/Scene'));
@@ -480,6 +481,7 @@ const App = () => {
     }
   };
 
+  const [thanksLater, setThanksLater] = useState(null);
   // Dev replies to your reports pop once per session, on first profile load
   useEffect(() => {
     if (account?.replies?.length && !mailShown.current) {
@@ -642,7 +644,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onMail={account?.replies?.length ? () => setModal('replies') : undefined}
+      onMail={account?.replies?.length ? () => setModal('replies') : account?.thanks ? () => setThanksLater(null) : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
       onPainterColor={setPainterColor}
@@ -827,6 +829,7 @@ const App = () => {
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
+      {account?.thanks && thanksLater !== account.thanks.id && !preview && <ThanksModal key={account.thanks.id} thanks={account.thanks} name={account.name} onClaim={setAccount} onLater={() => setThanksLater(account.thanks?.id ?? null)} />}
       {modal === 'replies' && account && <RepliesModal replies={account.replies || []} onClose={() => setModal(null)} onClaim={setAccount} />}
       {peek && <PlayerCard userId={peek.userId} hint={peek} onClose={() => setPeek(null)} />}
       {pingMenu && canPing && (

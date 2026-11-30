@@ -89,7 +89,7 @@ export default function AccountBar({ account, discordEnabled, onShop, onLocker, 
   const ref = useRef(null);
   useBarHeight(ref);
   const daily = account?.daily;
-  const mailCount = account?.replies?.length || 0;
+  const mailCount = (account?.replies?.length || 0) + (account?.thanks ? 1 : 0);
   const items = account
     ? [
         daily && { key: 'daily', label: daily.available ? t('Daily') : t('Day {day}', { day: daily.streak }), icon: <GiftIcon />, onClick: onDaily, disabled: !daily.available, ready: daily.available, title: daily.available ? t('Claim {reward} (day {day})', { reward: daily.reward, day: daily.streak }) : t('Come back tomorrow'), className: `bar-btn daily${daily.available ? ' ready' : ''}` },
