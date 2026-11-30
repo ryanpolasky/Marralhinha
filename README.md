@@ -60,7 +60,7 @@ Playing on one device? **Local** mode passes the dice around the couch.
 5. **Take the shortcut.** From a brass corner (except the last one before your home), a 1 or 6 drops you into the center. Another 1 or 6 jumps you out to the corner right by your home.
 6. **Finish exact.** In the home column you need the exact roll. No overshooting, no hopping your own marbles.
 
-**Controls:** Space rolls, Tab then Enter picks a move. Drag to spin the board, scroll to zoom, and ping a spot with H (G warns teammates) or right-click / long-press. The full illustrated rules live under the **?** button in game.
+**Controls:** Space rolls, Tab then Enter picks a move. Drag to spin the board, scroll to zoom, and ping a spot with H (G warns teammates) or right-click / long-press. The full illustrated rules live under the **?** button in game. You can also read the [online rulebook](https://marralhinha.app/how-to-play) or [FAQ](https://marralhinha.app/faq) without opening the game.
 
 ## Progression
 

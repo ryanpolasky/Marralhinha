@@ -154,6 +154,7 @@ ${body}
 </html>`;
 
 function legalRoutes(app) {
+  app.get('/rules', (req, res) => res.redirect(301, '/how-to-play'));
   Object.entries(PAGES).forEach(([route, { file, title, description, faq }]) => {
     const links = Object.entries(PAGES).filter(([r]) => r !== route).map(([r, p]) => `<a href="${r}">${p.title}</a>`).join('');
     app.get(route, (req, res, next) => {
