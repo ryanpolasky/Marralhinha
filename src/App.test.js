@@ -356,6 +356,7 @@ test('Christmas preview styles the home screen only', async () => {
     render(<App />);
     const local = await screen.findByRole('button', { name: 'Local' });
     expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-return')).not.toBeInTheDocument();
     fireEvent.click(local);
     expect(await screen.findByText('Pass & play')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
@@ -372,7 +373,7 @@ test('Christmas preview styles the home screen only', async () => {
   }
 });
 
-test('the wipe starts when the online lobby replaces Christmas Home', async () => {
+test('the wipe goes forward into the online lobby and reverses on leaving', async () => {
   const url = window.location.href;
   const on = jest.spyOn(net.socket, 'on');
   const request = jest.spyOn(net, 'request').mockImplementation(async (event) =>
@@ -394,6 +395,18 @@ test('the wipe starts when the online lobby replaces Christmas Home', async () =
     expect(await screen.findByText('DEMO')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(screen.getByTestId('christmas-departure')).toBeInTheDocument();
+    fireEvent.animationEnd(screen.getByTestId('christmas-departure'));
+    expect(window.location.search).toBe('?room=DEMO&christmas=on');
+    act(() => window.dispatchEvent(new Event('focus')));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave room' }));
+    expect(request).toHaveBeenCalledWith('room:leave');
+    expect(screen.getByText('DEMO')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
+    expect(screen.getByTestId('christmas-return')).toHaveClass('xmas-return');
+    fireEvent.animationEnd(screen.getByTestId('christmas-return'));
+    expect(screen.queryByText('DEMO')).not.toBeInTheDocument();
+    expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-return')).not.toBeInTheDocument();
   } finally {
     on.mockRestore();
     request.mockRestore();
@@ -402,7 +415,7 @@ test('the wipe starts when the online lobby replaces Christmas Home', async () =
   }
 });
 
-test('leaving regular Home does not play the Christmas wipe', async () => {
+test('going between regular Home and the local lobby does not play a Christmas wipe', async () => {
   const url = window.location.href;
   window.history.replaceState(null, '', '?christmas=off');
   try {
@@ -410,6 +423,26 @@ test('leaving regular Home does not play the Christmas wipe', async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Local' }));
     expect(await screen.findByText('Pass & play')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('button', { name: 'Local' })).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-return')).not.toBeInTheDocument();
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
+});
+
+test('going back from the local lobby plays the return wipe before showing Christmas Home', async () => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', '?christmas=on');
+  try {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Local' }));
+    fireEvent.animationEnd(screen.getByTestId('christmas-departure'));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('Pass & play')).toBeInTheDocument();
+    fireEvent.animationEnd(screen.getByTestId('christmas-return'));
+    expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-return')).not.toBeInTheDocument();
   } finally {
     window.history.replaceState(null, '', url);
   }

@@ -80,7 +80,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xmas-departure { animation: xmas-quiet-fade 220ms ease-out both; }
+  .xmas-departure {
+    animation: xmas-quiet-fade ease-out both;
+    animation-duration: 220ms !important;
+  }
   .xmas-departure-snow { display: none; }
   .xmas-departure-cloth { animation: none; }
+}
+
+.xmas-return,
+.xmas-return .xmas-departure-cloth,
+.xmas-return .xmas-departure-snow,
+.xmas-return .xmas-departure-flake {
+  animation-direction: reverse;
 }
