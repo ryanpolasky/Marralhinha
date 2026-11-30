@@ -84,6 +84,7 @@ class Room {
     this.teams = false;
     this.variant = variant;
     this.turnSeconds = TURN_SECONDS_DEFAULT;
+    this.houseRules = {};
     this.humansAtStart = 0;
     // Player ids of the last round's winners: one of them starts the rematch on their board
     this.lastWinners = [];
@@ -756,6 +757,8 @@ class Room {
       lastMove: game.lastMove ? { ...game.lastMove, from: { ...game.lastMove.from }, to: { ...game.lastMove.to }, path: game.lastMove.path?.map((c) => ({ ...c })), capture: game.lastMove.capture ? { ...game.lastMove.capture } : null } : null,
       legalMoves: game.legalMoves.map((m) => ({ ...m, from: { ...m.from }, to: { ...m.to }, path: m.path?.map((c) => ({ ...c })), capture: m.capture ? { ...m.capture } : null })),
       winners: game.winners ? [...game.winners] : null,
+      ...(game.placements ? { placements: [...game.placements] } : {}),
+      ...(game.houseRules?.speeding ? { turnSixes: game.turnSixes } : {}),
       log: game.log.map((e) => ({ ...e })),
       stats: game.stats.map((s) => ({ ...s })),
       played: game.played ? game.played.map((p) => ({ ...p })) : undefined,
@@ -799,6 +802,15 @@ class Room {
     this.requireHost(userId);
     this.requireLobby();
     this.teams = !!teams;
+    this.changed();
+  }
+
+  setHouseRule(userId, key, enabled) {
+    this.requireHost(userId);
+    this.requireLobby();
+    if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new UserError('Invalid house rule');
+    if (key === 'placements' && this.teams) throw new UserError('Not available in Teams 2v2.');
+    this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
     this.changed();
   }
 
@@ -847,7 +859,7 @@ class Room {
     this.teamLogs = [[], []];
     this.rematchVotes.clear();
     this.diceSnapshot = null;
-    this.game = rules.createGame(this.seats, { rng: secureDie, teams: this.teams, starter: this.pickStarter(), boardSeat: humans.length === 1 ? humans[0] : null, variant: this.variant });
+    this.game = rules.createGame(this.seats, { rng: secureDie, teams: this.teams, starter: this.pickStarter(), boardSeat: humans.length === 1 ? humans[0] : null, variant: this.variant, houseRules: this.houseRules });
     if (colors) this.game.colors = colors.map((color, seat) => color || SEAT_COLORS[seat]);
     // Who actually took each seat's turns: rolls = all turns, botRolls = the bot played them (timeouts, away,
     // disconnected), plus rolls/sixes/captures someone else made for this seat, which never count towards its stats
@@ -953,10 +965,18 @@ class Room {
   roll(userId) {
     const kind = this.requireTurn(userId);
     if (this.game.phase !== 'roll') throw new UserError('Pick a marble to move first');
+    this.playRoll(kind);
+    this.changed();
+  }
+
+  playRoll(kind, record = true) {
     const seat = this.game.turn;
     rules.roll(this.game, secureDie);
-    this.recordRoll(seat, kind);
-    this.changed();
+    if (record) this.recordRoll(seat, kind);
+    if (this.game.lastRoll.rule === 'pitySpawn') {
+      if (record) this.recordMove(seat, kind);
+      this.afterMove();
+    }
   }
 
   move(userId, moveId) {
@@ -1216,8 +1236,7 @@ class Room {
       }
       const seat = game.turn;
       if (game.phase === 'roll') {
-        rules.roll(game, secureDie);
-        if (human) this.recordRoll(seat, 'bot');
+        this.playRoll('bot', human);
       } else {
         rules.move(game, chooseMove(game).id);
         if (human) this.recordMove(seat, 'bot');
@@ -1286,6 +1305,7 @@ class Room {
       teams: this.teams,
       variant: this.game?.variant || this.variant,
       turnSeconds: this.turnSeconds,
+      houseRules: { ...this.houseRules },
       ...(colors ? { colors } : {}),
       painter: {
         on: this.painterOn(),

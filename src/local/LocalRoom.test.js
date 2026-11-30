@@ -55,6 +55,22 @@ test('saves to localStorage and resumes an unfinished game', () => {
   expect(resumed.game.turn).toBe(room.game.turn);
 });
 
+test('saves lobby house rules, the active rules and placement progress with a local game', () => {
+  const room = new LocalRoom();
+  expect(room.view().houseRules).toEqual({});
+  room.action('lobby:houseRule', { key: 'speeding', enabled: true });
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  expect(loadLocal().houseRules).toEqual({ speeding: true, placements: true });
+  room.action('game:start');
+  expect(() => room.action('lobby:houseRule', { key: 'speeding', enabled: false })).toThrow(/already started/);
+  room.game.turnSixes = 2;
+  room.persist();
+  const resumed = new LocalRoom(loadLocal());
+  expect(resumed.view().game).toMatchObject({ houseRules: { speeding: true, placements: true }, turnSixes: 2, placements: [] });
+  resumed.dispose();
+  room.dispose();
+});
+
 test('discarding a saved game keeps the seat setup but drops the game', () => {
   const room = new LocalRoom();
   room.action('local:rename', { seat: 0, name: 'Ana' });

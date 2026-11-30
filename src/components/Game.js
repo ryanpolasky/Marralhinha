@@ -68,8 +68,10 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
       else push(t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), t('Totally normal roll'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const roll = game.lastRoll;
-    if (!diceBit && roll && roll.t !== p.lastRoll?.t && (!p.lastRoll?.t || roll.t > p.lastRoll.t) && (roll.seat === mySeat || (local && roll.noMoves))) {
-      if (roll.noMoves) push(t('No moves'), t(local ? '{name} rolled a {die}' : 'with a {die}', { name: nameOf(roll.seat), die: roll.die }) + (roll.die === 6 ? `, ${t('roll again!')}` : ''), 'muted', ROLL_REVEAL_MS);
+    if (!diceBit && roll && roll.t !== p.lastRoll?.t && (!p.lastRoll?.t || roll.t > p.lastRoll.t) && (roll.seat === mySeat || (local && (roll.noMoves || roll.rule)))) {
+      if (roll.rule === 'speeding' || roll.rule === 'pitySpawn') {
+        push(t(roll.rule === 'speeding' ? 'Speeding' : 'Pity spawn'), t('{name} is up next', { name: nameOf(game.turn) }), 'muted', ROLL_REVEAL_MS);
+      } else if (roll.noMoves) push(t('No moves'), t(local ? '{name} rolled a {die}' : 'with a {die}', { name: nameOf(roll.seat), die: roll.die }) + (roll.die === 6 ? `, ${t('roll again!')}` : ''), 'muted', ROLL_REVEAL_MS);
       else if (roll.die === 6) push(t('Six!'), t('Move, then roll again'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const mv = game.lastMove;
@@ -127,7 +129,8 @@ function statusFor({ t, game, seats, mySeat, nameOf, rollPending, startPending, 
     return { title: t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), sub: game.legalMoves?.length ? t('Burning a {die}…', { die: game.die }) : t('Out of moves…') };
   }
   if (stuck) {
-    const { seat, die } = game.lastRoll;
+    const { seat, die, rule } = game.lastRoll;
+    if (rule === 'speeding') return { title: t('Speeding'), sub: t('{name} is up next', { name: nameOf(game.turn) }) };
     return { title: t('No moves with a {die}', { die }), sub: die === 6 ? t('{name} rolls again', { name: nameOf(seat) }) : t('{name} is up next', { name: nameOf(game.turn) }) };
   }
   if (handoff) return { title: t('{name} is up next', { name: nameOf(game.turn) }), sub: t(table ? 'Get ready to roll' : 'Pass the device along') };
@@ -833,10 +836,10 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
   const t = useT();
   const [awards] = useState(() => computeAwards(game));
   const won = (s) => !!game.winners?.includes(s);
-  const order = [...game.active].sort((a, b) => won(b) - won(a) || homeCount(game.marbles[b]) - homeCount(game.marbles[a]));
+  const order = game.placements ?? [...game.active].sort((a, b) => won(b) - won(a) || homeCount(game.marbles[b]) - homeCount(game.marbles[a]));
   return (
     <div className="win-players">
-      {order.map((s) => {
+      {order.map((s, index) => {
         const p = seats[s];
         const human = p && !p.isBot && p.userId && s !== mySeat && onPlayerStats;
         const mine = awards.filter((a) => a.seat === s);
@@ -872,7 +875,7 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
               )}
             </span>
             <span className="win-player-side">
-              {won(s) && <span className="win-player-won">{t('won')}</span>}
+              {game.placements ? <span className="win-player-won">#{index + 1}</span> : won(s) && <span className="win-player-won">{t('won')}</span>}
               {marbles.length > 0 && (
                 <span className="pips" aria-label={`${home} of ${marbles.length} marbles home`}>
                   {marbles.map((_, i) => (

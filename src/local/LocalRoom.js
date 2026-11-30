@@ -45,6 +45,7 @@ export class LocalRoom {
     this.seats = keep.seats || defaultSeats();
     this.variant = keep.variant || 'classic';
     this.teams = !!keep.teams;
+    this.houseRules = rules.normalizeHouseRules(keep.houseRules);
     this.table = !!keep.table;
     this.game = keep.game || null;
     this.lastHuman = keep.lastHuman || null;
@@ -99,6 +100,7 @@ export class LocalRoom {
       teams: this.teams,
       variant: this.game?.variant || this.variant,
       turnSeconds: null,
+      houseRules: { ...this.houseRules },
       turnEndsIn: null,
       seats: this.seats.map((p) => p && { ...p, cosmetics: p.isBot ? undefined : this.skin || undefined, tags: [], devices: 1, coverGrace: 0 }),
       spectators: [],
@@ -111,7 +113,7 @@ export class LocalRoom {
 
   persist() {
     try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify({ seats: this.seats, variant: this.variant, teams: this.teams, table: this.table, game: this.game, lastHuman: this.lastHuman, savedAt: Date.now() }));
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({ seats: this.seats, variant: this.variant, teams: this.teams, table: this.table, houseRules: this.houseRules, game: this.game, lastHuman: this.lastHuman, savedAt: Date.now() }));
     } catch {}
   }
 
@@ -138,6 +140,14 @@ export class LocalRoom {
         if (!BOARDS[payload.variant]) throw new Error('Unknown board variant');
         this.variant = payload.variant;
         return this.changed();
+      case 'lobby:houseRule': {
+        if (this.game) throw new Error('The game has already started');
+        const { key, enabled } = payload;
+        if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new Error('Invalid house rule');
+        if (key === 'placements' && this.teams) throw new Error('Not available in Teams 2v2.');
+        this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
+        return this.changed();
+      }
       case 'game:start':
         return this.start();
       case 'game:roll':
@@ -176,7 +186,7 @@ export class LocalRoom {
     if (!this.humans().length) throw new Error('Seat at least one human');
     const last = rematch ? this.game?.winners?.[0] : null;
     const starter = last !== undefined && last !== null && this.seats[last] ? { seat: last, reason: 'winner' } : { seat: this.active()[Math.floor(Math.random() * this.active().length)], reason: 'wheel' };
-    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat: null, variant: this.variant });
+    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat: null, variant: this.variant, houseRules: this.houseRules });
     this.changed();
   }
 

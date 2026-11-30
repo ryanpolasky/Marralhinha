@@ -26,7 +26,7 @@ const variants = ['inline', 'dialog', 'accordion'];
 const PORTRAIT_LOBBY = '(width < 901px) and (orientation: portrait)';
 const isPreviewPage = () => /^\/preview\/house-rules\/?$/.test(window.location.pathname);
 export const previewVariant = () => isPreviewPage() ? 'dialog' : variants.find((variant) => variant === params().get('house-rules-preview'));
-const isExcluded = (selected) => selected.speeding || selected.pitySpawn;
+const isExcluded = (selected) => !rules.countsForLuck(selected);
 const isUnavailable = (key, teams) => key === 'placements' && teams;
 const getActiveRules = (selected, teams) => RULES.filter(([key]) => selected[key] && !isUnavailable(key, teams));
 
@@ -103,7 +103,7 @@ function PortraitRules({ room, selected, onToggle, controls }) {
     <section className="portrait-rules-summary" aria-label={t('Rules')}>
       <div className="house-rule-summary-head">
         <div className="portrait-rules-lines">
-          <p className="portrait-rules-settings"><span>{board}</span>{' '}<span>· {mode}</span>{' '}<span>· {timer}</span></p>
+          <p className="portrait-rules-settings"><span>{board}</span>{' '}<span>· {mode}</span>{!room.local && <>{' '}<span>· {timer}</span></>}</p>
           <p className="portrait-rules-count">{t(count === 1 ? '1 house rule' : '{count} house rules', { count })}</p>
           {isExcluded(selected) && <p className="house-rule-notice">{t('No luck races')}</p>}
         </div>
@@ -221,7 +221,7 @@ export function HouseRulesOptions({ variant, selected, onToggle, teams = false }
   );
 }
 
-export function ActiveRules({ selected, teams = false }) {
+export function ActiveRules({ selected = {}, teams = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const active = getActiveRules(selected, teams);
@@ -244,10 +244,19 @@ export function ActiveRules({ selected, teams = false }) {
 }
 
 const seats = ['Ryan', 'Inês', 'Rollo', null].map((name, seat) => name && ({ id: String(seat), name, isBot: seat === 2, connected: true }));
-const initialRoom = { code: 'MABL', seats, hostId: '0', spectators: [], turnSeconds: 30, variant: 'classic', teams: false };
+const initialRoom = { code: 'MABL', seats, hostId: '0', spectators: [], turnSeconds: 30, variant: 'classic', teams: false, houseRules: { speeding: true, wildCenter: true, exactFinish: true, placements: true } };
+
+export function useLobbyRules(room, canEdit, onAction, variant = 'dialog') {
+  const portrait = useMedia(PORTRAIT_LOBBY);
+  if (!room) return {};
+  const selected = room.houseRules || {};
+  const onToggle = canEdit ? (key) => onAction('lobby:houseRule', { key, enabled: !selected[key] }) : undefined;
+  const summary = { selected, onToggle };
+  return portrait ? { renderRules: (controls) => <PortraitRules room={room} controls={controls} {...summary} /> }
+    : { underSeats: <HouseRulesOptions variant={variant} teams={room.teams} {...summary} /> };
+}
 
 export default function HouseRulesPreview({ variant }) {
-  const [selected, setSelected] = useState({ speeding: true, wildCenter: true, exactFinish: true, placements: true });
   const [started, setStarted] = useState(() => params().get('stage') === 'game');
   const [seedChat] = useState(() => isPreviewPage() && params().get('chat') === 'unread');
   const [room, setRoom] = useState(() => seedChat ? {
@@ -258,19 +267,18 @@ export default function HouseRulesPreview({ variant }) {
     ],
   } : initialRoom);
   const [role, setRole] = useState(() => params().get('role'));
-  const portrait = useMedia(PORTRAIT_LOBBY);
   const standalone = isPreviewPage();
   const showToolbar = standalone && params().get('chrome') !== '0';
   const playerId = role === 'watcher' ? 'watcher' : role === 'player' ? '1' : room.hostId;
   const isHost = playerId === room.hostId;
-  const toggleRule = isHost ? (key) => setSelected((previous) => ({ ...previous, [key]: !previous[key] })) : undefined;
   const locale = resolveLanguage(params().get('lang'), navigator.language);
   const t = (message) => translate(locale, message);
   const game = useMemo(() => rules.createGame(room.seats, {
     variant: room.variant,
     teams: room.teams,
+    houseRules: room.houseRules,
     starter: { seat: 0, reason: 'winner' },
-  }), [room.seats, room.variant, room.teams]);
+  }), [room.seats, room.variant, room.teams, room.houseRules]);
   useEffect(() => {
     const existing = document.querySelector('meta[name="robots"]');
     const meta = existing || document.createElement('meta');
@@ -296,6 +304,9 @@ export default function HouseRulesPreview({ variant }) {
     if (event === 'lobby:variant') setRoom((previous) => ({ ...previous, variant: value.variant }));
     if (event === 'lobby:teams') setRoom((previous) => ({ ...previous, teams: value.teams }));
     if (event === 'lobby:turnTime') setRoom((previous) => ({ ...previous, turnSeconds: value.seconds }));
+    if (event === 'lobby:houseRule') setRoom((previous) => ({
+      ...previous, houseRules: rules.normalizeHouseRules({ ...previous.houseRules, [value.key]: value.enabled }),
+    }));
     if (event === 'lobby:addBot') setRoom((previous) => ({
       ...previous,
       seats: previous.seats.map((seat, index) => index === value.seat && !seat
@@ -304,6 +315,7 @@ export default function HouseRulesPreview({ variant }) {
     }));
     return true;
   };
+  const lobbyRules = useLobbyRules(room, isHost, onAction, variant);
   return (
     <LocaleContext.Provider value={locale}>
       <div className={showToolbar ? 'house-rule-preview-page' : undefined}>
@@ -320,7 +332,7 @@ export default function HouseRulesPreview({ variant }) {
         )}
         <div className={`app house-rule-preview mode-${started ? 'game' : 'lobby'}`}>
           {started ? (
-            <Game room={{ ...room, game }} playerId={playerId} onAction={onAction} onLeave={() => setStarted(false)} onResetView={() => {}} activeRules={<ActiveRules selected={selected} teams={room.teams} />} />
+            <Game room={{ ...room, game }} playerId={playerId} onAction={onAction} onLeave={() => setStarted(false)} onResetView={() => {}} activeRules={<ActiveRules selected={game.houseRules} />} />
           ) : (
             <Lobby
               room={room}
@@ -329,8 +341,7 @@ export default function HouseRulesPreview({ variant }) {
               onLeave={() => {}}
               inviteLink={standalone ? window.location.href : undefined}
               initialChatSeenAt={seedChat ? 0 : undefined}
-              underSeats={portrait ? undefined : <HouseRulesOptions variant={variant} selected={selected} onToggle={toggleRule} teams={room.teams} />}
-              renderRules={portrait ? (controls) => <PortraitRules room={room} selected={selected} onToggle={toggleRule} controls={controls} /> : undefined}
+              {...lobbyRules}
             />
           )}
           <DialogHost />

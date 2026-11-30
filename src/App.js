@@ -22,7 +22,7 @@ import Home from './components/Home';
 import ChristmasHome from './components/ChristmasHome';
 import ChristmasWipe from './components/ChristmasWipe';
 import Lobby from './components/Lobby';
-import HouseRulesPreview, { previewVariant } from './components/HouseRulesPreview';
+import HouseRulesPreview, { ActiveRules, previewVariant, useLobbyRules } from './components/HouseRulesPreview';
 import LocalLobby from './components/LocalLobby';
 import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
 import { applyUpdate } from './serviceWorkerRegistration';
@@ -491,6 +491,7 @@ const App = () => {
 
   const view = localView || room;
   const sess = localView ? { code: localView.code, playerId: localView.activePlayerId } : session;
+  const lobbyRules = useLobbyRules(view, view?.hostId === sess?.playerId, onAction);
   const inRoom = !!(sess && view && view.code === sess.code);
   const mySeat = inRoom ? view.seats.findIndex((p) => p && p.id === sess.playerId) : -1;
   mySeatRef.current = mySeat;
@@ -720,11 +721,12 @@ const App = () => {
       />
     );
   } else if (!game) {
-    screen = <Lobby room={view} playerId={sess.playerId} isAdmin={account.admin} onAction={onAction} onLeave={IS_ACTIVITY ? null : leave} onReport={() => setModal('report')} onPlayerStats={(p) => p?.userId && setPeek(p)} />;
+    screen = <Lobby room={view} playerId={sess.playerId} isAdmin={account.admin} onAction={onAction} onLeave={IS_ACTIVITY ? null : leave} onReport={() => setModal('report')} onPlayerStats={(p) => p?.userId && setPeek(p)} {...lobbyRules} />;
   } else {
     screen = (
       <Game
         room={view}
+        activeRules={<ActiveRules selected={game.houseRules} />}
         playerId={sess.playerId}
         reactions={reactions}
         floaters={floaters}

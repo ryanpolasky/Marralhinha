@@ -16,6 +16,28 @@ function startedRoom() {
   return { room, reactions };
 }
 
+test('only a host in the lobby can set known boolean house rules, and each game snapshots them', (t) => {
+  const room = new Room('RULE', { onChange: () => {} });
+  t.after(() => room.dispose());
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.join({ userId: 'u2', name: 'Rui' });
+  assert.deepStrictEqual(room.view().houseRules, {});
+  assert.throws(() => room.setHouseRule('u2', 'speeding', true), UserError);
+  assert.throws(() => room.setHouseRule('u1', 'unknown', true), /Invalid house rule/);
+  assert.throws(() => room.setHouseRule('u1', 'speeding', 'true'), /Invalid house rule/);
+  room.setHouseRule('u1', 'speeding', true);
+  room.setHouseRule('u1', 'placements', true);
+  room.setTeams('u1', true);
+  assert.throws(() => room.setHouseRule('u1', 'placements', false), /Not available/);
+  room.setTeams('u1', false);
+  room.setHouseRule('u1', 'pitySpawn', false);
+  assert.deepStrictEqual(room.view().houseRules, { speeding: true, placements: true });
+  room.start('u1');
+  assert.notStrictEqual(room.game.houseRules, room.houseRules);
+  assert.deepStrictEqual(room.view().game.houseRules, { speeding: true, placements: true });
+  assert.throws(() => room.setHouseRule('u1', 'speeding', false), UserError);
+});
+
 test('the start wheel runs immediately without waiting for connected screens', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
   const { room } = startedRoom();

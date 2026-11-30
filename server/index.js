@@ -370,6 +370,7 @@ io.on('connection', (socket) => {
   handle('lobby:teams', ({ teams }) => current().setTeams(userId, teams));
   handle('lobby:variant', ({ variant }) => current().setVariant(userId, variant));
   handle('lobby:turnTime', ({ seconds }) => current().setTurnTime(userId, seconds ?? null));
+  handle('lobby:houseRule', ({ key, enabled }) => current().setHouseRule(userId, key, enabled));
   handle('game:start', () => current().start(userId));
   handle('game:endTable', () => current().endTable(userId));
   handle('game:roll', () => current().roll(userId));
