@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { updateSettings, useSettings } from '../game/settings';
 import { detectLanguage, LANGUAGE_OPTIONS, translate } from '../i18n';
-import { Close } from './Icons';
-import LanguageSelect from './LanguageSelect';
+import { Check, Close } from './Icons';
 
 function finish(language) {
   updateSettings(language ? { language, languagePromptSeen: true } : { languagePromptSeen: true });
@@ -14,44 +14,52 @@ export default function FirstLanguagePrompt({ locale }) {
   const panel = useRef(null);
   const visible = !language && !languagePromptSeen;
   useLayoutEffect(() => {
-    const el = panel.current;
-    const app = el?.closest('.app');
-    if (!app) return;
-    const measure = () => app.style.setProperty('--first-language-height', `${el.offsetHeight}px`);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    measure();
-    observer?.observe(el);
-    return () => {
-      observer?.disconnect();
-      app.style.removeProperty('--first-language-height');
-    };
-  }, [visible]);
-  useEffect(() => {
     if (!visible) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) finish();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const previous = document.activeElement;
+    panel.current?.focus();
+    return () => previous?.focus();
   }, [visible]);
 
   if (!visible) return null;
   const detected = detectLanguage(locale || navigator.language);
-  const t = (text, values) => translate(detected || 'en', text, values);
-  return (
-    <section ref={panel} className="panel first-language" aria-labelledby={title} lang={detected || 'en'}>
-      <h2 id={title}>{detected ? t('Playing in {language}?', { language: LANGUAGE_OPTIONS[detected] }) : 'Choose your language'}</h2>
-      <div className="first-language-actions">
-        {detected && <button type="button" className="btn primary" onClick={() => finish(detected)}>{t('Yes')}</button>}
-        <LanguageSelect
-          aria-label={detected ? t('Change language') : undefined}
-          aria-labelledby={detected ? undefined : title}
-          placeholder={detected ? t('Change') : 'Select a language'}
-          value=""
-          onSelect={(code) => code && finish(code)}
-        />
-      </div>
-      <button type="button" className="icon-btn" onClick={() => finish()} aria-label={t('Close')}><Close /></button>
-    </section>
+  const t = (text) => translate(detected || 'en', text);
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      finish();
+    }
+    if (e.key === 'Tab') {
+      const buttons = panel.current.querySelectorAll('button');
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (e.shiftKey && (e.target === first || e.target === panel.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && e.target === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  return createPortal(
+    <div className="modal-backdrop first-language-backdrop" onClick={() => finish()}>
+      <section ref={panel} tabIndex={-1} className="panel modal first-language" role="dialog" aria-modal="true" aria-labelledby={title} lang={detected || 'en'} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2 id={title}>{t('Choose your language')}</h2>
+          <button type="button" className="icon-close" onClick={() => finish()} aria-label={t('Close')}><Close /></button>
+        </div>
+        <ul className="first-language-options">
+          {Object.entries(LANGUAGE_OPTIONS).map(([code, name]) => (
+            <li key={code}>
+              <button type="button" className={detected === code ? 'detected' : undefined} onClick={() => finish(code)}>
+                <span lang={code}>{name}</span>
+                {detected === code && <span className="first-language-detected"><Check />{t('Detected')}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>,
+    document.querySelector('.app') || document.body
   );
 }

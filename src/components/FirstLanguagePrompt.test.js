@@ -6,45 +6,61 @@ beforeEach(() => updateSettings({ language: null, languagePromptSeen: false }));
 
 test('confirms the detected language and does not prompt after a remount', () => {
   const { unmount } = render(<FirstLanguagePrompt locale="tr-TR" />);
-  expect(screen.getByRole('region', { name: 'Türkçe mi oynuyorsun?' })).toHaveAttribute('lang', 'tr');
-  fireEvent.click(screen.getByRole('button', { name: 'Evet' }));
+  expect(screen.getByRole('dialog', { name: 'Dilini seç' })).toHaveAttribute('lang', 'tr');
+  fireEvent.click(screen.getByRole('button', { name: 'Türkçe Algılandı' }));
   expect(getSettings()).toMatchObject({ language: 'tr', languagePromptSeen: true });
   unmount();
   render(<FirstLanguagePrompt locale="pt-BR" />);
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('changes the detected language using the native language selector', () => {
+test('picks a different language directly from the visible list', () => {
   render(<FirstLanguagePrompt locale="pt-BR" />);
-  const change = screen.getByRole('combobox', { name: 'Alterar idioma' });
-  expect(screen.getByRole('option', { name: 'Español' })).toHaveAttribute('lang', 'es');
-  fireEvent.change(change, { target: { value: 'es' } });
+  const dialog = screen.getByRole('dialog', { name: 'Escolha seu idioma' });
+  expect(within(dialog).getByRole('button', { name: 'Português (Brasil) Detectado' })).toHaveClass('detected');
+  expect(within(dialog).getByText('Español')).toHaveAttribute('lang', 'es');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Español' }));
   expect(getSettings()).toMatchObject({ language: 'es', languagePromptSeen: true });
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('an unsupported locale gets English copy and the same dropdown with native names', () => {
+test('an unsupported locale gets English copy and the full list without a detected language', () => {
   render(<FirstLanguagePrompt locale="de-DE" />);
-  expect(screen.getByRole('region', { name: 'Choose your language' })).toHaveAttribute('lang', 'en');
-  const select = screen.getByRole('combobox', { name: 'Choose your language' });
-  expect(within(select).getAllByRole('option').map((option) => option.textContent))
-    .toEqual(['Select a language', 'English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español']);
-  fireEvent.change(select, { target: { value: 'pt-PT' } });
+  const dialog = screen.getByRole('dialog', { name: 'Choose your language' });
+  expect(dialog).toHaveAttribute('lang', 'en');
+  const list = within(dialog).getByRole('list');
+  expect(within(list).getAllByRole('button').map((button) => button.textContent))
+    .toEqual(['English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español']);
+  fireEvent.click(within(list).getByRole('button', { name: 'Português (Portugal)' }));
   expect(getSettings()).toMatchObject({ language: 'pt-PT', languagePromptSeen: true });
 });
 
 test('Escape keeps automatic detection and suppresses future prompts', () => {
   const { unmount } = render(<FirstLanguagePrompt locale="tr" />);
-  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
   expect(getSettings()).toMatchObject({ language: null, languagePromptSeen: true });
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   unmount();
   render(<FirstLanguagePrompt locale="es" />);
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('focus stays inside the modal, and Close keeps automatic detection', () => {
+  render(<FirstLanguagePrompt locale="en" />);
+  const dialog = screen.getByRole('dialog');
+  const close = within(dialog).getByRole('button', { name: 'Close' });
+  const last = within(dialog).getByRole('button', { name: 'Español' });
+  expect(dialog).toHaveFocus();
+  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+  expect(last).toHaveFocus();
+  fireEvent.keyDown(last, { key: 'Tab' });
+  expect(close).toHaveFocus();
+  fireEvent.click(close);
+  expect(getSettings()).toMatchObject({ language: null, languagePromptSeen: true });
 });
 
 test('an existing saved language skips the prompt even without the seen flag', () => {
   updateSettings({ language: 'es' });
   render(<FirstLanguagePrompt locale="tr" />);
-  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
