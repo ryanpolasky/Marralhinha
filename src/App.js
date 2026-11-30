@@ -726,6 +726,10 @@ const App = () => {
     );
   }
 
+  const showHomeDialogs = !modal && !game && !localView;
+  const showLuckyClaim = showHomeDialogs && account?.lucky?.pending?.length > 0 && !luckyLater;
+  const showUnluckyClaim = showHomeDialogs && !account?.lucky?.pending?.length && account?.unlucky?.pending?.length > 0 && !unluckyLater;
+
   return (
     <LocaleContext.Provider value={language}>
     <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`}>
@@ -769,7 +773,7 @@ const App = () => {
       {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
-      {account && !modal && !game && !localView && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
+      {account && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}
       {modal === 'admin' && account?.admin && (
@@ -789,8 +793,8 @@ const App = () => {
       {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onReport={() => setModal('report')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
-      {!modal && !game && !localView && account?.lucky?.pending?.length > 0 && !luckyLater && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
-      {!modal && !game && !localView && !account?.lucky?.pending?.length && account?.unlucky?.pending?.length > 0 && !unluckyLater && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
+      {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
+      {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {modal === 'replies' && account && <RepliesModal replies={account.replies || []} onClose={() => setModal(null)} onClaim={setAccount} />}
       {peek && <PlayerCard userId={peek.userId} hint={peek} onClose={() => setPeek(null)} />}
       {pingMenu && canPing && (

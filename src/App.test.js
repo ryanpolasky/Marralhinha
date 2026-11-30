@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import Shop from './components/Shop';
 import Lobby from './components/Lobby';
@@ -6,6 +6,8 @@ import Game from './components/Game';
 import { SettingsButton } from './components/Settings';
 import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
+import * as auth from './net/auth';
+import { getSettings, updateSettings } from './game/settings';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 
 // CRA resets jest.fn mocks between tests, so plain functions it is
@@ -19,6 +21,7 @@ jest.mock('./net/api', () => ({
   setToken: () => {},
 }));
 jest.mock('./net/auth', () => ({
+  __esModule: true,
   bootstrapAuth: () =>
     Promise.resolve({
       profile: {
@@ -267,5 +270,31 @@ test('a pass & play reload skips the first-launch language prompt', async () => 
     expect(screen.queryByRole('dialog', { name: 'Choose your language' })).not.toBeInTheDocument();
   } finally {
     window.history.replaceState(null, '', url);
+  }
+});
+
+test.each(['lucky', 'unlucky'])('the %s reward is reachable before the first-launch language picker', async (race) => {
+  const { profile } = await auth.bootstrapAuth();
+  const reward = {
+    pending: [{ month: '2026-10', granted: true }],
+    set: [`plate.${race}`],
+    setOwned: [],
+  };
+  const bootstrap = jest.spyOn(auth, 'bootstrapAuth').mockResolvedValueOnce({ profile: { ...profile, [race]: reward } });
+  const { language, languagePromptSeen } = getSettings();
+  updateSettings({ language: null, languagePromptSeen: false });
+  const { unmount } = render(<App />);
+  try {
+    const claim = await screen.findByRole('dialog', { name: /pick your .* reward/i });
+    expect(screen.queryByRole('dialog', { name: 'Choose your language' })).not.toBeInTheDocument();
+    const later = within(claim).getByRole('button', { name: 'Later' });
+    later.focus();
+    expect(later).toHaveFocus();
+    fireEvent.click(later);
+    expect(screen.getByRole('dialog', { name: 'Choose your language' })).toHaveFocus();
+  } finally {
+    unmount();
+    updateSettings({ language, languagePromptSeen });
+    bootstrap.mockRestore();
   }
 });
