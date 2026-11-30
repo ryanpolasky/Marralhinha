@@ -156,6 +156,34 @@ test('in-game reporting lives in Settings', () => {
   expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
 });
 
+test('phone game menu closes before opening Settings', () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query.startsWith('(max-width: 620px)') });
+  try {
+    const room = { code: 'T', hostId: 'p1', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
+      phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
+    } };
+    render(<Game room={room} playerId="p1" onAction={() => {}} onResetView={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Menu, chat and emotes' }));
+    expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.queryByRole('dialog', { name: 'Game menu' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeVisible();
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
+test('Round the table mounts Settings where the active seat rotation applies', () => {
+  const room = { code: 'LOCAL', local: true, table: true, hostId: 'p2', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
+    phase: 'roll', mode: 'solo', turn: 1, active: [0, 1], marbles: [[], [], [], []], log: [],
+  } };
+  render(<div className="app"><Game room={room} playerId="p2" onAction={() => {}} onResetView={() => {}} /></div>);
+  expect(document.body).toHaveAttribute('data-table-side', 'right');
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(screen.getByRole('dialog', { name: 'Settings' }).closest('.modal-backdrop').parentElement).toBe(document.body);
+});
+
 test('Discord host can end a game after confirmation while guests cannot', async () => {
   const onAction = jest.fn();
   const onReport = jest.fn();
@@ -220,9 +248,24 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   expect(screen.getByLabelText(/room code/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /shop/i })).toBeInTheDocument();
   expect(screen.getByText('Tester')).toBeInTheDocument();
+  const languages = screen.getByRole('dialog', { name: 'Choose your language' });
+  expect(languages).toBeInTheDocument();
+  fireEvent.keyDown(languages, { key: 'Escape' });
   expect(document.querySelector('.account-actions .report-btn')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Report & ideas' }));
   expect(screen.getByRole('dialog', { name: /report/i })).toBeInTheDocument();
   expect(await screen.findByText('Example report')).toBeInTheDocument();
+});
+
+test('a pass & play reload skips the first-launch language prompt', async () => {
+  const url = window.location.href;
+  window.history.replaceState(null, '', '?local');
+  try {
+    render(<App />);
+    expect(await screen.findByText('Pass & play')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Choose your language' })).not.toBeInTheDocument();
+  } finally {
+    window.history.replaceState(null, '', url);
+  }
 });

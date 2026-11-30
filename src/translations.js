@@ -353,6 +353,8 @@ const messages = {
   'About this game': ['Oyun hakkında', 'Sobre este jogo', null, 'Acerca de este juego'],
   'OK': ['Tamam', 'OK', null, 'Aceptar'],
   'Language': ['Dil', 'Idioma', null, 'Idioma'],
+  'Choose your language': ['Dilini seç', 'Escolha seu idioma', 'Escolhe o teu idioma', 'Elige tu idioma'],
+  'Detected': ['Algılandı', 'Detectado', 'Detetado', 'Detectado'],
   'Automatic': ['Otomatik', 'Automático', null, 'Automático'],
   'Settings': ['Ayarlar', 'Configurações', 'Definições', 'Ajustes'],
   'Close': ['Kapat', 'Fechar', null, 'Cerrar'],

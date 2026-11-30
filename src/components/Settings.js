@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { removeCustomColor, saveCustomColor, updateSettings, useSettings } from '../game/settings';
-import { LANGUAGE_OPTIONS, useT } from '../i18n';
+import { useT } from '../i18n';
 import { sfx } from '../game/sound';
 import { SEAT_COLORS } from '../game/geometry';
 import { Bug, Check, Close, Gear, SoundOn, SoundOff, MusicNote, MusicOff, DiscordMark } from './Icons';
@@ -9,9 +9,31 @@ import { DISCORD_INVITE, ExternalLink } from './About';
 import { IS_ACTIVITY } from '../net/config';
 import { CLASSIC_IDS, COLOR_PALETTE, rawTripletFromHex } from '../game/colors';
 import HexInput from './HexInput';
+import LanguageSelect from './LanguageSelect';
 
 const STEP = 0.05;
 const FINE_POINTER = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
+const MENU_GAP = 6;
+const VIEWPORT_INSET = 8;
+
+function placePainterMenu(button, menu) {
+  const anchor = button.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const left = (viewport?.offsetLeft ?? 0) + VIEWPORT_INSET;
+  const top = (viewport?.offsetTop ?? 0) + VIEWPORT_INSET;
+  const right = left + (viewport?.width ?? window.innerWidth) - 2 * VIEWPORT_INSET;
+  const bottom = top + (viewport?.height ?? window.innerHeight) - 2 * VIEWPORT_INSET;
+  const width = Math.min(anchor.width, right - left);
+  menu.style.width = `${width}px`;
+  menu.style.left = `${Math.max(left, Math.min(anchor.left, right - width))}px`;
+  const height = menu.getBoundingClientRect().height;
+  const below = Math.max(0, bottom - anchor.bottom - MENU_GAP);
+  const above = Math.max(0, anchor.top - top - MENU_GAP);
+  const flip = height > below && above > below;
+  const available = flip ? above : below;
+  menu.style.maxHeight = `${available}px`;
+  menu.style.top = `${flip ? anchor.top - MENU_GAP - Math.min(available, height) : anchor.bottom + MENU_GAP}px`;
+}
 
 function VolumeSlider({ label, value, onChange, onRelease, icons: [On, Off], hint }) {
   const t = useT();
@@ -58,7 +80,7 @@ function VolumeSlider({ label, value, onChange, onRelease, icons: [On, Off], hin
   );
 }
 
-export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
+export function SettingsModal({ onClose, onReport, account, onPainterColor, table = false }) {
   const t = useT();
   const settings = useSettings();
   useEffect(() => {
@@ -79,10 +101,7 @@ export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
         <div className="settings-group">
           <label className="field setting">
             <span>{t('Language')}</span>
-            <select value={settings.language || ''} onChange={(e) => updateSettings({ language: e.target.value || null })}>
-              <option value="">{t('Automatic')}</option>
-              {Object.entries(LANGUAGE_OPTIONS).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
-            </select>
+            <LanguageSelect value={settings.language || ''} placeholder={t('Automatic')} onSelect={(language) => updateSettings({ language, languagePromptSeen: true })} />
           </label>
         </div>
         <div className="settings-group">
@@ -122,7 +141,7 @@ export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
         </div>
       </div>
     </div>,
-    document.body
+    table ? document.body : document.querySelector('.app') || document.body
   );
 }
 
@@ -159,6 +178,7 @@ function PainterColor({ saved, onPick }) {
   const [active, setActive] = useState(0);
   const ref = useRef(null);
   const trigger = useRef(null);
+  const menu = useRef(null);
   const list = useRef(null);
   const { painterCustoms = [], favoriteSeat } = useSettings();
   const spec = saved || CLASSIC_IDS[favoriteSeat] || null;
@@ -171,19 +191,45 @@ function PainterColor({ saved, onPick }) {
   ];
   const selected = Math.max(0, options.findIndex((option) => option.spec === spec));
   const current = options[selected];
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
-    trigger.current?.focus();
-  };
-  useEffect(() => {
-    if (!open) return undefined;
-    list.current?.focus();
-    const onDown = (e) => !ref.current?.contains(e.target) && setOpen(false);
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
+    trigger.current?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    if (!open) return;
+    placePainterMenu(trigger.current, menu.current);
+    list.current?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
-    if (open) list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (!ref.current?.contains(e.target) && !menu.current?.contains(e.target)) close();
+    };
+    const onScroll = (e) => {
+      if (!(e.target instanceof Node && menu.current?.contains(e.target))) close();
+    };
+    const viewport = window.visualViewport;
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', close);
+    viewport?.addEventListener('scroll', close);
+    viewport?.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', close);
+      viewport?.removeEventListener('scroll', close);
+      viewport?.removeEventListener('resize', close);
+    };
+  }, [close, open]);
+  useEffect(() => {
+    const box = list.current;
+    const row = box?.children[active];
+    if (!open || !row) return;
+    const viewport = box.getBoundingClientRect();
+    const option = row.getBoundingClientRect();
+    if (option.top < viewport.top) box.scrollTop += option.top - viewport.top;
+    else if (option.bottom > viewport.bottom) box.scrollTop += option.bottom - viewport.bottom;
   }, [active, open]);
   const choose = (next) => {
     close();
@@ -207,7 +253,7 @@ function PainterColor({ saved, onPick }) {
   };
   return (
     <div className="setting painter-color" ref={ref} onBlur={(e) => {
-      if (e.relatedTarget && !ref.current?.contains(e.relatedTarget)) setOpen(false);
+      if (e.relatedTarget && !ref.current?.contains(e.relatedTarget) && !menu.current?.contains(e.relatedTarget)) setOpen(false);
     }} onKeyDown={(e) => {
       if (open && e.key === 'Escape') {
         e.preventDefault();
@@ -228,8 +274,16 @@ function PainterColor({ saved, onPick }) {
         <ColourMarble colour={current.colour} />
         <span id={id + '-value'}>{current.label}</span>
       </button>
-      {open && (
-        <div className="paint-select-menu">
+      {open && createPortal(
+        <div className="paint-select-menu" ref={menu} onKeyDown={(e) => {
+          if (e.key !== 'Tab') return;
+          if (e.shiftKey && e.target === list.current) {
+            e.preventDefault();
+            close();
+          } else if (!e.shiftKey && menu.current.lastElementChild.lastElementChild.contains(e.target)) {
+            close();
+          }
+        }}>
           <div ref={list} id={id} role="listbox" className="paint-select-options" tabIndex={0} aria-labelledby={id + '-label'}
             aria-activedescendant={options[active] ? id + '-' + active : undefined} onKeyDown={onListKey}>
             {options.map((option, i) => (
@@ -262,7 +316,8 @@ function PainterColor({ saved, onPick }) {
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        trigger.current.closest('.modal-backdrop')
       )}
     </div>
   );
@@ -283,16 +338,15 @@ export function AutoRollToggle() {
   );
 }
 
-export function SettingsButton({ className = 'icon-btn', label = false, onReport, account, onPainterColor }) {
+export function SettingsButton({ className = 'icon-btn', onReport, account, onPainterColor, table = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className={className} onClick={() => setOpen(true)} aria-label={t('Settings')} title={t('Settings')}>
         <Gear />
-        {label && <span>{t('Settings')}</span>}
       </button>
-      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} />}
+      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} table={table} />}
     </>
   );
 }

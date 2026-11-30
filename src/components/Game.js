@@ -9,7 +9,7 @@ import { sfx } from '../game/sound';
 import { duckMusic } from '../game/music';
 import { RulesModal } from './Rules';
 import Confetti from './Confetti';
-import { Help, Camera, Exit, DieIcon, Chat, Smiley, Eye, BoardIcon, Coffee, Dots, Close } from './Icons';
+import { Help, Camera, Exit, DieIcon, Chat, Smiley, Eye, BoardIcon, Coffee, Dots, Close, Gear } from './Icons';
 import HudSheet from './HudSheet';
 import Marquee from './Marquee';
 import WellspringName from './WellspringName';
@@ -18,7 +18,7 @@ import { REACTIONS, REACTION_BY_KEY, computeAwards } from '../game/fun';
 import { BOXES, ITEMS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
 import { warmBoardSkin } from '../game/skinWarm';
 import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges } from './Economy';
-import { SettingsButton } from './Settings';
+import { SettingsButton, SettingsModal } from './Settings';
 import { ask } from './Dialog';
 import { useSettings, updateSettings, getSettings } from '../game/settings';
 import { useT } from '../i18n';
@@ -1063,6 +1063,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const [rulesOpen, setRulesOpen] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const [overOpen, setShowOver] = useState(game.phase === 'over');
   // The state lags a render behind a rematch, so gate on the live phase or WinCard renders a game with no winners
@@ -1413,6 +1414,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       )}
 
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onReport={local ? undefined : onReport} />}
     </>
   );
 
@@ -1452,7 +1454,10 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
                 <span>{meAway ? t("I'm back") : t('Step away')}</span>
               </button>
             )}
-            <SettingsButton className="sheet-tool" label onReport={local ? undefined : onReport} />
+            <button type="button" className="sheet-tool" onClick={fromSheet(() => setSettingsOpen(true))}>
+              <Gear />
+              <span>{t('Settings')}</span>
+            </button>
             <button type="button" className="sheet-tool" onClick={fromSheet(() => setRulesOpen(true))}>
               <Help />
               <span>{t('How to play')}</span>
@@ -1503,7 +1508,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
         {playersBar}
         <div className="hud-buttons">
           {devPicker}
-          <SettingsButton onReport={local ? undefined : onReport} />
+          <SettingsButton onReport={local ? undefined : onReport} table={!!room.table} />
           {cameraBtn}
           <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />

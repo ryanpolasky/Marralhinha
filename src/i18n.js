@@ -12,14 +12,17 @@ export const LANGUAGE_OPTIONS = {
 const columns = { tr: 0, 'pt-BR': 1, 'pt-PT': 2, es: 3 };
 export const LocaleContext = createContext('en');
 
-export function resolveLanguage(override, detected) {
-  if (Object.hasOwn(LANGUAGE_OPTIONS, override)) return override;
+export function detectLanguage(detected) {
   try {
     const locale = new Intl.Locale(detected);
     if (locale.language === 'pt') return locale.region === 'BR' ? 'pt-BR' : 'pt-PT';
     if (Object.hasOwn(LANGUAGE_OPTIONS, locale.language)) return locale.language;
   } catch {}
-  return 'en';
+  return null;
+}
+
+export function resolveLanguage(override, detected) {
+  return Object.hasOwn(LANGUAGE_OPTIONS, override) ? override : detectLanguage(detected) || 'en';
 }
 
 export function translate(locale, text, values = {}) {

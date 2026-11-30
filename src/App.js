@@ -26,6 +26,7 @@ import { useWakeLock } from './game/wakeLock';
 import Game, { FLOAT_MS } from './components/Game';
 import useMedia, { PHONE_QUERY } from './components/useMedia';
 import AccountBar from './components/AccountBar';
+import FirstLanguagePrompt from './components/FirstLanguagePrompt';
 import Shop from './components/Shop';
 import Locker from './components/Locker';
 import Admin from './components/Admin';
@@ -114,6 +115,7 @@ const App = () => {
   const [session, setSession] = useState(null);
   const [room, setRoom] = useState(null);
   const [localView, setLocalView] = useState(null);
+  const localLaunch = useRef(!IS_ACTIVITY && new URLSearchParams(window.location.search).has('local'));
   const localRef = useRef(null);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -473,8 +475,7 @@ const App = () => {
   }, [account?.equipped]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (!params.has('local') || IS_ACTIVITY) return;
+    if (!localLaunch.current) return;
     window.history.replaceState(null, '', window.location.pathname);
     openLocal(savedGameExists());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -768,6 +769,7 @@ const App = () => {
       {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
+      {account && !modal && !game && !localView && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}
       {modal === 'admin' && account?.admin && (

@@ -1184,6 +1184,9 @@ button.room-pill.copied {
 .feed-entry.chat {
   background: rgba(255, 246, 232, 0.12);
   overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
 }
 
 .chat-name {
@@ -3249,6 +3252,72 @@ img.emote-glyph {
     background-image: none;
     padding-right: 12px;
   }
+}
+
+.modal-backdrop.first-language-backdrop {
+  --prompt-top: max(16px, env(safe-area-inset-top));
+  --prompt-bottom: max(16px, env(safe-area-inset-bottom));
+  padding: var(--prompt-top) max(16px, env(safe-area-inset-right)) var(--prompt-bottom) max(16px, env(safe-area-inset-left));
+}
+
+.modal.first-language {
+  width: min(420px, 100%);
+  max-height: calc(100dvh - var(--prompt-top) - var(--prompt-bottom));
+  padding: 18px;
+  background: #0b1f24;
+}
+
+.first-language:focus {
+  outline: none;
+}
+
+.modal.first-language h2 {
+  font-size: clamp(22px, 5vw, 28px);
+}
+
+.first-language-options {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-language-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: #102a30;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.first-language-options button:hover,
+.first-language-options button.detected {
+  border-color: var(--gold);
+  background: #243735;
+}
+
+.first-language-detected {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.first-language-detected svg {
+  width: 15px;
+  height: 15px;
 }
 
 .setting {
@@ -12334,18 +12403,22 @@ body {
 }
 
 .paint-select-menu {
+  position: fixed;
+  z-index: 1;
   min-width: 0;
   padding: 8px;
   border-radius: 12px;
   border: 1px solid var(--glass-line);
   background: #0b1f24;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px;
 }
 
 .paint-select-options {
   max-height: min(280px, 38dvh);
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
