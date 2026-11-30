@@ -66,7 +66,7 @@ export function Pronunciation() {
   );
 }
 
-export default function Home({ name, onNameChange, initialCode, busy, onCreate, onQuickPlay, onJoin, onLocal, onResume, onDiscard, onDeparture }) {
+export default function Home({ name, onNameChange, initialCode, busy, onCreate, onQuickPlay, onJoin, onLocal, onResume, onDiscard }) {
   const t = useT();
   const [code, setCode] = useState(initialCode || '');
   const [spin, setSpin] = useState(0);
@@ -74,10 +74,6 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
   const invited = /^[A-Z0-9]{4}$/.test(initialCode || '');
   // Only grab focus on mouse/trackpad devices without a name yet, so phones don't pop the keyboard over the menu
   const [autoFocusName] = useState(() => !name.trim() && window.matchMedia?.('(pointer: fine)').matches);
-  const depart = (action) => (event) => {
-    onDeparture?.(event.currentTarget);
-    action();
-  };
 
   return (
     <div className="screen">
@@ -119,27 +115,27 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
 
         {invited ? (
           <>
-            <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={depart(() => onJoin(initialCode))}>
+            <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={() => onJoin(initialCode)}>
               {t('Join room {code}', { code: initialCode })}
             </button>
-            <button className="btn ghost block" disabled={!nameOk || busy} onClick={depart(onCreate)}>
+            <button className="btn ghost block" disabled={!nameOk || busy} onClick={onCreate}>
               {t('Create my own room instead')}
             </button>
           </>
         ) : (
           <>
-            <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={depart(onCreate)}>
+            <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={onCreate}>
               {t('Create a room for friends')}
             </button>
             <div className="home-pair">
-              <button className="btn secondary" disabled={!nameOk || busy} onClick={depart(onQuickPlay)} title={t('Quick play against bots')}>
+              <button className="btn secondary" disabled={!nameOk || busy} onClick={onQuickPlay} title={t('Quick play against bots')}>
                 {t('vs. Bots')}
               </button>
-              <button className="btn secondary" onClick={depart(onLocal)} title={t('Pass & play or round the table on one device')}>
+              <button className="btn secondary" onClick={onLocal} title={t('Pass & play or round the table on one device')}>
                 {t('Local')}
               </button>
             </div>
-            {onResume && <ResumeSaved label={t('Resume your pass & play game')} onResume={depart(onResume)} onDiscard={onDiscard} />}
+            {onResume && <ResumeSaved label={t('Resume your pass & play game')} onResume={onResume} onDiscard={onDiscard} />}
           </>
         )}
 
@@ -152,8 +148,6 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
               className="join-row"
               onSubmit={(e) => {
                 e.preventDefault();
-                const button = e.nativeEvent.submitter || e.currentTarget.querySelector('button[type="submit"]');
-                if (button) onDeparture?.(button);
                 onJoin(code);
               }}
             >

@@ -309,7 +309,6 @@ const App = () => {
   }, [enter, saveSession, notify]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const christmas = useChristmasEnabled();
-  const christmasOrigin = useRef(null);
   useEffect(() => setChristmasMusic(christmas), [christmas]);
 
   useEffect(() => {
@@ -676,10 +675,6 @@ const App = () => {
         onNameChange={setName}
         initialCode={urlCode()}
         busy={busy || !connected}
-        onDeparture={christmasHome ? (button) => {
-          const rect = button.getBoundingClientRect();
-          christmasOrigin.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        } : undefined}
         onCreate={() =>
           run(async () => {
             await ensureName();
@@ -787,7 +782,7 @@ const App = () => {
       {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
-      <ChristmasDeparture home={christmasHome} destination={!!localView || inRoom} origin={christmasOrigin} />
+      <ChristmasDeparture home={christmasHome} destination={!!localView || inRoom} />
       {account && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}

@@ -9,6 +9,7 @@ import { ReportModal } from './components/Reports';
 import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
 import * as auth from './net/auth';
+import * as net from './net/socket';
 import { getSettings, updateSettings } from './game/settings';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 import { setChristmasMusic } from './game/music';
@@ -16,6 +17,7 @@ import { LocaleContext } from './i18n';
 
 // CRA resets jest.fn mocks between tests, so plain functions it is
 jest.mock('./net/socket', () => ({
+  __esModule: true,
   socket: { on: () => {}, off: () => {}, connect: () => {}, disconnect: () => {} },
   request: () => Promise.resolve({}),
 }));
@@ -358,9 +360,11 @@ test('Christmas preview styles the home screen only', async () => {
     expect(await screen.findByText('Pass & play')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     const departure = screen.getByTestId('christmas-departure');
-    expect(departure).toHaveAttribute('data-transition', 'wipe');
     expect(departure).toHaveAttribute('aria-hidden', 'true');
     fireEvent.animationEnd(departure);
+    expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
+    expect(screen.queryByRole('button', { name: 'Start game' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(true);
   } finally {
@@ -368,27 +372,39 @@ test('Christmas preview styles the home screen only', async () => {
   }
 });
 
-test.each(['burst', 'swirl'])('a Christmas Home departure can preview the %s variant', async (variant) => {
+test('the wipe starts when the online lobby replaces Christmas Home', async () => {
   const url = window.location.href;
-  window.history.replaceState(null, '', `?christmas=on&christmas-transition=${variant}`);
+  const on = jest.spyOn(net.socket, 'on');
+  const request = jest.spyOn(net, 'request').mockImplementation(async (event) =>
+    event === 'room:create' ? { code: 'DEMO', playerId: 'p1' } : {});
+  const dispatch = (event, data) => act(() => on.mock.calls.find(([name]) => name === event)[1](data));
+  window.history.replaceState(null, '', '?christmas=on');
   try {
     render(<App />);
-    const local = await screen.findByRole('button', { name: 'Local' });
+    const createRoom = await screen.findByRole('button', { name: 'Create a room for friends' });
+    dispatch('connect');
+    fireEvent.click(createRoom);
+    await waitFor(() => expect(request).toHaveBeenCalledWith('room:create', expect.any(Object)));
+    expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-departure')).not.toBeInTheDocument();
-    jest.spyOn(local, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 30, width: 60, height: 40 });
-    fireEvent.click(local);
-    const departure = screen.getByTestId('christmas-departure');
-    expect(departure).toHaveAttribute('data-transition', variant);
-    expect(departure.style.getPropertyValue('--departure-x')).toBe('40px');
-    expect(departure.style.getPropertyValue('--departure-y')).toBe('50px');
+    dispatch('room:state', {
+      code: 'DEMO', hostId: 'p1', seats: [{ id: 'p1', name: 'Tester', connected: true }, null, null, null],
+      spectators: [], swapOffers: [], teams: false, variant: 'classic', turnSeconds: 30, game: null,
+    });
+    expect(await screen.findByText('DEMO')).toBeInTheDocument();
+    expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
+    expect(screen.getByTestId('christmas-departure')).toBeInTheDocument();
   } finally {
+    on.mockRestore();
+    request.mockRestore();
+    localStorage.removeItem('marralhinha:room');
     window.history.replaceState(null, '', url);
   }
 });
 
-test('previewing a departure variant does not enable Christmas', async () => {
+test('leaving regular Home does not play the Christmas wipe', async () => {
   const url = window.location.href;
-  window.history.replaceState(null, '', '?christmas=off&christmas-transition=burst');
+  window.history.replaceState(null, '', '?christmas=off');
   try {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Local' }));

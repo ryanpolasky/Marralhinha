@@ -8,28 +8,13 @@
 }
 
 .xmas-departure-cloth,
-.xmas-departure-mask,
 .xmas-departure-snow {
   position: absolute;
   inset: 0;
 }
 
-.xmas-departure--wipe .xmas-departure-cloth {
+.xmas-departure-cloth {
   animation: xmas-cloth-wipe var(--departure-duration) cubic-bezier(.48, .08, .38, 1) both;
-}
-
-.xmas-departure--burst .xmas-departure-cloth {
-  mask: var(--departure-mask);
-  animation: xmas-cloth-dissolve var(--departure-duration) ease-out both;
-}
-
-.xmas-departure-mask circle {
-  animation: xmas-cloth-opening var(--departure-duration) cubic-bezier(.47, .04, .28, 1) both;
-}
-
-.xmas-departure--swirl .xmas-departure-cloth {
-  transform-origin: 65% 0;
-  animation: xmas-cloth-lift var(--departure-duration) cubic-bezier(.55, .02, .27, 1) both;
 }
 
 .xmas-departure-flake {
@@ -58,27 +43,15 @@
   background: currentColor;
 }
 
-.xmas-departure--wipe .xmas-departure-snow {
+.xmas-departure-snow {
   animation: xmas-snow-sweep var(--departure-duration) cubic-bezier(.48, .08, .38, 1) both;
 }
 
-.xmas-departure--wipe .xmas-departure-flake {
+.xmas-departure-flake {
   left: var(--wipe-x);
   top: var(--wipe-y);
   opacity: var(--flake-alpha);
   animation: xmas-flake-tumble var(--departure-duration) linear both;
-}
-
-.xmas-departure--burst .xmas-departure-flake {
-  left: var(--departure-x);
-  top: var(--departure-y);
-  animation: xmas-flake-burst var(--departure-duration) cubic-bezier(.11, .55, .35, 1) both;
-}
-
-.xmas-departure--swirl .xmas-departure-flake {
-  left: 51%;
-  top: 48%;
-  animation: xmas-flake-swirl var(--departure-duration) cubic-bezier(.46, .02, .28, 1) both;
 }
 
 @keyframes xmas-departure-out {
@@ -101,54 +74,6 @@
   to { transform: translateY(12vh) rotate(var(--flake-spin)); }
 }
 
-@keyframes xmas-cloth-dissolve {
-  0%, 17% { opacity: 1; }
-  80%, 100% { opacity: 0; }
-}
-
-@keyframes xmas-cloth-opening {
-  0%, 7% { r: 0; }
-  72%, 100% { r: 140vmax; }
-}
-
-@keyframes xmas-flake-burst {
-  0% { opacity: 0; transform: scale(.18); }
-  19% { opacity: var(--flake-alpha); }
-  61% { opacity: var(--flake-alpha); }
-  100% { opacity: 0; transform: translate(var(--flake-x), var(--flake-y)) rotate(var(--flake-spin)) scale(.86); }
-}
-
-@keyframes xmas-cloth-lift {
-  0% {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 80% 100%, 60% 100%, 40% 100%, 20% 100%, 0 100%);
-    transform: none;
-  }
-  48% {
-    clip-path: polygon(0 0, 100% 0, 100% 65%, 80% 76%, 60% 83%, 40% 74%, 20% 60%, 0 67%);
-    transform: translate(3vw, -4vh) rotate(-5deg) skewY(-4deg);
-  }
-  100% {
-    clip-path: polygon(0 0, 100% 0, 100% 12%, 80% 23%, 60% 27%, 40% 19%, 20% 12%, 0 17%);
-    transform: translate(17vw, -42vh) rotate(-20deg) skewY(-9deg);
-  }
-}
-
-@keyframes xmas-flake-swirl {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--flake-angle)) translateX(var(--flake-radius));
-  }
-  36% { opacity: var(--flake-alpha); }
-  58% {
-    opacity: var(--flake-alpha);
-    transform: translate(4vw, -5vh) rotate(calc(var(--flake-angle) + 150deg)) translateX(calc(var(--flake-radius) * .58));
-  }
-  100% {
-    opacity: 0;
-    transform: translate(33vw, -53vh) rotate(calc(var(--flake-angle) + 340deg)) translateX(calc(var(--flake-radius) * .16)) scale(.55);
-  }
-}
-
 @keyframes xmas-quiet-fade {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -156,6 +81,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .xmas-departure { animation: xmas-quiet-fade 220ms ease-out both; }
-  .xmas-departure :is(.xmas-departure-snow, .xmas-departure-mask) { display: none; }
-  .xmas-departure .xmas-departure-cloth { animation: none; mask: none; }
+  .xmas-departure-snow { display: none; }
+  .xmas-departure-cloth { animation: none; }
 }
