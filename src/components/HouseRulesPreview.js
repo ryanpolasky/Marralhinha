@@ -181,6 +181,10 @@ export function HouseRulesOptions({ variant, selected, onToggle, teams = false }
   if (variant === 'dialog') return (
     <section className="house-rule-section house-rule-summary">
       <div className="house-rule-summary-head"><h2>{title}</h2>
+        <p className="house-rule-short-summary">
+          {t(active.length === 1 ? '1 house rule' : '{count} house rules', { count: active.length })}
+          {isExcluded(selected) && <> · {t('No luck races')}</>}
+        </p>
         <button type="button" className="btn tiny secondary" onClick={() => setOpen(true)}>{t(onToggle ? 'Edit rules' : 'View rules')}</button>
       </div>
       <p>{active.length ? active.map(([, label]) => t(label)).join(' · ') : t('Standard rules')}</p>

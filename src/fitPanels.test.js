@@ -5,8 +5,11 @@ test('scrollable short-landscape panels keep their size while other panels scale
   const requests = [];
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => requests.push(callback));
   const query = { matches: true, addEventListener: jest.fn() };
-  window.matchMedia = () => query;
+  const lobbyQuery = { matches: true, addEventListener: jest.fn() };
+  window.matchMedia = (mq) => mq.includes('600px') ? lobbyQuery : query;
+  let resized;
   window.ResizeObserver = class {
+    constructor(callback) { resized = callback; }
     observe() {}
   };
   const backdrop = document.createElement('div');
@@ -19,6 +22,21 @@ test('scrollable short-landscape panels keep their size while other panels scale
   backdrop.style.padding = '10px';
   backdrop.appendChild(modal);
   document.body.appendChild(backdrop);
+  const screen = document.createElement('div');
+  screen.className = 'screen';
+  screen.style.padding = '10px';
+  Object.defineProperty(screen, 'clientHeight', { value: 240 });
+  const lobby = document.createElement('div');
+  lobby.className = 'panel lobby';
+  lobby.style.width = '400px';
+  Object.defineProperty(lobby, 'offsetHeight', { value: 300 });
+  const feed = document.createElement('div');
+  feed.className = 'feed lifted';
+  let feedHeight = 60;
+  Object.defineProperty(feed, 'offsetHeight', { get: () => feedHeight });
+  feed.style.marginTop = '10px';
+  screen.append(lobby, feed);
+  document.body.appendChild(screen);
 
   window.MutationObserver = class {
     observe() {}
@@ -28,6 +46,12 @@ test('scrollable short-landscape panels keep their size while other panels scale
     startPanelFit();
     requests.shift()();
     expect(modal.style.zoom).toBe('0.5');
+    expect(lobby.style.zoom).toBe('0.5');
+
+    feedHeight = 90;
+    resized();
+    requests.shift()();
+    expect(lobby.style.zoom).toBe('0.4');
 
     modal.style.setProperty('--panel-fit', 'scroll');
     query.addEventListener.mock.calls[0][1]();
@@ -38,6 +62,11 @@ test('scrollable short-landscape panels keep their size while other panels scale
     query.addEventListener.mock.calls[0][1]();
     requests.shift()();
     expect(modal.style.zoom).toBe('0.5');
+
+    lobbyQuery.matches = false;
+    lobbyQuery.addEventListener.mock.calls[0][1]();
+    requests.shift()();
+    expect(lobby.style.zoom).toBe('');
   } finally {
     const resize = addEventListener.mock.calls.find(([type]) => type === 'resize');
     if (resize) window.removeEventListener(...resize);
@@ -47,5 +76,6 @@ test('scrollable short-landscape panels keep their size while other panels scale
     window.ResizeObserver = ResizeObserver;
     window.MutationObserver = MutationObserver;
     backdrop.remove();
+    screen.remove();
   }
 });

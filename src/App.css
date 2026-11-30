@@ -10575,6 +10575,37 @@ body {
   }
 }
 
+@media (orientation: landscape) and (max-height: 600px) {
+  .screen:has(> .lobby:not(.activity-lobby)) {
+    --screen-top: max(10px, calc(var(--bar-h, 0px) + 10px));
+    --screen-bottom: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .screen > .lobby:not(.activity-lobby) {
+    flex-shrink: 0;
+    margin: auto 0;
+  }
+
+  .screen > .lobby:not(.activity-lobby) + .feed.lifted,
+  .screen > .lobby:not(.activity-lobby) ~ .screen-foot > .home-report {
+    position: static;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+
+  .screen > .lobby:not(.activity-lobby) ~ .screen-foot {
+    display: contents;
+  }
+
+  .screen > .lobby:not(.activity-lobby) ~ .screen-foot .credit {
+    display: none;
+  }
+}
+
 /* Two-column results outside the Activity: same card layout, but it scrolls instead of zooming */
 .win-screen.wide-win-screen {
   padding: 12px;
