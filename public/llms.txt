@@ -4,6 +4,8 @@
 
 Like Ludo and Parcheesi, Marralhinha is a race to get all your pieces home. Roll a 1 or 6 to bring a marble onto the board, roll a 6 for another turn, and land on an opponent's marble to send it back to its dish. A 1 or 6 lets you take the center shortcut from an eligible corner and another 1 or 6 lets you leave the center. You cannot overtake your own marbles or overshoot the end of your home column.
 
+Optional house rules (all off by default): Speeding, Must capture, Wild center, Pity spawn, Exact finish, and Play for placements (free-for-all only). The online host or local organizer chooses them before the match.
+
 - Online with friends: choose a nickname, select “Create a room for friends,” then share the four-letter room code or invite link. Friends on phones and computers can join the same room.
 - Modes: Classic (five marbles per player), Blitz (three marbles per player on a smaller board), free-for-all, and 2v2 teams with four players.
 - Other ways to play: play against bots, take turns on one device with pass and play, or launch Marralhinha as a Discord Activity.

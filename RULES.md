@@ -41,6 +41,19 @@ Inside your home column you need the exact roll to move. You cannot overshoot th
 - **Free-for-all**: every player for themselves.
 - **Teams 2v2**: with four players, partners sit opposite each other. You cannot capture your partner, and once your own marbles are home you move your partner's marbles for them.
 
+## Optional house rules
+
+All six rules are off by default. The online host or anyone setting up a local game can turn them on before starting.
+
+- **Speeding:** Your third consecutive six in the same turn ends the turn before you move.
+- **Must capture:** If you have a legal capture, you must choose one. This includes entering from the dish and jumping to or from the center.
+- **Wild center:** Leave the center for any of the four brass corners on a 1 or 6.
+- **Pity spawn:** After three consecutive dead rolls with all unfinished marbles in the dish, bring one out if the start hole is legal. This ends your turn.
+- **Exact finish:** A move into or within the home column must land in its deepest open hole, without jumping another marble.
+- **Play for placements:** After the first player finishes, the rest play on until only one remains unfinished. That player takes last. This rule is unavailable in Teams 2v2.
+
+Online rewards and stats work as usual, with the victory payout for first place only in a placements game. Speeding and Pity spawn games don't count for the Luckiest or Unluckiest races.
+
 ## Ways to play
 
 - **Online with friends**: create a room, share the four-letter code or invite link, and fill empty seats with bots.

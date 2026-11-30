@@ -34,6 +34,10 @@ Marralhinha (say it like "mah-hah-LEEN-yah") is a traditional marble board game 
 
 Marralhinha, Ludo and Parcheesi are all race-and-capture games: roll, race your pieces home, and send opponents back to the start. In Marralhinha, a 1 or 6 lets you move through the center shortcut, and your own marbles can’t overtake each other. Classic Marralhinha Online uses five marbles per player.
 
+### Can we play with house rules?
+
+Yes. The online host or local game organizer can choose any of the six [optional house rules](RULES.md#optional-house-rules) before the game. They're all off by default.
+
 ### What is Blitz mode?
 
 Classic uses five marbles each on the full board. Blitz uses three marbles on a smaller board and takes roughly a third of the time.

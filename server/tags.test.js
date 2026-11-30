@@ -657,6 +657,31 @@ test('only completed games store human-rolled dice, excluding bot and partner co
   assert.deepEqual({ ...db.prepare('SELECT roll_count, six_count FROM match_players').get() }, { roll_count: 7, six_count: 2 });
 });
 
+test('house-rule history records placements, and only dice-changing rules exclude both luck races', () => {
+  const { accounts, matches } = setup();
+  const eligible = accounts.createUser({ name: 'Eligible' });
+  const excluded = accounts.createUser({ name: 'Excluded' });
+  const now = Date.parse('2026-05-03T12:00:00Z');
+  const record = (player, sixes, houseRules, placements) => matches.record({
+    code: 'RULE',
+    seats: [{ name: player.name, userId: player.id }, { name: 'Bot', isBot: true }],
+    game: {
+      phase: 'over', mode: 'solo', winners: placements ? [placements[0]] : [0], active: [0, 1], marbles: [[], []],
+      stats: [{ rolls: 40, sixes }, {}], houseRules, placements,
+    },
+  }, now);
+  record(excluded, 40, { speeding: true });
+  record(excluded, 0, { pitySpawn: true });
+  record(eligible, 7, { placements: true }, [1, 0]);
+  assert.equal(accounts.monthLeader(now).id, eligible.id);
+  assert.equal(accounts.unluckyMonthLeader(now).id, eligible.id);
+  const [recent] = matches.history(eligible.id);
+  assert.deepEqual(recent.houseRules, { placements: true });
+  assert.deepEqual(recent.placements, [1, 0]);
+  assert.equal(recent.seats[1].won, true);
+  assert.equal(recent.won, false);
+});
+
 test('linking a guest preserves an active reign, its recorded games and unclaimed months', () => {
   const { accounts, matches } = setup();
   const guest = accounts.createUser({ name: 'Guest' });

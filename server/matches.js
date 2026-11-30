@@ -1,5 +1,6 @@
 const { transaction } = require('./db');
 const { levelInfo } = require('./accounts');
+const { countsForLuck } = require('../src/shared/rules');
 
 const HISTORY_LIMIT = 30;
 const BOARD_SIZE = 10;
@@ -52,6 +53,8 @@ class Matches {
         sixes: stats.sixes || 0,
       };
     });
+    const snapshot = game.houseRules ? { seats: seatRows, houseRules: game.houseRules, placements: game.placements } : seatRows;
+    const countsForRace = countsForLuck(game.houseRules);
     const turns = (game.stats || []).reduce((sum, s) => sum + (s?.rolls || 0), 0);
     transaction(this.db, () => {
       const info = this.q.insertMatch.run(
@@ -60,7 +63,7 @@ class Matches {
         humans.length,
         game.active.length - humans.length,
         turns,
-        JSON.stringify(seatRows),
+        JSON.stringify(snapshot),
         JSON.stringify(winners),
         game.pick?.t || now,
         now
@@ -70,8 +73,8 @@ class Matches {
         if (!row.userId) continue;
         const stats = game.stats?.[row.seat];
         const played = game.played?.[row.seat];
-        const rolls = stats?.rolls == null ? null : Math.max(0, stats.rolls - (played?.coveredRolls || 0));
-        const sixes = stats?.sixes == null ? null : Math.max(0, stats.sixes - (played?.coveredSixes || 0));
+        const rolls = !countsForRace || stats?.rolls == null ? null : Math.max(0, stats.rolls - (played?.coveredRolls || 0));
+        const sixes = !countsForRace || stats?.sixes == null ? null : Math.max(0, stats.sixes - (played?.coveredSixes || 0));
         this.q.insertPlayer.run(matchId, row.userId, row.seat, row.won ? 1 : 0, rolls, sixes);
       }
     });
@@ -88,7 +91,7 @@ class Matches {
       endedAt: m.ended_at,
       mySeat: m.my_seat,
       won: !!m.my_won,
-      seats: JSON.parse(m.seats || '[]'),
+      ...readSnapshot(m.seats),
     }));
   }
 
@@ -126,6 +129,11 @@ class Matches {
       unlucky: this.q.leadersUnlucky.all(BOARD_SIZE).map(mini),
     };
   }
+}
+
+function readSnapshot(json) {
+  const snapshot = JSON.parse(json || '[]');
+  return Array.isArray(snapshot) ? { seats: snapshot } : snapshot;
 }
 
 module.exports = { Matches };
