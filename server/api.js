@@ -4,6 +4,7 @@ const discord = require('./discord');
 const { AccountError } = require('./accounts');
 const { EconomyError } = require('./economy');
 const { ReportError } = require('./reports');
+const { transaction } = require('./db');
 const { TAG_KEYS, ADMIN_TAGS, ITEMS, catalog } = require('./catalog');
 
 const RARITIES = catalog.rarities;
@@ -345,8 +346,10 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     auth,
     handle((req) => {
       if (!thanks) throw new ApiError('Gift not found');
-      const { gift, id } = thanks.take(req.params.id, req.user.id, req.body?.pick);
-      const result = grantGift(req.user.id, gift, `thanks:${id}`);
+      const { gift, result } = transaction(accounts.db, () => {
+        const { gift, id } = thanks.take(req.params.id, req.user.id, req.body?.pick);
+        return { gift, result: grantGift(req.user.id, gift, `thanks:${id}`) };
+      });
       return { gift, result, profile: changed(req.user.id) };
     })
   );
