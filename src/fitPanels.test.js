@@ -29,7 +29,8 @@ test('scrollable short-landscape panels keep their size while other panels scale
   const lobby = document.createElement('div');
   lobby.className = 'panel lobby';
   lobby.style.width = '400px';
-  Object.defineProperty(lobby, 'offsetHeight', { value: 300 });
+  let lobbyHeight = 300;
+  Object.defineProperty(lobby, 'offsetHeight', { get: () => lobbyHeight });
   const feed = document.createElement('div');
   feed.className = 'feed lifted';
   let feedHeight = 60;
@@ -46,12 +47,18 @@ test('scrollable short-landscape panels keep their size while other panels scale
     startPanelFit();
     requests.shift()();
     expect(modal.style.zoom).toBe('0.5');
-    expect(lobby.style.zoom).toBe('0.5');
+    expect(Number(lobby.style.zoom)).toBeCloseTo(148 / 300, 5);
 
+    lobbyHeight = 305;
+    resized();
+    requests.shift()();
+    expect(Number(lobby.style.zoom)).toBeCloseTo(148 / 305, 5);
+
+    lobbyHeight = 300;
     feedHeight = 90;
     resized();
     requests.shift()();
-    expect(lobby.style.zoom).toBe('0.4');
+    expect(Number(lobby.style.zoom)).toBeCloseTo(118 / 300, 5);
 
     modal.style.setProperty('--panel-fit', 'scroll');
     query.addEventListener.mock.calls[0][1]();

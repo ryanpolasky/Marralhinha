@@ -2,6 +2,7 @@ const PANELS = '.screen > .panel, .modal-backdrop > .modal';
 const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 540px)';
 const SHORT_LOBBY = '(orientation: landscape) and (max-height: 600px)';
 const MIN_ZOOM = 0.28;
+const LOBBY_FIT_BUFFER = 2;
 
 // Rotated phones shrink menus to fit the screen instead of scrolling them
 export function startPanelFit() {
@@ -24,21 +25,26 @@ export function startPanelFit() {
     const zoom = parseFloat(el.style.zoom) || 1;
     if (!el.dataset.fitW) el.dataset.fitW = style.width;
     const modal = el.classList.contains('modal');
-    const natural = (modal ? Math.max(el.scrollHeight, el.offsetHeight) : el.offsetHeight) || 1;
+    const measuredHeight = lobby ? Math.ceil(parseFloat(style.height)) || el.offsetHeight : el.offsetHeight;
+    const natural = (modal ? Math.max(el.scrollHeight, measuredHeight) : measuredHeight) || 1;
     const box = el.parentElement;
     const css = box && getComputedStyle(box);
-    let avail = (box?.clientHeight || window.innerHeight) - (css ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) : 24);
+    const boxHeight = (lobby && Math.floor(box.getBoundingClientRect().height)) || box?.clientHeight || window.innerHeight;
+    let avail = boxHeight - (css ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) : 24);
     if (lobby) {
+      avail -= LOBBY_FIT_BUFFER;
       observe(box);
       box.querySelectorAll(':scope > .feed.lifted, :scope > .screen-foot > .home-report').forEach((item) => {
         observe(item);
-        if (!item.offsetHeight) return;
-        avail -= item.offsetHeight + parseFloat(getComputedStyle(item).marginTop);
+        const height = item.getBoundingClientRect().height || item.offsetHeight;
+        if (!height) return;
+        const { marginTop, marginBottom } = getComputedStyle(item);
+        avail -= height + (parseFloat(marginTop) || 0) + (parseFloat(marginBottom) || 0);
       });
     }
     const next = Math.max(MIN_ZOOM, Math.min(1, avail / natural));
     if (next === 1) return clear(el);
-    if (Math.abs(next - zoom) > 0.01) el.style.zoom = String(next);
+    if (Math.abs(next - zoom) > 0.01 || (lobby && next < zoom)) el.style.zoom = String(next);
     el.style.width = el.dataset.fitW;
     if (modal) el.style.maxHeight = `${avail / next}px`;
   };

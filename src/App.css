@@ -10601,6 +10601,11 @@ body {
     display: contents;
   }
 
+  .screen > .lobby:not(.activity-lobby) + .feed.open .feed-list {
+    max-height: clamp(28px, calc(100dvh - 340px), 25dvh);
+    padding: 6px;
+  }
+
   .screen > .lobby:not(.activity-lobby) ~ .screen-foot .credit {
     display: none;
   }
