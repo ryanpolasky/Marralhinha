@@ -19,9 +19,9 @@ function Sprig({ side }) {
   );
 }
 
-export default function ChristmasHome() {
+export default function ChristmasHome({ decorationOnly = false }) {
   return (
-    <div className="christmas-backdrop" aria-hidden="true" data-testid="christmas-home">
+    <div className="christmas-backdrop" aria-hidden="true" data-testid={decorationOnly ? undefined : 'christmas-home'}>
       <Sprig side="left" />
       <Sprig side="right" />
     </div>
