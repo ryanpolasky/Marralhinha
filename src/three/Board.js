@@ -10,6 +10,7 @@ import PicnicProps from './PicnicProps';
 import MinecraftProps from './MinecraftProps';
 import WildProps from './WildProps';
 import TrainProps from './TrainProps';
+import ChristmasLights from './ChristmasLights';
 import BucketModel from './BucketModel';
 import { onBoardSkinWarm } from '../game/skinWarm';
 import { fx } from './fx';
@@ -323,7 +324,7 @@ function Table({ materials }) {
 }
 
 // Boards that dress the table around them, not just the board itself
-const BOARD_PROPS = { defuse: DefuseProps, picnic: PicnicProps, minecraft: MinecraftProps, wild: WildProps, train: TrainProps };
+const BOARD_PROPS = { defuse: DefuseProps, picnic: PicnicProps, minecraft: MinecraftProps, wild: WildProps, train: TrainProps, christmas: ChristmasLights };
 export const hasBoardProps = (id) => !!BOARD_PROPS[skinKey(id)];
 
 const SWAP_MS = 150;
