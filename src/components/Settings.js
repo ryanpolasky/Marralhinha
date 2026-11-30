@@ -254,7 +254,10 @@ function PainterColor({ saved, onPick }) {
               />
             </label>
             {hex && painterCustoms.includes(spec) && (
-              <button type="button" className="paint-chip forget" title={t('Remove {color} from saved colours', { color: spec.toUpperCase() })} onClick={() => removeCustomColor(spec)}>
+              <button type="button" className="paint-chip forget" title={t('Remove {color} from saved colours', { color: spec.toUpperCase() })} onClick={() => {
+                list.current?.focus();
+                removeCustomColor(spec);
+              }}>
                 {t('Forget')}
               </button>
             )}

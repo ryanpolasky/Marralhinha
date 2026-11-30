@@ -76,3 +76,31 @@ test('Painter lists every preset and the active custom colour, with keyboard sel
     updateSettings({ favoriteSeat, painterCustoms });
   }
 });
+
+test('forgetting a saved Painter colour returns focus to the open list', () => {
+  const { painterCustoms } = getSettings();
+  updateSettings({ painterCustoms: ['#123abc'] });
+  const onPainterColor = jest.fn();
+  const { unmount } = render(<SettingsButton account={{ tags: ['painter'], painterColor: '#123abc' }} onPainterColor={onPainterColor} />);
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const trigger = screen.getByRole('button', { name: 'Favourite colour #123ABC' });
+    fireEvent.click(trigger);
+    const list = screen.getByRole('listbox');
+    const forget = screen.getByRole('button', { name: 'Forget' });
+    forget.focus();
+    fireEvent.click(forget);
+    expect(screen.queryByRole('button', { name: 'Forget' })).not.toBeInTheDocument();
+    expect(getSettings().painterCustoms).toEqual([]);
+    expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('#123ABC');
+    expect(onPainterColor).not.toHaveBeenCalled();
+    expect(list).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    expect(trigger).toHaveFocus();
+  } finally {
+    unmount();
+    updateSettings({ painterCustoms });
+  }
+});
