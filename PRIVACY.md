@@ -15,6 +15,7 @@ The first time you open the game, a guest account is created for you automatical
 - Your game progress: Marbucks balance, XP and level, games played, wins and captures, lootboxes opened, daily bonus streak, the cosmetics you own and the ones you have equipped
 - When the account was created and last used
 - Your browser language setting, such as `tr` or `pt-BR`
+- The interface language you pick in Settings, if you pick one, so your other devices use it too
 - A login token, so the game remembers you. Only a one-way hash of this token is kept on the server.
 
 ### When you log in with Discord (on the website or as a Discord Activity)
