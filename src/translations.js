@@ -111,7 +111,6 @@ const messages = {
   'Level': ['Seviye', 'Nível', null, 'Nivel'],
   'Match history': ['Oyun geçmişi', 'Histórico de partidas', 'Histórico de jogos', 'Historial de partidas'],
   'Loadout': ['Kuşanılanlar', 'Equipamento', null, 'Equipamiento'],
-  'Found a bug?': ['Bir hata mı buldun?', 'Encontrou um erro?', 'Encontraste um erro?', '¿Encontraste un error?'],
   'Open locker': ['Dolabı aç', 'Abrir armário', 'Abrir cacifo', 'Abrir taquilla'],
   'Your turn': ['Sıra sende', 'Sua vez', 'A tua vez', 'Tu turno'],
   'Play pass & play offline': ['Çevrimdışı sırayla oyna', 'Jogar offline no mesmo dispositivo', null, 'Jugar sin conexión en el mismo dispositivo'],

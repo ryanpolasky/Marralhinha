@@ -790,7 +790,7 @@ const App = () => {
           }
         />
       )}
-      {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onReport={() => setModal('report')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
+      {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}

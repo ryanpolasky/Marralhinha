@@ -6,7 +6,7 @@ import { StatGrid, MatchHistory, RacePanels, MATCH_LIMIT } from './Stats';
 import { Close } from './Icons';
 import { useT } from '../i18n';
 
-export default function Profile({ account, onClose, onLocker, onReport, onClaimLucky, onClaimUnlucky, history }) {
+export default function Profile({ account, onClose, onLocker, onClaimLucky, onClaimUnlucky, history }) {
   const t = useT();
   const [matches, setMatches] = useState(history || null);
 
@@ -85,11 +85,6 @@ export default function Profile({ account, onClose, onLocker, onReport, onClaimL
           <span className="muted">
             {collected} / {pool.length} cosmetics collected
           </span>
-          {onReport && (
-            <button className="btn link" onClick={onReport}>
-              {t('Found a bug?')}
-            </button>
-          )}
           <button className="btn secondary" onClick={onLocker}>
             {t('Open locker')}
           </button>
