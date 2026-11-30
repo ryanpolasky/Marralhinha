@@ -40,3 +40,14 @@ test('thanks: validates the dev picks and drops the emote offer when they own ev
   assert.throws(() => thanks.send(user.id, null, { emotes: 'emotes.cat' }), /already owns/);
   assert.equal(thanks.send(user.id, null).offers.length, 2);
 });
+
+test('thanks: a guest’s pending thank-you follows them into their signed-in account', () => {
+  const { accounts, thanks } = setup();
+  const dev = accounts.createUser({ name: 'Ryan' });
+  const guest = accounts.createUser({ name: 'Guest' });
+  const main = accounts.createUser({ name: 'Ana' });
+  const sent = thanks.send(guest.id, dev.id);
+  accounts.mergeAccounts(guest.id, main.id);
+  assert.equal(thanks.pending(main.id).id, sent.id);
+  assert.equal(thanks.take(sent.id, main.id, 0).gift.type, 'coins');
+});
