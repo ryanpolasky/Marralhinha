@@ -482,6 +482,19 @@ const App = () => {
   };
 
   const [thanksLater, setThanksLater] = useState(null);
+  const [thanksShown, setThanksShown] = useState(null);
+  const thanksClaiming = useRef(false);
+  useEffect(() => {
+    const pending = account?.thanks;
+    if (pending && pending.id !== thanksLater) {
+      setThanksShown((shown) => (shown?.id === pending.id ? shown : pending));
+    } else if (!thanksClaiming.current) setThanksShown(null);
+  }, [account?.thanks, thanksLater]);
+  const closeThanks = () => {
+    thanksClaiming.current = false;
+    setThanksLater(thanksShown?.id ?? null);
+    setThanksShown(null);
+  };
   // Dev replies to your reports pop once per session, on first profile load
   useEffect(() => {
     if (account?.replies?.length && !mailShown.current) {
@@ -829,7 +842,7 @@ const App = () => {
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
-      {account?.thanks && thanksLater !== account.thanks.id && !preview && <ThanksModal key={account.thanks.id} thanks={account.thanks} name={account.name} onClaim={setAccount} onLater={() => setThanksLater(account.thanks?.id ?? null)} />}
+      {thanksShown && !preview && <ThanksModal key={thanksShown.id} thanks={thanksShown} name={account?.name} onClaimStart={() => { thanksClaiming.current = true; }} onClaimFail={() => { thanksClaiming.current = false; }} onClaim={setAccount} onLater={closeThanks} />}
       {modal === 'replies' && account && <RepliesModal replies={account.replies || []} onClose={() => setModal(null)} onClaim={setAccount} />}
       {peek && <PlayerCard userId={peek.userId} hint={peek} onClose={() => setPeek(null)} />}
       {pingMenu && canPing && (
