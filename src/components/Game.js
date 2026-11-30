@@ -1508,7 +1508,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
         {playersBar}
         <div className="hud-buttons">
           {devPicker}
-          <SettingsButton onReport={local ? undefined : onReport} />
+          <SettingsButton onReport={local ? undefined : onReport} table={!!room.table} />
           {cameraBtn}
           <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />

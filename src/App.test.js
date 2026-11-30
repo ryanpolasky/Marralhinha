@@ -174,6 +174,16 @@ test('phone game menu closes before opening Settings', () => {
   }
 });
 
+test('Round the table mounts Settings where the active seat rotation applies', () => {
+  const room = { code: 'LOCAL', local: true, table: true, hostId: 'p2', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
+    phase: 'roll', mode: 'solo', turn: 1, active: [0, 1], marbles: [[], [], [], []], log: [],
+  } };
+  render(<div className="app"><Game room={room} playerId="p2" onAction={() => {}} onResetView={() => {}} /></div>);
+  expect(document.body).toHaveAttribute('data-table-side', 'right');
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(screen.getByRole('dialog', { name: 'Settings' }).closest('.modal-backdrop').parentElement).toBe(document.body);
+});
+
 test('Discord host can end a game after confirmation while guests cannot', async () => {
   const onAction = jest.fn();
   const onReport = jest.fn();

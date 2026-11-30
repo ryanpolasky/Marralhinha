@@ -80,7 +80,7 @@ function VolumeSlider({ label, value, onChange, onRelease, icons: [On, Off], hin
   );
 }
 
-export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
+export function SettingsModal({ onClose, onReport, account, onPainterColor, table = false }) {
   const t = useT();
   const settings = useSettings();
   useEffect(() => {
@@ -141,7 +141,7 @@ export function SettingsModal({ onClose, onReport, account, onPainterColor }) {
         </div>
       </div>
     </div>,
-    document.querySelector('.app') || document.body
+    table ? document.body : document.querySelector('.app') || document.body
   );
 }
 
@@ -338,7 +338,7 @@ export function AutoRollToggle() {
   );
 }
 
-export function SettingsButton({ className = 'icon-btn', onReport, account, onPainterColor }) {
+export function SettingsButton({ className = 'icon-btn', onReport, account, onPainterColor, table = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -346,7 +346,7 @@ export function SettingsButton({ className = 'icon-btn', onReport, account, onPa
       <button className={className} onClick={() => setOpen(true)} aria-label={t('Settings')} title={t('Settings')}>
         <Gear />
       </button>
-      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} />}
+      {open && <SettingsModal onClose={() => setOpen(false)} onReport={onReport} account={account} onPainterColor={onPainterColor} table={table} />}
     </>
   );
 }
