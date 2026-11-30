@@ -104,3 +104,34 @@ test('forgetting a saved Painter colour returns focus to the open list', () => {
     updateSettings({ painterCustoms });
   }
 });
+
+test('the Painter menu lives outside the Settings panel and closes on external scroll, resize, or pointer down', () => {
+  render(<div className="app"><SettingsButton account={{ tags: ['painter'] }} onPainterColor={jest.fn()} /></div>);
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+  const panel = screen.getByRole('dialog', { name: 'Settings' });
+  const trigger = within(panel).getByRole('button', { name: /^Favourite colour/ });
+  const open = () => {
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    return screen.getByRole('listbox');
+  };
+
+  const list = open();
+  expect(panel).not.toContainElement(list);
+  expect(panel.parentElement).toContainElement(list);
+  expect(panel.closest('.app')).toContainElement(list);
+  fireEvent.scroll(list);
+  expect(list).toHaveFocus();
+
+  fireEvent.scroll(panel);
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+
+  open();
+  fireEvent.resize(window);
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+  open();
+  fireEvent.pointerDown(panel);
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(panel).toBeVisible();
+});

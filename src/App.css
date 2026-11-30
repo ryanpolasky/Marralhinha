@@ -12334,18 +12334,22 @@ body {
 }
 
 .paint-select-menu {
+  position: fixed;
+  z-index: 1;
   min-width: 0;
   padding: 8px;
   border-radius: 12px;
   border: 1px solid var(--glass-line);
   background: #0b1f24;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px;
 }
 
 .paint-select-options {
   max-height: min(280px, 38dvh);
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
