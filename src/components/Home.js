@@ -6,6 +6,7 @@ import { DieIcon } from './Icons';
 import { Credit, LegalLinks } from './About';
 import InstallButton from './Install';
 import ResumeSaved from './ResumeSaved';
+import { useT } from '../i18n';
 
 export function Logo() {
   return (
@@ -44,27 +45,29 @@ const SpeakerIcon = () => (
 );
 
 export function Pronunciation() {
+  const t = useT();
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const content = (
     <>
       {canSpeak && <SpeakerIcon />}
       <span>
-        say it like <b>mah-hah-LEEN-yah</b>
+        {t('say it like')} <b>mah-hah-LEEN-yah</b>
       </span>
     </>
   );
   return canSpeak ? (
-    <button type="button" className="pronounce" onClick={sayIt} title={PRONUNCIATION_HINT} aria-label="Hear how to pronounce Marralhinha">
+    <button type="button" className="pronounce" onClick={sayIt} title={t(PRONUNCIATION_HINT)} aria-label={t('Hear how to pronounce Marralhinha')}>
       {content}
     </button>
   ) : (
-    <span className="pronounce" title={PRONUNCIATION_HINT}>
+    <span className="pronounce" title={t(PRONUNCIATION_HINT)}>
       {content}
     </span>
   );
 }
 
 export default function Home({ name, onNameChange, initialCode, busy, onCreate, onQuickPlay, onJoin, onLocal, onResume, onDiscard }) {
+  const t = useT();
   const [code, setCode] = useState(initialCode || '');
   const [spin, setSpin] = useState(0);
   const nameOk = name.trim().length > 0;
@@ -85,20 +88,20 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
             <Logo />
           </div>
           <Pronunciation />
-          <p className="tagline">The marble game from Terceira, Açores</p>
+          <p className="tagline">{t('The marble game from Terceira, Açores')}</p>
         </div>
         <div className="home-main">
-        {invited && <div className="invite-banner">You've been invited to a game! Pick a name, then hop in.</div>}
+        {invited && <div className="invite-banner">{t("You've been invited to a game! Pick a name, then hop in.")}</div>}
 
         <label className="field">
-          <span>Your name</span>
+          <span>{t('Your name')}</span>
           <div className="name-row">
-            <input value={name} maxLength={16} placeholder="Enter a nickname" onChange={(e) => onNameChange(e.target.value)} autoFocus={autoFocusName} />
+            <input value={name} maxLength={16} placeholder={t('Enter a nickname')} onChange={(e) => onNameChange(e.target.value)} autoFocus={autoFocusName} />
             <button
               type="button"
               className="dice-btn"
-              title="Random nickname"
-              aria-label="Random nickname"
+              title={t('Random nickname')}
+              aria-label={t('Random nickname')}
               style={{ '--spin': `${spin * 360}deg` }}
               onClick={() => {
                 setSpin((s) => s + 1);
@@ -113,33 +116,33 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
         {invited ? (
           <>
             <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={() => onJoin(initialCode)}>
-              Join room {initialCode}
+              {t('Join room {code}', { code: initialCode })}
             </button>
             <button className="btn ghost block" disabled={!nameOk || busy} onClick={onCreate}>
-              Create my own room instead
+              {t('Create my own room instead')}
             </button>
           </>
         ) : (
           <>
             <button className="btn primary big block play-btn" disabled={!nameOk || busy} onClick={onCreate}>
-              Create a room for friends
+              {t('Create a room for friends')}
             </button>
             <div className="home-pair">
-              <button className="btn secondary" disabled={!nameOk || busy} onClick={onQuickPlay} title="Quick play against bots">
-                vs. Bots
+              <button className="btn secondary" disabled={!nameOk || busy} onClick={onQuickPlay} title={t('Quick play against bots')}>
+                {t('vs. Bots')}
               </button>
-              <button className="btn secondary" onClick={onLocal} title="Pass & play or round the table on one device">
-                Local
+              <button className="btn secondary" onClick={onLocal} title={t('Pass & play or round the table on one device')}>
+                {t('Local')}
               </button>
             </div>
-            {onResume && <ResumeSaved label="Resume your pass & play game" onResume={onResume} onDiscard={onDiscard} />}
+            {onResume && <ResumeSaved label={t('Resume your pass & play game')} onResume={onResume} onDiscard={onDiscard} />}
           </>
         )}
 
         {!invited && (
           <>
             <div className="divider">
-              <span>got a code?</span>
+              <span>{t('got a code?')}</span>
             </div>
             <form
               className="join-row"
@@ -152,18 +155,18 @@ export default function Home({ name, onNameChange, initialCode, busy, onCreate, 
                 className="code-input"
                 value={code}
                 maxLength={4}
-                placeholder="CODE"
+                placeholder={t('CODE')}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                aria-label="Room code"
+                aria-label={t('Room code')}
               />
               <button className="btn secondary" type="submit" disabled={!nameOk || code.length !== 4 || busy}>
-                Join
+                {t('Join')}
               </button>
             </form>
           </>
         )}
 
-        {!nameOk && <p className="hint">Pick a name (or roll one) to start playing</p>}
+        {!nameOk && <p className="hint">{t('Pick a name (or roll one) to start playing')}</p>}
         </div>
         <div className="home-footer">
           <RulesButton className="btn link" />

@@ -16,6 +16,7 @@ import Marquee from './Marquee';
 import Feed from './Feed';
 import HexInput from './HexInput';
 import BOARDS from '../shared/boards.json';
+import { useT } from '../i18n';
 
 // Short-lived "Rui joined" / "Ana left" notices, with a sound, when other people come and go
 function useSeatEvents(room, playerId) {
@@ -40,6 +41,7 @@ function useSeatEvents(room, playerId) {
 
 // Host-only slider: 15-45 seconds per turn, with "no limit" at the far right. Sends once the thumb settles
 function TurnTimer({ seconds, isHost, onChange }) {
+  const t = useT();
   const serverIndex = Math.max(0, TURN_SECONDS.indexOf(seconds));
   const [index, setIndex] = useState(serverIndex);
   useEffect(() => setIndex(serverIndex), [serverIndex]);
@@ -49,11 +51,11 @@ function TurnTimer({ seconds, isHost, onChange }) {
     return () => clearTimeout(t);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = TURN_SECONDS[index];
-  const label = value === null ? 'No limit' : `${value}s per turn`;
+  const label = value === null ? t('No limit') : t('{seconds}s per turn', { seconds: value });
   return (
     <div className={`turn-timer${isHost ? '' : ' readonly'}`} style={{ '--pct': index / (TURN_SECONDS.length - 1) }}>
       <div className="turn-timer-head">
-        <span>Turn timer</span>
+        <span>{t('Turn timer')}</span>
         <b>{label}</b>
       </div>
       <input
@@ -64,9 +66,9 @@ function TurnTimer({ seconds, isHost, onChange }) {
         value={index}
         disabled={!isHost}
         onChange={(e) => setIndex(Number(e.target.value))}
-        aria-label="Turn timer"
+        aria-label={t('Turn timer')}
         aria-valuetext={label}
-        title={isHost ? 'How long each player gets to roll or move before the game plays for them' : 'The host picks the turn timer'}
+        title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
       />
       <div className="turn-timer-scale" aria-hidden="true">
         <span>15s</span>
@@ -116,6 +118,7 @@ function useAnchoredPop(anchor, onClose) {
 }
 
 export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClose }) {
+  const t = useT();
   const [ref, pos] = useAnchoredPop(anchor, onClose);
   const [note, setNote] = useState(null);
   const { painterCustoms } = useSettings();
@@ -136,12 +139,12 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
     else if (res && (spec === null || !spec.startsWith('#'))) onClose();
   };
   return createPortal(
-    <div ref={ref} className="paint-pop" role="dialog" aria-label="Pick your colour" style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}>
+    <div ref={ref} className="paint-pop" role="dialog" aria-label={t('Pick your colour')} style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}>
       <div className="paint-pop-head">
-        <b>{dev ? `Paint ${room.seats[seat]?.name || classic.name}` : 'Your colour'}</b>
+        <b>{dev ? `Paint ${room.seats[seat]?.name || classic.name}` : t('Your colour')}</b>
         <span>{dev ? 'Dev' : owner ? 'Painter Pack' : unlockedBy ? `Thanks to ${unlockedBy}` : 'Painter Pack'}</span>
       </div>
-      <div className="paint-grid" role="radiogroup" aria-label="Colours">
+      <div className="paint-grid" role="radiogroup" aria-label={t('Colours')}>
         {COLOR_PALETTE.map((swatch) => {
           const selected = !current.rainbow && current.main.toLowerCase() === swatch.main.toLowerCase();
           const near = selected || dev ? null : others.map((o) => ({ ...o, d: colorDistance(swatch.main, o.color.main) })).filter((o) => o.d < MIN_LOBBY_DIST).sort((a, b) => a.d - b.d)[0];
@@ -166,7 +169,7 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
         })}
       </div>
       {(owner || dev) && painterCustoms?.length > 0 && (
-        <div className="paint-grid paint-saved" aria-label="Saved colours">
+        <div className="paint-grid paint-saved" aria-label={t('Saved colours')}>
           {painterCustoms.map((hex) => {
             const sw = rawTripletFromHex(hex);
             const selected = current.main.toLowerCase() === hex;
@@ -184,19 +187,19 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
         {dev && (
           <button type="button" className={`paint-chip${current.rainbow ? ' on' : ''}`} onClick={() => pick('rainbow')}>
             <span className="marble-dot mini rainbow" />
-            Rainbow
+            {t('Rainbow')}
           </button>
         )}
         {owner || dev ? (
-          <label className={`paint-chip hex${current.custom ? ' on' : ''}`} title="Pick any colour">
+          <label className={`paint-chip hex${current.custom ? ' on' : ''}`} title={t('Pick any colour')}>
             <span className="marble-dot mini" style={{ '--seat': current.main, '--seat-light': current.light }} />
-            {current.custom ? current.main.toUpperCase() : 'Custom'}
-            <HexInput value={current.main} onCommit={(hex) => pick(hex)} aria-label="Custom colour" />
+            {current.custom ? current.main.toUpperCase() : t('Custom')}
+            <HexInput value={current.main} onCommit={(hex) => pick(hex)} aria-label={t('Custom colour')} />
           </label>
         ) : (
-          <span className="paint-chip locked" title="Custom colours come with the Painter Pack">
+          <span className="paint-chip locked" title={t('Custom colours come with the Painter Pack')}>
             <Lock />
-            Custom
+            {t('Custom')}
           </span>
         )}
       </div>
@@ -207,6 +210,7 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
 }
 
 export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
   const [paint, setPaint] = useState(null);
@@ -245,7 +249,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
     } catch {
       ask({
         title: 'Copy this invite link',
-        body: <input className="dialog-input" readOnly value={inviteUrl} autoFocus onFocus={(e) => e.target.select()} aria-label="Invite link" />,
+        body: <input className="dialog-input" readOnly value={inviteUrl} autoFocus onFocus={(e) => e.target.select()} aria-label={t('Invite link')} />,
         confirm: 'Done',
         cancel: null,
       });
@@ -267,27 +271,27 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         {room.activity ? (
           <div className="lobby-head">
             <div>
-              <div className="kicker">Discord table</div>
-              <div className="room-code small">Voice channel</div>
+              <div className="kicker">{t('Discord table')}</div>
+              <div className="room-code small">{t('Voice channel')}</div>
             </div>
           </div>
         ) : (
           <div className="lobby-head">
             <div>
-              <div className="kicker">Room code</div>
+              <div className="kicker">{t('Room code')}</div>
               <div className="room-code">{room.code}</div>
             </div>
             <button className="btn secondary" onClick={copy}>
-              <Copy /> {copied ? 'Copied!' : 'Invite link'}
+              <Copy /> {copied ? t('Copied!') : t('Invite link')}
             </button>
           </div>
         )}
 
-        {spectator && <p className="lobby-notice">You're spectating. If a seat opens up before the game starts, tap Sit to join.{isAdmin && ' You can also pick two occupied seats to swap as Dev.'}</p>}
+        {spectator && <p className="lobby-notice">{t("You're spectating. If a seat opens up before the game starts, tap Sit to join.")}{isAdmin && ' You can also pick two occupied seats to swap as Dev.'}</p>}
         {offered && (
           <div className="lobby-notice">
-            Swap offered to {room.seats[offered.to]?.name}. Waiting for their answer.
-            <button className="btn tiny ghost" onClick={() => onAction('lobby:cancelSwap')}>Cancel</button>
+            {t('Swap offered to {name}. Waiting for their answer.', { name: room.seats[offered.to]?.name })}
+            <button className="btn tiny ghost" onClick={() => onAction('lobby:cancelSwap')}>{t('Cancel')}</button>
           </div>
         )}
         {incoming.map((offer) => {
@@ -295,9 +299,9 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           const fromCol = room.colors?.[offer.from] || room.seats[offer.from]?.color || SEAT_COLORS[offer.from];
           return (
             <div key={offer.fromId} className="lobby-notice">
-              {room.seats[offer.from]?.name} wants to trade your {toCol.name} seat for {fromCol.name}.
-              <button className="btn tiny secondary" onClick={() => onAction('lobby:respondSwap', { fromId: offer.fromId, accept: true })}>Accept</button>
-              <button className="btn tiny ghost" onClick={() => onAction('lobby:respondSwap', { fromId: offer.fromId, accept: false })}>Decline</button>
+              {t('{name} wants to trade your {to} seat for {from}.', { name: room.seats[offer.from]?.name, to: t(toCol.name), from: t(fromCol.name) })}
+              <button className="btn tiny secondary" onClick={() => onAction('lobby:respondSwap', { fromId: offer.fromId, accept: true })}>{t('Accept')}</button>
+              <button className="btn tiny ghost" onClick={() => onAction('lobby:respondSwap', { fromId: offer.fromId, accept: false })}>{t('Decline')}</button>
             </div>
           );
         })}
@@ -322,7 +326,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
                 onClick={viewable ? (e) => !e.target.closest('button') && onPlayerStats(p) : undefined}
               >
                 {canPaint ? (
-                  <button type="button" className="seat-dot seat-dot-btn" onClick={toggleColor} title={mine ? 'Pick your colour' : `Paint ${p?.name || SEAT_COLORS[s].name}'s seat`} aria-label={mine ? 'Pick your colour' : `Paint ${p?.name || SEAT_COLORS[s].name}'s seat`} aria-expanded={drawerOpen}>
+                  <button type="button" className="seat-dot seat-dot-btn" onClick={toggleColor} title={mine ? t('Pick your colour') : `Paint ${p?.name || SEAT_COLORS[s].name}'s seat`} aria-label={mine ? t('Pick your colour') : `Paint ${p?.name || SEAT_COLORS[s].name}'s seat`} aria-expanded={drawerOpen}>
                     <span className="marble-dot" />
                     {p && p.id === room.hostId && <Crown />}
                   </button>
@@ -336,24 +340,24 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
                   <div className="seat-color">
                     {canPaint ? (
                       <button type="button" className="seat-color-btn" onClick={toggleColor} aria-expanded={drawerOpen}>
-                        <span>{color.name}</span>
+                        <span>{t(color.name)}</span>
                         <span className="seat-color-caret" aria-hidden="true">▾</span>
                       </button>
                     ) : (
-                      color.name
+                      t(color.name)
                     )}
-                    {room.teams && seated === 4 && <span className="seat-team"> · Team {s % 2 === 0 ? 'A' : 'B'}</span>}
+                    {room.teams && seated === 4 && <span className="seat-team"> · {t('Team {team}', { team: s % 2 === 0 ? 'A' : 'B' })}</span>}
                   </div>
                   {p ? (
                     <Nameplate plate={p.cosmetics?.nameplate} className="seat-name">
                       {p.level && <span className="level-badge small">{p.level}</span>}
                       <Marquee className="seat-name-text">{p.name}</Marquee>
                       <TagBadges tags={p.tags} badges={p.badges} small />
-                      {p.isBot && <span className="badge">bot</span>}
-                      {!p.isBot && !p.connected && <span className="badge warn">away</span>}
+                      {p.isBot && <span className="badge">{t('bot')}</span>}
+                      {!p.isBot && !p.connected && <span className="badge warn">{t('away')}</span>}
                     </Nameplate>
                   ) : (
-                    <div className="seat-empty">Empty seat</div>
+                    <div className="seat-empty">{t('Empty seat')}</div>
                   )}
                 </div>
                 <div className="seat-actions">
@@ -365,38 +369,38 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
                         setSwapFrom(null);
                       }
                     }}>
-                      {swapFrom === s ? 'Cancel' : swapFrom === null ? 'Select seat' : 'Swap here'}
+                      {swapFrom === s ? t('Cancel') : swapFrom === null ? 'Select seat' : 'Swap here'}
                     </button>
                   )}
                   {/* Bots don't need to agree: swap straight into their seat, or take it outright as a spectator */}
                   {p && p.isBot && !isAdmin && (
                     <button className="btn tiny secondary" onClick={() => onAction('lobby:takeBotSeat', { seat: s })}>
-                      Take seat
+                      {t('Take seat')}
                     </button>
                   )}
                   {mine && (
                     <button className="btn tiny ghost" onClick={() => onAction('lobby:spectate')}>
-                      Spectate
+                      {t('Spectate')}
                     </button>
                   )}
                   {p && !mine && mySeat >= 0 && (isAdmin || !p.isBot) && (
                     <button className="btn tiny secondary" onClick={() => onAction(isAdmin ? 'lobby:forceSwap' : 'lobby:offerSwap', { seat: s })} disabled={!isAdmin && offered?.to === s}>
-                      {isAdmin ? 'Take seat' : offered?.to === s ? 'Offered' : 'Offer swap'}
+                      {isAdmin ? t('Take seat') : offered?.to === s ? 'Offered' : 'Offer swap'}
                     </button>
                   )}
                   {p && isHost && p.isBot && (
                     <button className="btn tiny ghost" onClick={() => onAction('lobby:removeBot', { seat: s })}>
-                      Remove
+                      {t('Remove')}
                     </button>
                   )}
                   {!p && (
                     <>
                       <button className="btn tiny secondary" onClick={() => onAction('lobby:seat', { seat: s })}>
-                        Sit
+                        {t('Sit')}
                       </button>
                       {isHost && (
                         <button className="btn tiny ghost" onClick={() => onAction('lobby:addBot', { seat: s })}>
-                          + Bot
+                          {t('+ Bot')}
                         </button>
                       )}
                     </>
@@ -418,10 +422,10 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           })}
         </div>
 
-        {!!room.spectators?.length && <p className="lobby-spectators">Spectating: {room.spectators.map((p) => p.name).join(', ')}</p>}
+        {!!room.spectators?.length && <p className="lobby-spectators">{t('Spectating: {names}', { names: room.spectators.map((p) => p.name).join(', ') })}</p>}
         </div>
         <div className="lobby-controls">
-        <div className="mode-picker" role="radiogroup" aria-label="Board variant">
+        <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
           {Object.values(BOARDS).map((spec) => (
             <button
               key={spec.id}
@@ -431,11 +435,11 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
               disabled={!isHost}
               onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
             >
-              {spec.label}
+              {t(spec.label)}
             </button>
           ))}
         </div>
-        <div className="mode-picker" role="radiogroup" aria-label="Game mode">
+        <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
           {[
             [false, 'Free-for-all'],
             [true, 'Teams 2v2'],
@@ -448,25 +452,25 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
               disabled={!isHost}
               onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
         <p className="lobby-mode">
-          {(room.variant || 'classic') === 'blitz' ? 'Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.' : 'Classic: 5 marbles, full board, full rewards.'}
+          {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
         </p>
         <p className="lobby-mode">
           {seated < 2
-            ? 'You need at least 2 players. Invite a friend or add a bot.'
+            ? t('You need at least 2 players. Invite a friend or add a bot.')
             : !room.teams
-              ? 'Every player for themselves.'
+              ? t('Every player for themselves.')
               : seated === 4
                 ? (() => {
-                    const c = (i) => ((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name;
-                    return `Partners sit across from each other: ${c(0)} & ${c(2)} vs ${c(1)} & ${c(3)}.`;
+                    const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
+                    return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
                   })()
-                : "Teams need all 4 seats filled, otherwise it's free-for-all."}
+                : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
         </p>
 
         {isHost && seated < 4 && (
@@ -479,27 +483,27 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
               })
             }
           >
-            Fill empty seats with bots
+            {t('Fill empty seats with bots')}
           </button>
         )}
         {isHost ? (
           <button className={`btn primary big block${seated >= 2 ? ' play-btn' : ''}`} disabled={seated < 2 || busy} onClick={() => act(() => onAction('game:start'))}>
-            {busy ? 'Starting…' : 'Start game'}
+            {busy ? t('Starting…') : t('Start game')}
           </button>
         ) : (
-          <div className="waiting">{spectator ? 'Watching this table. Waiting for the host to start…' : 'Waiting for the host to start…'}</div>
+          <div className="waiting">{spectator ? t('Watching this table. Waiting for the host to start…') : t('Waiting for the host to start…')}</div>
         )}
 
         <div className="row">
           {onLeave ? (
             <button className="btn link" onClick={onLeave}>
-              Leave room
+              {t('Leave room')}
             </button>
           ) : spectator ? (
-            <span className="muted small-text">Everyone in this voice channel joins this table.</span>
+            <span className="muted small-text">{t('Everyone in this voice channel joins this table.')}</span>
           ) : (
             <button className="btn link" onClick={() => onAction('lobby:spectate')}>
-              Spectate instead
+              {t('Spectate instead')}
             </button>
           )}
           <RulesButton className="btn link" />
@@ -519,8 +523,8 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         lifted
       />
       <div className="screen-foot">
-        <button type="button" className="home-report" onClick={onReport} title="Report a bug or suggest a feature">
-          <Bug /> Report & ideas
+        <button type="button" className="home-report" onClick={onReport} title={t('Report a bug or suggest a feature')}>
+          <Bug /> {t('Report & ideas')}
         </button>
         <Credit className="corner" />
       </div>

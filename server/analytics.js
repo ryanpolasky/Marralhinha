@@ -14,6 +14,7 @@ class Analytics {
       ),
       createdSince: db.prepare(`SELECT COUNT(*) AS n, SUM(${THROWAWAY}) AS guests FROM users WHERE created_at >= ?`),
       activeSince: db.prepare(`SELECT COUNT(*) AS n FROM users WHERE last_seen >= ? AND NOT ${THROWAWAY}`),
+      locales: db.prepare(`SELECT locale, COUNT(*) AS players FROM users WHERE NOT ${THROWAWAY} GROUP BY locale ORDER BY locale IS NULL, players DESC, locale`),
       signupsByDay: db.prepare(
         `SELECT date(created_at / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM users WHERE created_at >= ? AND NOT ${THROWAWAY} GROUP BY day`
       ),
@@ -84,6 +85,7 @@ class Analytics {
         month: this.q.activeSince.get(monthAgo).n,
       },
       joined: { day: this.joined(dayAgo), week: this.joined(weekAgo), month: this.joined(monthAgo) },
+      locales: this.q.locales.all(),
       newSince,
       newCount: this.accounts.newCount(newSince),
       signups: this.q.signupsByDay.all(monthAgo),

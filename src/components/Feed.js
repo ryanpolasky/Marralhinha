@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { SEAT_COLORS } from '../game/geometry';
 import { useRainbow } from '../game/rainbow';
+import { useT } from '../i18n';
 
 // 2v2: Tab or the pill switches Team/All, "/t msg" or "/a msg" sends one message without switching
 function ChatInput({ onSend, teams = false }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [channel, setChannel] = useState('all');
   const active = teams ? channel : 'all';
@@ -25,8 +27,8 @@ function ChatInput({ onSend, teams = false }) {
   return (
     <form className={`chat-form${active === 'team' ? ' team' : ''}`} onSubmit={submit}>
       {teams && (
-        <button type="button" className={`chat-channel ${active}`} onClick={toggle} title="Switch between team and all chat (Tab)" aria-label={`Chatting to ${active === 'team' ? 'your team' : 'everyone'}, click to switch`}>
-          {active === 'team' ? 'Team' : 'All'}
+        <button type="button" className={`chat-channel ${active}`} onClick={toggle} title={t('Switch between team and all chat (Tab)')} aria-label={`Chatting to ${active === 'team' ? 'your team' : 'everyone'}, click to switch`}>
+          {active === 'team' ? t('Team') : t('All')}
         </button>
       )}
       <input
@@ -39,10 +41,10 @@ function ChatInput({ onSend, teams = false }) {
           }
         }}
         maxLength={280}
-        placeholder={active === 'team' ? 'Message your team… (Tab: all)' : teams ? 'Message everyone… (Tab: team)' : 'Say something…'}
-        aria-label={active === 'team' ? 'Team chat message' : 'Chat message'}
+        placeholder={t(active === 'team' ? 'Message your team… (Tab: all)' : teams ? 'Message everyone… (Tab: team)' : 'Say something…')}
+        aria-label={active === 'team' ? t('Team chat message') : t('Chat message')}
       />
-      <button className="chat-send" type="submit" disabled={!text.trim()} aria-label="Send message">
+      <button className="chat-send" type="submit" disabled={!text.trim()} aria-label={t('Send message')}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 12h15M13 6l6 6-6 6" />
         </svg>
@@ -52,6 +54,7 @@ function ChatInput({ onSend, teams = false }) {
 }
 
 export default function Feed({ entries, colors: seatPalette = SEAT_COLORS, open, onToggle, showLogs, onToggleLogs, unread, isMine, teams, onSend, lifted = false, docked = false, compact = false }) {
+  const t = useT();
   const colors = useRainbow(seatPalette);
   const shown = open || docked ? entries : entries.slice(0, 4);
   const empty = !compact && !open && !entries.length;
@@ -59,21 +62,21 @@ export default function Feed({ entries, colors: seatPalette = SEAT_COLORS, open,
     <div className={`feed${open || docked ? ' open' : ''}${lifted ? ' lifted' : ''}${docked ? ' docked' : ''}${compact ? ' compact' : ''}`}>
       <div className="feed-tools">
         {docked ? (
-          <span className="sheet-label">{onToggleLogs ? 'Chat & log' : 'Chat'}</span>
+          <span className="sheet-label">{onToggleLogs ? t('Chat & log') : t('Chat')}</span>
         ) : (
-          <button type="button" className="feed-toggle" onClick={empty ? undefined : onToggle} aria-disabled={empty} aria-expanded={open} aria-controls="feed-list" title={empty ? "There's nothing in the chat yet!" : undefined}>
-            {open ? 'Hide' : 'View all'}
+          <button type="button" className="feed-toggle" onClick={empty ? undefined : onToggle} aria-disabled={empty} aria-expanded={open} aria-controls="feed-list" title={empty ? t("There's nothing in the chat yet!") : undefined}>
+            {open ? t('Hide') : t('View all')}
             {unread > 0 && <span className="unread">{unread}</span>}
           </button>
         )}
         {onToggleLogs && (
-          <button type="button" className={`feed-logs${showLogs ? ' on' : ''}`} onClick={onToggleLogs} aria-pressed={showLogs} title="Show moves, rolls and captures in the chat">
-            {showLogs ? 'Hide logs' : 'Show logs'}
+          <button type="button" className={`feed-logs${showLogs ? ' on' : ''}`} onClick={onToggleLogs} aria-pressed={showLogs} title={t('Show moves, rolls and captures in the chat')}>
+            {showLogs ? t('Hide logs') : t('Show logs')}
           </button>
         )}
       </div>
       <div className="feed-list" id="feed-list">
-        {docked && !shown.length && <div className="feed-empty">No messages yet. Say hi!</div>}
+        {docked && !shown.length && <div className="feed-empty">{t('No messages yet. Say hi!')}</div>}
         {shown.map((entry, i) => (
           <div
             key={`${entry.t}-${i}`}
@@ -82,9 +85,9 @@ export default function Feed({ entries, colors: seatPalette = SEAT_COLORS, open,
           >
             {entry.chat && (
               <b className="chat-name">
-                {entry.team && <span className="chat-team-tag">Team</span>}
+                {entry.team && <span className="chat-team-tag">{t('Team')}</span>}
                 {entry.spectator && '👻 '}
-                {isMine(entry) ? 'You' : entry.name}
+                {isMine(entry) ? t('You') : entry.name}
                 {' '}
               </b>
             )}

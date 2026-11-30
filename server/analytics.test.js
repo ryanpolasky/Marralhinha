@@ -11,6 +11,33 @@ const setup = () => {
   return { db, accounts, matches: new Matches(db, accounts), analytics: new Analytics(db, accounts) };
 };
 
+test('sessions collect normalized locales and rank known player locales above unknown ones', () => {
+  const { db, accounts, analytics } = setup();
+  const discord = accounts.createUser({ name: 'Discord', discordId: '123' });
+  const player = accounts.createUser({ name: 'Player' });
+  const other = accounts.createUser({ name: 'Other' });
+  const unknown = accounts.createUser({ name: 'Unknown', discordId: '456' });
+  const guest = accounts.createUser({ name: 'Driveby' });
+  db.prepare('UPDATE users SET games = 1 WHERE id IN (?, ?)').run(player.id, other.id);
+
+  const token = accounts.createSession(discord.id, { discordLocale: 'TR', browserLocale: 'en-US' });
+  accounts.resumeLocale(discord.id, token, 'en-GB');
+  assert.equal(accounts.profile(discord.id).locale, 'tr');
+  const browserToken = accounts.createSession(player.id, { browserLocale: 'es-419' });
+  accounts.resumeLocale(player.id, browserToken, 'pt-br-u-nu-latn');
+  accounts.resumeLocale(player.id, browserToken, 'not_a_locale');
+  assert.equal(accounts.profile(player.id).locale, 'pt-BR');
+  accounts.createSession(other.id, { discordLocale: 'invalid_locale', browserLocale: 'tr' });
+  accounts.createSession(guest.id, { browserLocale: 'fr' });
+  assert.equal(accounts.profile(unknown.id).locale, null);
+
+  assert.deepEqual(analytics.snapshot(null, discord.id).locales.map((row) => ({ ...row })), [
+    { locale: 'tr', players: 2 },
+    { locale: 'pt-BR', players: 1 },
+    { locale: null, players: 1 },
+  ]);
+});
+
 test('the new-since watermark flags real accounts made after the last check', () => {
   const { db, accounts } = setup();
   const t0 = 1_000_000;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../net/api';
 import { TagBadges } from './Economy';
 import { Close, Trophy } from './Icons';
+import { useT } from '../i18n';
 
 const BOARDS = [
   ['wins', 'Wins', (u) => `${u.wins.toLocaleString()} wins`, (u) => `${u.games} games`],
@@ -16,6 +17,7 @@ const BOARDS = [
 
 // One tab per stat; rows click through to that player's card when onPlayer is wired up
 export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
+  const t = useT();
   const [data, setData] = useState(boards || null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('wins');
@@ -44,12 +46,12 @@ export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className={`panel modal board-modal${tab === 'unlucky' ? ' unlucky' : ''}`} role="dialog" aria-modal="true" aria-label="Leaderboards" onClick={(e) => e.stopPropagation()}>
+      <div className={`panel modal board-modal${tab === 'unlucky' ? ' unlucky' : ''}`} role="dialog" aria-modal="true" aria-label={t('Leaderboards')} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>
-            <Trophy /> Leaderboards
+            <Trophy /> {t('Leaderboards')}
           </h2>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -63,7 +65,7 @@ export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
         </div>
 
         {error && <p className="muted center">{error}</p>}
-        {!data && !error && <p className="muted center">Loading…</p>}
+        {!data && !error && <p className="muted center">{t('Loading…')}</p>}
 
         <div className="board-list" role="tabpanel">
           {poised && (

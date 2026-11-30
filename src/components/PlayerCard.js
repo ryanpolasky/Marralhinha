@@ -4,10 +4,12 @@ import { ITEMS, SLOT_KEYS, SLOTS } from '../game/catalog';
 import { ItemThumb, Nameplate, TagBadges } from './Economy';
 import { StatGrid, MatchHistory, RacePanels, MATCH_LIMIT } from './Stats';
 import { Close } from './Icons';
+import { useT } from '../i18n';
 
 // The "peek at another player" card: their look, lifetime stats and recent games.
 // `hint` can carry what we already know from the room (name, cosmetics, level) so it opens instantly.
 export default function PlayerCard({ userId, hint, data, onClose }) {
+  const t = useT();
   const [info, setInfo] = useState(data || null);
   const [error, setError] = useState(null);
 
@@ -34,7 +36,7 @@ export default function PlayerCard({ userId, hint, data, onClose }) {
       <div className="panel modal player-card" role="dialog" aria-modal="true" aria-label={player ? `${player.name}'s profile` : 'Player profile'} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{player?.name || 'Player'}</h2>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -76,7 +78,7 @@ export default function PlayerCard({ userId, hint, data, onClose }) {
         )}
 
         <h3 className="profile-section">Recent games <span className="muted small-text">(last {MATCH_LIMIT})</span></h3>
-        {info ? <MatchHistory matches={info.matches} meId={userId} /> : !error && <div className="muted small-text center match-empty">Loading…</div>}
+        {info ? <MatchHistory matches={info.matches} meId={userId} /> : !error && <div className="muted small-text center match-empty">{t('Loading…')}</div>}
       </div>
     </div>
   );

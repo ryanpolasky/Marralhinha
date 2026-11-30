@@ -7,6 +7,7 @@ import { Coins, ItemCard, ItemThumb, PreviewLoader, PreviewStage, RarityTag, Coi
 import { Close } from './Icons';
 import { purchaseDiscordSku, startDiscordLogin } from '../net/auth';
 import { IS_ACTIVITY } from '../net/config';
+import { useT } from '../i18n';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const SHAKE_MS = 1500;
@@ -190,6 +191,7 @@ function PackItems({ kind, peek }) {
 }
 
 function PackArtwork({ kind, shop, className }) {
+  const t = useT();
   const reduced = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const videoRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -226,12 +228,13 @@ function PackArtwork({ kind, shop, className }) {
           <video ref={videoRef} className={`pack-hero pack-video${playing ? ' in' : ''}`} src={artwork.animated} poster={artwork.still} width="680" height="240" autoPlay muted loop playsInline preload="auto" aria-label={artwork.alt} onPlaying={() => setPlaying(true)} onError={() => setPlaying(true)} onTransitionEnd={() => setLoaderGone(true)} />
         </>
       )}
-      {kind === 'halloween' && <span className="halloween-ribbon">Only available in October!</span>}
+      {kind === 'halloween' && <span className="halloween-ribbon">{t('Only available in October!')}</span>}
     </div>
   );
 }
 
 function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
+  const t = useT();
   const item = ITEMS[itemId];
   return (
     <div className="peek-info">
@@ -241,10 +244,10 @@ function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
       </div>
       {item.desc && <p>{item.desc}</p>}
       {offer && (owned ? (
-        <span className="item-price owned">Owned</span>
+        <span className="item-price owned">{t('Owned')}</span>
       ) : (
         <button type="button" className="btn primary block" disabled={!!buying} onClick={onBuy}>
-          Buy <Coin size={16} /> {offer.price.toLocaleString()}
+          {t('Buy')} <Coin size={16} /> {offer.price.toLocaleString()}
         </button>
       ))}
     </div>
@@ -262,6 +265,7 @@ export function BoxArt({ box, shaking = false, glow }) {
 }
 
 function SetReveal({ result, account }) {
+  const t = useT();
   const set = SETS[result.set];
   const [focus, setFocus] = useState(() => result.items.find((id) => ITEMS[id].slot === 'board') || result.items[0]);
   const fresh = result.items.filter((id) => !result.owned.includes(id));
@@ -269,15 +273,15 @@ function SetReveal({ result, account }) {
     <>
       <PreviewStage itemId={focus} playerName={account.name} />
       <h2 className="reveal-name">{set.name} set</h2>
-      <p className="reveal-desc">{result.duplicate ? 'You already had every piece.' : fresh.length === result.items.length ? 'Every piece, all at once.' : `${fresh.length} new pieces to finish the set.`}</p>
+      <p className="reveal-desc">{result.duplicate ? t('You already had every piece.') : fresh.length === result.items.length ? 'Every piece, all at once.' : `${fresh.length} new pieces to finish the set.`}</p>
       <div className="reveal-set-grid">
         {result.items.map((id) => (
-          <ItemCard key={id} itemId={id} selected={focus === id} onClick={() => setFocus(id)} footer={<span className={`set-piece-state${fresh.includes(id) ? '' : ' dupe'}`}>{fresh.includes(id) ? 'NEW' : 'Had it'}</span>} />
+          <ItemCard key={id} itemId={id} selected={focus === id} onClick={() => setFocus(id)} footer={<span className={`set-piece-state${fresh.includes(id) ? '' : ' dupe'}`}>{fresh.includes(id) ? t('NEW') : t('Had it')}</span>} />
         ))}
       </div>
       {result.refund > 0 && (
         <div className="reveal-dupe">
-          {result.duplicate ? 'Duplicate set!' : 'Pieces you had:'} converted to <Coins amount={result.refund} animate={false} />
+          {result.duplicate ? t('Duplicate set!') : t('Pieces you had:')} converted to <Coins amount={result.refund} animate={false} />
         </div>
       )}
     </>
@@ -285,6 +289,7 @@ function SetReveal({ result, account }) {
 }
 
 function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) {
+  const t = useT();
   const { box, phase, result } = opening;
   const item = result && ITEMS[result.item];
   const isSet = !!result?.set;
@@ -297,7 +302,7 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
       {phase !== 'reveal' && (
         <div className="opening-stage">
           <BoxArt box={box} shaking glow={phase === 'burst' ? rarity?.color : undefined} />
-          <div className="opening-hint">{phase === 'shaking' ? 'Opening…' : ''}</div>
+          <div className="opening-hint">{phase === 'shaking' ? t('Opening…') : ''}</div>
         </div>
       )}
       {phase === 'burst' && <div className="opening-flash" />}
@@ -308,14 +313,14 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
           <div className="row center">
             {!result.duplicate && !setWorn && (
               <button className="btn secondary" onClick={() => onEquipSet(result.items)}>
-                Equip set
+                {t('Equip set')}
               </button>
             )}
             <button className="btn primary" disabled={!canAgain} onClick={onAgain}>
-              Open another <Coin size={16} /> {box.price}
+              {t('Open another')} <Coin size={16} /> {box.price}
             </button>
             <button className="btn ghost" onClick={onDone}>
-              Done
+              {t('Done')}
             </button>
           </div>
         </div>
@@ -331,19 +336,19 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
               Duplicate! Converted to <Coins amount={result.refund} animate={false} />
             </div>
           ) : (
-            <div className="reveal-new">NEW!</div>
+            <div className="reveal-new">{t('NEW!')}</div>
           )}
           <div className="row center">
             {!result.duplicate && !equipped && (
               <button className="btn secondary" onClick={() => onEquip(item)}>
-                Equip
+                {t('Equip')}
               </button>
             )}
             <button className="btn primary" disabled={!canAgain} onClick={onAgain}>
-              Open another <Coin size={16} /> {box.price}
+              {t('Open another')} <Coin size={16} /> {box.price}
             </button>
             <button className="btn ghost" onClick={onDone}>
-              Done
+              {t('Done')}
             </button>
           </div>
         </div>
@@ -353,6 +358,7 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
 }
 
 export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
+  const t = useT();
   const [shop, setShop] = useState(null);
   const [opening, setOpening] = useState(null);
   const [showRates, setShowRates] = useState({});
@@ -473,15 +479,15 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
     e?.stopPropagation();
     setPack(null);
   };
-  const packNames = { supporter: 'Supporter', painter: 'Painter', halloween: 'Halloween' };
+  const packNames = { supporter: 'Supporter Pack', painter: 'Painter Pack', halloween: 'Halloween Pack' };
 
   return (
     <div className="modal-backdrop shop-backdrop" onClick={opening ? undefined : onClose}>
-      <div className="panel modal shop-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Shop">
+      <div className="panel modal shop-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Shop')}>
         <div className="modal-head">
-          <h2>Shop</h2>
+          <h2>{t('Shop')}</h2>
           <Coins amount={account.coins} className="coins-pill" />
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
@@ -494,22 +500,22 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             return (
               <div key={box.id} className={`box-card ${box.id.replace('.', '-')}`}>
                 <BoxArt box={box} />
-                <h3>{box.name}</h3>
-                <p className="muted">{box.blurb}</p>
+                <h3>{t(box.name)}</h3>
+                <p className="muted">{t(box.blurb)}</p>
                 <div className="pity">
                   <span>
-                    Epic+ guaranteed in <b>{epicIn}</b>
+                    {t('Epic+ guaranteed in')} <b>{epicIn}</b>
                   </span>
                   <span>
-                    Legendary in <b>{legendaryIn}</b>
+                    {t('Legendary in')} <b>{legendaryIn}</b>
                   </span>
                 </div>
                 <button className="btn primary big block" disabled={account.coins < box.price || !!opening} onClick={() => openBox(box)}>
-                  Open <Coin /> {box.price}
+                  {t('Open')} <Coin /> {box.price}
                 </button>
                 <div className="rates-wrap">
                   <button className="btn link" aria-expanded={!!showRates[box.id]} onClick={() => setShowRates((s) => ({ ...s, [box.id]: !s[box.id] }))}>
-                    {showRates[box.id] ? 'Hide drop rates' : 'Drop rates'}
+                    {showRates[box.id] ? t('Hide drop rates') : t('Drop rates')}
                   </button>
                   {showRates[box.id] && (
                     <ul className="rates rates-pop">
@@ -517,10 +523,10 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
                         .filter(([, w]) => w > 0)
                         .map(([rarity, w]) => (
                           <li key={rarity}>
-                            <RarityTag rarity={rarity} /> <span>{rarity === 'mythic' ? `${w}% (full set)` : `${w}%`}</span>
+                            <RarityTag rarity={rarity} /> <span>{rarity === 'mythic' ? t('{rate}% (full set)', { rate: w }) : `${w}%`}</span>
                           </li>
                         ))}
-                      <li className="muted small-text">Duplicates convert to {CURRENCY}.</li>
+                      <li className="muted small-text">{t('Duplicates convert to {currency}.', { currency: CURRENCY })}</li>
                     </ul>
                   )}
                 </div>
@@ -530,8 +536,8 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
         </div>
 
         <div className="featured-head">
-          <h3>Today's featured</h3>
-          <span className="muted">New items in {refreshIn}</span>
+          <h3>{t("Today's featured")}</h3>
+          <span className="muted">{t('New items in {time}', { time: refreshIn })}</span>
         </div>
         <div className="item-grid featured">
           {!shop &&
@@ -553,14 +559,14 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
                 owned
                 footer={
                   owned ? (
-                    <span className="item-price owned">Owned</span>
+                    <span className="item-price owned">{t('Owned')}</span>
                   ) : (
                     <span className={`item-price${account.coins < offer.price ? ' short' : ''}`}>
                       <Coin size={15} /> {buying === offer.id ? '…' : offer.price.toLocaleString()}
                     </span>
                   )
                 }
-                label={owned ? `${ITEMS[offer.id].name}, owned` : `Buy ${ITEMS[offer.id].name} for ${offer.price.toLocaleString()} ${CURRENCY}`}
+                label={owned ? t('{item}, owned', { item: ITEMS[offer.id].name }) : t('Buy {item} for {price} {currency}', { item: ITEMS[offer.id].name, price: offer.price.toLocaleString(), currency: CURRENCY })}
                 disabled={owned || !!buying}
                 onClick={(e) => !peeker.tapped(offer.id, e.currentTarget, offer) && !owned && !buying && buy(offer)}
               />
@@ -573,28 +579,28 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             {peek.via === 'tap' && <PeekInfo itemId={peek.id} offer={peek.offer} owned={peek.offer && canUse(account, peek.id)} buying={buying} onBuy={() => { peeker.close(); buy(peek.offer); }} />}
           </PeekPop>
         )}
-        <p className="muted small-text center">Featured items and chests use {CURRENCY} earned by playing. No pay-to-win.</p>
+        <p className="muted small-text center">{t('Featured items and chests use {currency} earned by playing. No pay-to-win.', { currency: CURRENCY })}</p>
 
-        <div className="pack-shelf" aria-label="Packs">
-          <button type="button" className="pack-card sp" aria-label={`Supporter Pack, ${hasSupporter ? 'owned' : '$5.99'}`} onClick={(e) => openPack('supporter', e)}>
+        <div className="pack-shelf" aria-label={t('Packs')}>
+          <button type="button" className="pack-card sp" aria-label={`${t('Supporter Pack')}, ${hasSupporter ? t('Owned') : '$5.99'}`} onClick={(e) => openPack('supporter', e)}>
             <PackArtwork kind="supporter" shop={shop} className="pack-card-art" />
             <div className="pack-card-body">
-              <div className="pack-card-row"><h3>Supporter Pack</h3><span className="pack-card-price">{hasSupporter ? 'Owned' : '$5.99'}</span></div>
-              <span className="pack-card-blurb">A badge and 6 Tideglass cosmetics. Keeps the lights on.</span>
+              <div className="pack-card-row"><h3>{t('Supporter Pack')}</h3><span className="pack-card-price">{hasSupporter ? t('Owned') : '$5.99'}</span></div>
+              <span className="pack-card-blurb">{t('A badge and 6 Tideglass cosmetics. Keeps the lights on.')}</span>
             </div>
           </button>
-          <button type="button" className="pack-card pt" aria-label={`Painter Pack, ${hasPainter ? 'owned' : '$2.99'}`} onClick={(e) => openPack('painter', e)}>
+          <button type="button" className="pack-card pt" aria-label={`${t('Painter Pack')}, ${hasPainter ? t('Owned') : '$2.99'}`} onClick={(e) => openPack('painter', e)}>
             <PackArtwork kind="painter" shop={shop} className="pack-card-art" />
             <div className="pack-card-body">
-              <div className="pack-card-row"><h3>Painter Pack</h3><span className="pack-card-price">{hasPainter ? 'Owned' : '$2.99'}</span></div>
-              <span className="pack-card-blurb">Everyone at your table picks their own colour.</span>
+              <div className="pack-card-row"><h3>{t('Painter Pack')}</h3><span className="pack-card-price">{hasPainter ? t('Owned') : '$2.99'}</span></div>
+              <span className="pack-card-blurb">{t('Everyone at your table picks their own colour.')}</span>
             </div>
           </button>
-          {halloweenOpen && <button type="button" className="pack-card hw" aria-label={`Halloween Pack, ${hasHalloween ? 'owned' : '$3.99'}`} onClick={(e) => openPack('halloween', e)}>
+          {halloweenOpen && <button type="button" className="pack-card hw" aria-label={`${t('Halloween Pack')}, ${hasHalloween ? t('Owned') : '$3.99'}`} onClick={(e) => openPack('halloween', e)}>
             <PackArtwork kind="halloween" shop={shop} className="pack-card-art" />
             <div className="pack-card-body">
-              <div className="pack-card-row"><h3>Halloween Pack</h3><span className="pack-card-price">{hasHalloween ? 'Owned' : '$3.99'}</span></div>
-              <span className="pack-card-blurb">Haunted badge and 6 candlelit cosmetics. October only.</span>
+              <div className="pack-card-row"><h3>{t('Halloween Pack')}</h3><span className="pack-card-price">{hasHalloween ? t('Owned') : '$3.99'}</span></div>
+              <span className="pack-card-blurb">{t('Haunted badge and 6 candlelit cosmetics. October only.')}</span>
             </div>
           </button>}
         </div>
@@ -607,63 +613,63 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             className={`panel modal pack-sheet ${pack === 'supporter' ? 'sp' : pack === 'painter' ? 'pt' : 'hw'}`}
             role="dialog"
             aria-modal="true"
-            aria-label={`${packNames[pack]} Pack`}
+            aria-label={t(packNames[pack])}
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="pack-sheet-grab" aria-hidden="true" />
-            <button type="button" className="icon-close pack-sheet-close" aria-label="Close" onClick={closePack}>
+            <button type="button" className="icon-close pack-sheet-close" aria-label={t('Close')} onClick={closePack}>
               <Close />
             </button>
             <PackArtwork kind={pack} shop={shop} className="pack-sheet-art" />
             {pack === 'supporter' && (
               <div className="supporter-shop-body pack-sheet-body">
-                <div className="supporter-shop-head"><span className="supporter-eyebrow">A little light for the table</span><h3>Supporter Pack</h3><span className="supporter-price">$5.99 USD · one time</span></div>
-                <p>A permanent Supporter badge and exclusive cosmetics: the Tideglass marble, Moonwake board, Beacon die, Keepsake nameplate, Riptide kill effect, Wake trail, and more to come! Only the look changes; never the gameplay.</p>
+                <div className="supporter-shop-head"><span className="supporter-eyebrow">{t('A little light for the table')}</span><h3>{t('Supporter Pack')}</h3><span className="supporter-price">$5.99 USD · one time</span></div>
+                <p>{t('A permanent Supporter badge and exclusive cosmetics: the Tideglass marble, Moonwake board, Beacon die, Keepsake nameplate, Riptide kill effect, Wake trail, and more to come! Only the look changes; never the gameplay.')}</p>
                 <PackItems kind="supporter" peek={peeker} />
                 <p className="supporter-thanks">From the bottom of my heart: thank you for choosing to support this tiny game. Every person who sits down at this table makes it feel more alive. Your help means I get to keep building this game for more to enjoy, and it genuinely means the world to me. Love ya!</p>
                 <div className="supporter-actions">
-                  {hasSupporter ? <span className="supporter-owned">Your Supporter set is waiting in the locker. Thank you.</span> : (
+                  {hasSupporter ? <span className="supporter-owned">{t('Your Supporter set is waiting in the locker. Thank you.')}</span> : (
                     <button className="btn primary" disabled={!shop?.supporter || !!syncing} onClick={() => purchasePack('supporter')}>
-                      {supporterLabel}
+                      {t(supporterLabel)}
                     </button>
                   )}
-                  {shop?.supporter && account.discordLinked && !hasSupporter && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('supporter')}>{syncing === 'supporter' ? 'Checking…' : 'Already purchased? Check access'}</button>}
+                  {shop?.supporter && account.discordLinked && !hasSupporter && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('supporter')}>{syncing === 'supporter' ? t('Checking…') : t('Already purchased? Check access')}</button>}
                   <span className="supporter-signature">- Ryan :)</span>
                 </div>
-                <span className="muted small-text">Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.</span>
+                <span className="muted small-text">{t('Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.')}</span>
               </div>
             )}
             {pack === 'painter' && (
               <div className="painter-shop-body pack-sheet-body">
-                <div className="painter-shop-head"><span className="painter-eyebrow">Bring your own paint</span><h3>Painter Pack</h3><span className="painter-price">$2.99 USD · one time</span></div>
+                <div className="painter-shop-head"><span className="painter-eyebrow">{t('Bring your own paint')}</span><h3>{t('Painter Pack')}</h3><span className="painter-price">$2.99 USD · one time</span></div>
                 <ul className="pack-perks">
-                  <li><i aria-hidden="true" style={{ background: '#7ab8ff' }} />Everyone seated picks a colour from 18, kept far enough apart that nobody blends in</li>
-                  <li><i aria-hidden="true" style={{ background: '#ff7a8a' }} />You get any custom hex, and can take a colour someone else is using</li>
-                  <li><i aria-hidden="true" style={{ background: '#c9adff' }} />Permanent Painter badge</li>
+                  <li><i aria-hidden="true" style={{ background: '#7ab8ff' }} />{t('Everyone seated picks a colour from 18, kept far enough apart that nobody blends in')}</li>
+                  <li><i aria-hidden="true" style={{ background: '#ff7a8a' }} />{t('You get any custom hex, and can take a colour someone else is using')}</li>
+                  <li><i aria-hidden="true" style={{ background: '#c9adff' }} />{t('Permanent Painter badge')}</li>
                 </ul>
                 <div className="painter-actions">
-                  {hasPainter ? <span className="painter-owned">The brush is yours. Sit at any table and tap your marble.</span> : (
-                    <button className="btn primary" disabled={!shop?.painter || !!syncing} onClick={() => purchasePack('painter')}>{painterLabel}</button>
+                  {hasPainter ? <span className="painter-owned">{t('The brush is yours. Sit at any table and tap your marble.')}</span> : (
+                    <button className="btn primary" disabled={!shop?.painter || !!syncing} onClick={() => purchasePack('painter')}>{t(painterLabel)}</button>
                   )}
-                  {shop?.painter && account.discordLinked && !hasPainter && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('painter')}>{syncing === 'painter' ? 'Checking…' : 'Already purchased? Check access'}</button>}
+                  {shop?.painter && account.discordLinked && !hasPainter && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('painter')}>{syncing === 'painter' ? t('Checking…') : t('Already purchased? Check access')}</button>}
                 </div>
-                <span className="muted small-text">Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.</span>
+                <span className="muted small-text">{t('Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.')}</span>
               </div>
             )}
             {pack === 'halloween' && (
               <div className="halloween-shop-body pack-sheet-body">
-                <div className="halloween-shop-head"><span className="halloween-eyebrow">Pull up a chair</span><h3>Halloween Pack</h3><span className="halloween-price">$3.99 USD · one time</span></div>
-                <p>The spirits gather round the table, and so do you. A permanent Haunted badge and six candlelit cosmetics, kill effect included. Only the look changes; never the gameplay.</p>
+                <div className="halloween-shop-head"><span className="halloween-eyebrow">{t('Pull up a chair')}</span><h3>{t('Halloween Pack')}</h3><span className="halloween-price">$3.99 USD · one time</span></div>
+                <p>{t('The spirits gather round the table, and so do you. A permanent Haunted badge and six candlelit cosmetics, kill effect included. Only the look changes; never the gameplay.')}</p>
                 <PackItems kind="halloween" peek={peeker} />
                 <p className="halloween-note">The candles are lit and there's a seat at the table with your name on it. Thank you for spending October here; the spirits (and I) are glad you came.</p>
                 <div className="halloween-actions">
-                  {hasHalloween ? <span className="halloween-owned">Your Haunted set is waiting in the locker. Welcome to the séance.</span> : (
-                    <button className="btn primary" disabled={!shop?.halloween?.skuId || !!syncing} onClick={() => purchasePack('halloween')}>{halloweenLabel}</button>
+                  {hasHalloween ? <span className="halloween-owned">{t('Your Haunted set is waiting in the locker. Welcome to the séance.')}</span> : (
+                    <button className="btn primary" disabled={!shop?.halloween?.skuId || !!syncing} onClick={() => purchasePack('halloween')}>{t(halloweenLabel)}</button>
                   )}
-                  {shop?.halloween?.skuId && account.discordLinked && !hasHalloween && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('halloween')}>{syncing === 'halloween' ? 'Checking…' : 'Already purchased? Check access'}</button>}
+                  {shop?.halloween?.skuId && account.discordLinked && !hasHalloween && <button className="btn secondary" disabled={!!syncing} onClick={() => refreshPack('halloween')}>{syncing === 'halloween' ? t('Checking…') : t('Already purchased? Check access')}</button>}
                 </div>
-                <span className="small-text halloween-fine">Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.</span>
+                <span className="small-text halloween-fine">{t('Checkout and payment are handled by Discord. Access is granted only after Discord confirms the purchase.')}</span>
               </div>
             )}
           </div>

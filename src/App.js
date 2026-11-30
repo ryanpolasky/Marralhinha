@@ -7,6 +7,7 @@ import { bootstrapAuth, startDiscordLogin, logout, onPreviewMode } from './net/a
 import { IS_ACTIVITY } from './net/config';
 import { unlockAudio, sfx } from './game/sound';
 import { getSettings } from './game/settings';
+import { LocaleContext, translate, useLanguage } from './i18n';
 import PingMenu from './components/PingMenu';
 import Toast from './components/Toast';
 import { startMusic } from './game/music';
@@ -102,6 +103,11 @@ const setUrl = (code) => {
 
 const App = () => {
   const [account, setAccount] = useState(null);
+  const language = useLanguage(account?.locale);
+  const t = (text) => translate(language, text);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const [authError, setAuthError] = useState('');
   const [config, setConfig] = useState({ discord: false });
   const [name, setName] = useState('');
@@ -631,14 +637,14 @@ const App = () => {
     screen = (
       <div className="screen">
         <div className="panel boot">
-          <h2>Couldn't sign you in</h2>
+          <h2>{t("Couldn't sign you in")}</h2>
           <p className="muted">{authError}</p>
           <div className="boot-actions">
             <button className="btn primary" onClick={() => window.location.reload()}>
-              Try again
+              {t('Try again')}
             </button>
             <button className="btn secondary" onClick={() => openLocal(savedGameExists())}>
-              {savedGameExists() ? "Resume your pass & play game" : "Play pass & play offline"}
+              {t(savedGameExists() ? 'Resume your pass & play game' : 'Play pass & play offline')}
             </button>
           </div>
         </div>
@@ -649,7 +655,7 @@ const App = () => {
       <div className="screen">
         <div className="boot-spinner">
           <span className="marble-dot" />
-          <span>{account ? 'Joining your friends…' : 'Warming up the marbles…'}</span>
+          <span>{t(account ? 'Joining your friends…' : 'Warming up the marbles…')}</span>
         </div>
       </div>
     );
@@ -720,6 +726,7 @@ const App = () => {
   }
 
   return (
+    <LocaleContext.Provider value={language}>
     <div className={`app mode-${sceneProps.mode}${quality.glass ? '' : ' flat-glass'}`}>
       <svg className="puddle-filter-defs" aria-hidden="true" focusable="false">
         <filter id="puddle-wave" x="-10%" y="-10%" width="120%" height="125%">
@@ -756,9 +763,9 @@ const App = () => {
         </SceneBoundary>
       </div>
       <div className="vignette" />
-      {preview && sceneProps.mode === 'game' && (sceneProps.canRoll || sceneProps.moves) && <div className="preview-turn">Your Turn!</div>}
+      {preview && sceneProps.mode === 'game' && (sceneProps.canRoll || sceneProps.moves) && <div className="preview-turn">{t('Your turn!')}</div>}
       {account && !game && !localView && accountBar}
-      {account && !connected && !localView && <div className="banner">Connecting to the game server…</div>}
+      {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
@@ -797,6 +804,7 @@ const App = () => {
       )}
       <DialogHost />
     </div>
+    </LocaleContext.Provider>
   );
 };
 

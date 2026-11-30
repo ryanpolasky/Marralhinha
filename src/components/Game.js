@@ -21,6 +21,7 @@ import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges } from './Econo
 import { SettingsButton } from './Settings';
 import { ask } from './Dialog';
 import { useSettings, updateSettings, getSettings } from '../game/settings';
+import { useT } from '../i18n';
 import useFitPanel from './useFitPanel';
 import Feed from './Feed';
 import { AimBanner, BITS, HitOverlay, HitTab, useMarblePick } from './Hit';
@@ -29,6 +30,7 @@ import { StuntOverlay } from './Stunt';
 const BOX_PRICE = BOXES[0].price;
 
 function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
+  const t = useT();
   const [items, setItems] = useState([]);
   const prev = useRef(null);
   const latest = useRef(game);
@@ -62,13 +64,13 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
     if (!p) return;
     const diceBit = (game.stunts || []).find((s) => s.kind === 'dice' && !s.cut);
     if (diceBit && !(p.stunts || []).some((s) => s.id === diceBit.id)) {
-      if (diceBit.seat === mySeat) push(`${diceBit.dice?.length || 50} dice!`, 'Burn them move by move', 'gold', ROLL_REVEAL_MS, sfx.six);
-      else push(`${nameOf(diceBit.seat)} rolled a ${diceTotal(diceBit)}!`, 'Totally normal roll', 'gold', ROLL_REVEAL_MS, sfx.six);
+      if (diceBit.seat === mySeat) push(t('{count} dice!', { count: diceBit.dice?.length || 50 }), t('Burn them move by move'), 'gold', ROLL_REVEAL_MS, sfx.six);
+      else push(t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), t('Totally normal roll'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const roll = game.lastRoll;
     if (!diceBit && roll && roll.t !== p.lastRoll?.t && (!p.lastRoll?.t || roll.t > p.lastRoll.t) && (roll.seat === mySeat || (local && roll.noMoves))) {
-      if (roll.noMoves) push(`No moves`, `${local ? `${nameOf(roll.seat)} rolled a ${roll.die}` : `with a ${roll.die}`}${roll.die === 6 ? ', roll again!' : ''}`, 'muted', ROLL_REVEAL_MS);
-      else if (roll.die === 6) push('Six!', 'Move, then roll again', 'gold', ROLL_REVEAL_MS, sfx.six);
+      if (roll.noMoves) push(t('No moves'), t(local ? '{name} rolled a {die}' : 'with a {die}', { name: nameOf(roll.seat), die: roll.die }) + (roll.die === 6 ? `, ${t('roll again!')}` : ''), 'muted', ROLL_REVEAL_MS);
+      else if (roll.die === 6) push(t('Six!'), t('Move, then roll again'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const mv = game.lastMove;
     if (mv && mv.t !== p.lastMove?.t && (!p.lastMove?.t || mv.t > p.lastMove.t)) {
@@ -76,8 +78,8 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
       if (mv.capture) {
         const mine = mv.seat === mySeat;
         const victim = mv.capture.seat === mySeat;
-        push(mine ? 'Captured!' : victim ? 'Ouch!' : 'Capture!', `${nameOf(mv.seat)} sent ${victim ? 'your' : `${nameOf(mv.capture.seat)}'s`} marble home`, victim ? 'bad' : 'hot', hopMs);
-      } else if (mv.kind === 'enterCenter' && mv.seat === mySeat) push('Shortcut!', 'Roll a 1 or 6 to jump out', 'gold', hopMs, sfx.pop);
+        push(t(mine ? 'Captured!' : victim ? 'Ouch!' : 'Capture!'), t(victim ? '{name} sent your marble home' : "{name} sent {other}'s marble home", { name: nameOf(mv.seat), other: nameOf(mv.capture.seat) }), victim ? 'bad' : 'hot', hopMs);
+      } else if (mv.kind === 'enterCenter' && mv.seat === mySeat) push(t('Shortcut!'), t('Roll a 1 or 6 to jump out'), 'gold', hopMs, sfx.pop);
       if (mv.to.zone === 'home' && mv.from.zone !== 'home') setTimeout(sfx.home, hopMs + 50);
       else if (mv.kind === 'enter') sfx.pop();
     }
@@ -86,7 +88,7 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
       const justRolled = roll && roll.t !== p.lastRoll?.t;
       const justMoved = mv && mv.t !== p.lastMove?.t;
       const delay = justRolled ? ROLL_REVEAL_MS + (local ? NO_MOVES_HOLD_MS : 150) : justMoved ? (local ? handoffMs(mv) : 600) : 0;
-      push(local ? `${nameOf(game.turn)}'s turn!` : 'Your turn!', 'Roll the dice', 'turn', delay, sfx.turn, (g) => g.phase === 'roll' && g.turn === mySeat && g.lastRoll?.t === rollKey);
+      push(local ? t("{name}'s turn!", { name: nameOf(game.turn) }) : t('Your turn!'), t('Roll the dice'), 'turn', delay, sfx.turn, (g) => g.phase === 'roll' && g.turn === mySeat && g.lastRoll?.t === rollKey);
     }
     if (game.phase === 'over' && p.phase !== 'over' && mySeat >= 0) {
       setTimeout(() => {
@@ -94,24 +96,24 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
         (game.winners.includes(mySeat) ? sfx.win : sfx.lose)();
       }, 1200);
     }
-  }, [game, mySeat, nameOf, push, local, masked]);
+  }, [game, mySeat, nameOf, push, local, masked, t]);
 
   return items;
 }
 
 const diceTotal = (bit) => (bit.dice || []).reduce((sum, d) => sum + d.die, 0);
 
-function statusFor({ game, seats, mySeat, nameOf, rollPending, startPending, local = false, stuck = false, handoff = false, table = false, paused = false, isAdmin = false }) {
+function statusFor({ t, game, seats, mySeat, nameOf, rollPending, startPending, local = false, stuck = false, handoff = false, table = false, paused = false, isAdmin = false, touchRoll = false }) {
   if (startPending) {
-    return game.pick.reason === 'wheel' ? { title: 'Who starts?', sub: 'The wheel decides the first roll' } : { title: `${nameOf(game.pick.seat)} start${game.pick.seat === mySeat ? '' : 's'}`, sub: "Winner's privilege: first roll and their board" };
+    return game.pick.reason === 'wheel' ? { title: t('Who starts?'), sub: t('The wheel decides the first roll') } : { title: t(game.pick.seat === mySeat ? '{name} start' : '{name} starts', { name: nameOf(game.pick.seat) }), sub: t("Winner's privilege: first roll and their board") };
   }
   const diceBit = (game.stunts || []).find((s) => s.kind === 'dice' && !s.cut);
   if (rollPending) {
     const roller = game.lastRoll.seat;
     const count = diceBit?.dice?.length;
     return {
-      title: roller === mySeat ? (count ? `Rolling ${count} dice…` : 'Rolling…') : `${nameOf(roller)} is rolling…`,
-      sub: 'Fingers crossed…',
+      title: roller === mySeat ? (count ? t('Rolling {count} dice…', { count }) : t('Rolling…')) : t('{name} is rolling…', { name: nameOf(roller) }),
+      sub: t('Fingers crossed…'),
     };
   }
   if (diceBit) {
@@ -119,50 +121,51 @@ function statusFor({ game, seats, mySeat, nameOf, rollPending, startPending, loc
     const mine = game.turn === mySeat || (isAdmin && mySeat < 0);
     if (mine) {
       return game.legalMoves?.length
-        ? { title: `You rolled a ${game.die} · ${left} ${left === 1 ? 'die' : 'dice'} left`, sub: 'Pick a glowing marble to burn a die, or cut the bit' }
-        : { title: left ? `No moves left (${left} ${left === 1 ? 'die' : 'dice'} on the table)` : 'All dice burned!', sub: 'Cut the bit to put the board back' };
+        ? { title: t(left === 1 ? 'You rolled a {die} · {count} die left' : 'You rolled a {die} · {count} dice left', { die: game.die, count: left }), sub: t('Pick a glowing marble to burn a die, or cut the bit') }
+        : { title: left ? t(left === 1 ? 'No moves left ({count} die on the table)' : 'No moves left ({count} dice on the table)', { count: left }) : t('All dice burned!'), sub: t('Cut the bit to put the board back') };
     }
-    return { title: `${nameOf(diceBit.seat)} rolled a ${diceTotal(diceBit)}!`, sub: game.legalMoves?.length ? `Burning a ${game.die}…` : 'Out of moves…' };
+    return { title: t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), sub: game.legalMoves?.length ? t('Burning a {die}…', { die: game.die }) : t('Out of moves…') };
   }
   if (stuck) {
     const { seat, die } = game.lastRoll;
-    return { title: `No moves with a ${die}`, sub: die === 6 ? `${nameOf(seat)} rolls again` : `${nameOf(game.turn)} is up next` };
+    return { title: t('No moves with a {die}', { die }), sub: die === 6 ? t('{name} rolls again', { name: nameOf(seat) }) : t('{name} is up next', { name: nameOf(game.turn) }) };
   }
-  if (handoff) return { title: `${nameOf(game.turn)} is up next`, sub: table ? 'Get ready to roll' : 'Pass the device along' };
+  if (handoff) return { title: t('{name} is up next', { name: nameOf(game.turn) }), sub: t(table ? 'Get ready to roll' : 'Pass the device along') };
+  if (game.phase === 'over') return { title: t('Game over'), sub: t('{name} won', { name: game.winners.map(nameOf).join(' & ') }) };
   const turn = game.turn;
-  if (local && game.phase !== 'over' && !seats[turn]?.isBot) {
-    const covering = game.mode === 'teams' && game.marbles[turn].length > 0 && homeCount(game.marbles[turn]) === game.marbles[turn].length;
-    const extra = covering ? ` · moving ${nameOf(partnerOf(turn))}'s marbles` : '';
-    return game.phase === 'roll' ? { title: `${nameOf(turn)}'s turn`, sub: `Roll the dice${extra}` } : { title: `${nameOf(turn)} rolled a ${game.die}`, sub: `Pick a glowing marble${extra}` };
-  }
+  const name = nameOf(turn);
+  const die = game.die;
   const helping = game.mode === 'teams' && game.marbles[turn].length > 0 && homeCount(game.marbles[turn]) === game.marbles[turn].length;
-  const helpText = helping ? ` · moving ${nameOf(partnerOf(turn))}'s marbles` : '';
-  if (game.phase === 'over') return { title: 'Game over', sub: `${game.winners.map(nameOf).join(' & ')} won` };
-  if (paused) return { title: 'Game paused', sub: 'Everyone stepped away. Waiting for someone to come back…' };
+  const helpText = helping ? ` · ${t("moving {name}'s marbles", { name: nameOf(partnerOf(turn)) })}` : '';
+  const rollPrompt = t(touchRoll ? 'Tap the board or hit Roll' : 'Roll the dice');
+  if (local && !seats[turn]?.isBot) {
+    return game.phase === 'roll' ? { title: t("{name}'s turn", { name }), sub: rollPrompt + helpText } : { title: t('{name} rolled a {die}', { name, die }), sub: t('Pick a glowing marble') + helpText };
+  }
+  if (paused) return { title: t('Game paused'), sub: t('Everyone stepped away. Waiting for someone to come back…') };
   if (coveringTurn(game, seats, mySeat)) {
-    const partner = seats[turn]?.name || 'your partner';
+    const partner = seats[turn]?.name || t('your partner');
     return game.phase === 'roll'
-      ? { title: `Play for ${partner}`, sub: 'They stepped away, so roll for them' }
-      : { title: `You rolled a ${game.die} for ${partner}`, sub: 'Pick one of their glowing marbles' };
+      ? { title: t('Play for {name}', { name: partner }), sub: t('They stepped away, so roll for them') }
+      : { title: t('You rolled a {die} for {name}', { die, name: partner }), sub: t('Pick one of their glowing marbles') };
   }
   if (turn === mySeat) {
     if (seats[mySeat]?.away) {
       const cover = coverFor(game, seats, mySeat);
-      return { title: 'Your turn (you stepped away)', sub: `${cover ? `${cover.name} is playing your turn for you.` : "The bot's got it."} Hit I'm back or roll to take over.` };
+      return { title: t('Your turn (you stepped away)'), sub: cover ? t("{name} is playing for you. Hit I'm back or roll to take over.", { name: cover.name }) : t("The bot's got it. Hit I'm back or roll to take over.") };
     }
-    if (seats[mySeat]?.idle) return { title: 'Your turn!', sub: "You ran out of time, so we've been playing for you. Make a move to take back over." };
+    if (seats[mySeat]?.idle) return { title: t('Your turn!'), sub: t("You ran out of time, so we've been playing for you. Make a move to take back over.") };
     return game.phase === 'roll'
-      ? { title: 'Your turn!', sub: `Roll the dice${helpText}` }
-      : { title: `You rolled a ${game.die}`, sub: `Pick a glowing marble${helpText}${FINE_POINTER ? ` (or 1-${game.spec?.marbles || 5} / Tab, then Enter)` : ''}` };
+      ? { title: t('Your turn!'), sub: rollPrompt + helpText }
+      : { title: t('You rolled a {die}', { die }), sub: t('Pick a glowing marble') + helpText + (FINE_POINTER ? ` ${t('(or 1-{count} / Tab, then Enter)', { count: game.spec?.marbles || 5 })}` : '') };
   }
   const p = seats[turn];
   if (p?.away && !p.isBot) {
-    return { title: `${p.name} stepped away`, sub: coverFor(game, seats, turn) ? `${nameOf(partnerOf(turn))} ${partnerOf(turn) === mySeat ? 'are' : 'is'} playing for them…` : 'A bot is playing for them…' };
+    return { title: t('{name} stepped away', { name }), sub: coverFor(game, seats, turn) ? t(partnerOf(turn) === mySeat ? '{name} are playing for them…' : '{name} is playing for them…', { name: nameOf(partnerOf(turn)) }) : t('A bot is playing for them…') };
   }
-  if (isAway(p)) return { title: `${p.name} is away`, sub: p.connected ? 'Playing for them until they’re back…' : p.coverGrace > 0 ? 'A bot will cover for them if they don’t reconnect…' : 'The bot is playing for them…' };
+  if (isAway(p)) return { title: t('{name} is away', { name }), sub: t(p.connected ? 'Playing for them until they’re back…' : p.coverGrace > 0 ? 'A bot will cover for them if they don’t reconnect…' : 'The bot is playing for them…') };
   return game.phase === 'roll'
-    ? { title: `${nameOf(turn)}'s turn`, sub: `Rolling…${helpText}` }
-    : { title: `${nameOf(turn)} rolled a ${game.die}`, sub: `Thinking…${helpText}` };
+    ? { title: t("{name}'s turn", { name }), sub: t('Rolling…') + helpText }
+    : { title: t('{name} rolled a {die}', { name, die }), sub: t('Thinking…') + helpText };
 }
 
 export const StartWheel = React.memo(function StartWheel({ contenders, palette, target, spun, landed, elapsedAtMount }) {
@@ -186,6 +189,7 @@ function StartCard({ color: base, children }) {
 }
 
 function StartIntro({ game, seats, mySeat, nameOf, onDismiss }) {
+  const t = useT();
   const { pick } = game;
   const wheel = pick.reason === 'wheel';
   const elapsedAtMount = useRef(Date.now() - pick.t).current;
@@ -221,13 +225,13 @@ function StartIntro({ game, seats, mySeat, nameOf, onDismiss }) {
     <div className={`start-intro${landed ? ' landed' : ''}`} aria-live="polite">
       {wheel && <StartWheel contenders={contenders} palette={palette} target={target} spun={spun} landed={landed} elapsedAtMount={elapsedAtMount} />}
       <StartCard color={color}>
-        <div className="start-kicker">{wheel ? (landed ? 'The wheel says' : 'Who starts?') : 'Champion starts'}</div>
+        <div className="start-kicker">{t(wheel ? (landed ? 'The wheel says' : 'Who starts?') : 'Champion starts')}</div>
         <div className="start-name">
           <span className={`marble-dot${color.rainbow ? ' rainbow' : ''}`} />
-          {landed ? `${starter} start${pick.seat === mySeat ? '' : 's'}!` : 'Spinning…'}
+          {landed ? t(pick.seat === mySeat ? 'You start!' : '{name} starts!', { name: starter }) : t('Spinning…')}
         </div>
-        {landed && <div className="start-sub">Playing on {boardSeat === mySeat ? 'your' : `${nameOf(boardSeat)}'s`} board{ITEMS[board] ? ` · ${ITEMS[board].name}` : ''}</div>}
-        {landed && <button type="button" className="btn secondary start-continue" onClick={onDismiss}>Continue</button>}
+        {landed && <div className="start-sub">{t(boardSeat === mySeat ? 'Playing on your board' : "Playing on {name}'s board", { name: nameOf(boardSeat) })}{ITEMS[board] ? ` · ${ITEMS[board].name}` : ''}</div>}
+        {landed && <button type="button" className="btn secondary start-continue" onClick={onDismiss}>{t('Continue')}</button>}
       </StartCard>
     </div>
   );
@@ -242,6 +246,7 @@ const ROTATE_KEY = 'marralhinha:rotateHint';
 
 // Shown once per device: a portrait phone game gets a nudge toward the roomier landscape layout
 function RotateHint() {
+  const t = useT();
   const [show, setShow] = useState(() => {
     try {
       return !localStorage.getItem(ROTATE_KEY);
@@ -262,12 +267,12 @@ function RotateHint() {
   }, [show, dismiss]);
   if (!show) return null;
   return (
-    <button type="button" className="rotate-hint" onClick={dismiss} aria-label="Turn your phone sideways for a bigger board. Tap to dismiss.">
+    <button type="button" className="rotate-hint" onClick={dismiss} aria-label={t('Turn your phone sideways for a bigger board. Tap to dismiss.')}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="7" y="3" width="10" height="16" rx="2" />
         <path d="M3 14a8 8 0 0 0 6 7M21 10a8 8 0 0 0-6-7" />
       </svg>
-      <span>Turn sideways for a bigger board</span>
+      <span>{t('Turn sideways for a bigger board')}</span>
       <Close />
     </button>
   );
@@ -323,6 +328,7 @@ function TurnClock({ deadline, total }) {
 }
 
 export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, clock, viewing, onView, onStats, mini = false, fullPlate = false, pixel }) {
+  const t = useT();
   const color = useRainbowColor(player?.color || game?.colors?.[seat] || SEAT_COLORS[seat]);
   const home = homeCount(game.marbles[seat]);
   const isTurn = game.phase !== 'over' && activeSeat === seat;
@@ -336,8 +342,8 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const badges = (
     <>
       <TagBadges tags={player?.tags} badges={player?.badges} small />
-      {player?.isBot && <span className="badge">bot</span>}
-      {isAway(player) && <span className="badge warn">{player.away ? 'brb' : 'away'}</span>}
+      {player?.isBot && <span className="badge">{t('bot')}</span>}
+      {isAway(player) && <span className="badge warn">{player.away ? t('brb') : t('away')}</span>}
     </>
   );
   const pips = (
@@ -403,6 +409,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
 // Dev-only: swap the whole table's board, or force anyone's marble, dice and kill effect skins mid-game
 const TROLL_SLOTS = { marble: 'marbles', dice: 'dice', fx: 'kill effect', trail: 'move trail' };
 export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, game, mySeat = -1, onShoot, onUnshoot, onStunt, onBitStart, startOpen = false }) {
+  const t = useT();
   const [open, setOpen] = useState(startOpen);
   const [tab, setTab] = useState('board');
   const [edit, setEdit] = useState(null);
@@ -479,7 +486,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
               <div className="dev-head">
                 <h2>Dev tools</h2>
                 <TagBadge tag="dev" small />
-                <button className="icon-close" onClick={() => setOpen(false)} aria-label="Close">
+                <button className="icon-close" onClick={() => setOpen(false)} aria-label={t('Close')}>
                   <Close />
                 </button>
               </div>
@@ -525,7 +532,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                     <div className="board-picker-head">
                       <span>The hit</span>
                       <button className="btn tiny ghost" onClick={() => setBit(null)}>
-                        Back
+                        {t('Back')}
                       </button>
                     </div>
                     <HitTab
@@ -550,7 +557,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                     <div className="board-picker-head">
                       <span>Who eats the storm?</span>
                       <button className="btn tiny ghost" onClick={() => setBit(null)}>
-                        Back
+                        {t('Back')}
                       </button>
                     </div>
                     <div className="bit-list duo">
@@ -579,7 +586,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                       </span>
                       <span className="troll-actions">
                         <button className="btn tiny ghost" onClick={() => setEdit(null)}>
-                          Back
+                          {t('Back')}
                         </button>
                         <button className="btn tiny ghost" onClick={() => onColor?.({ seat: edit.seat, color: null })}>
                           Default ({SEAT_COLORS[edit.seat].name})
@@ -609,10 +616,10 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                         aria-checked={!!seatColor(edit.seat).rainbow}
                         className={`board-option${seatColor(edit.seat).rainbow ? ' on' : ''}`}
                         onClick={() => onColor?.({ seat: edit.seat, color: 'rainbow' })}
-                        title="Rainbow"
+                        title={t('Rainbow')}
                       >
                         <span className="marble-dot rainbow" />
-                        <span>Rainbow</span>
+                        <span>{t('Rainbow')}</span>
                       </button>
                     </div>
                     <label className="dev-hex-picker">
@@ -630,7 +637,7 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                       </span>
                       <span className="troll-actions">
                         <button className="btn tiny ghost" onClick={() => setEdit(null)}>
-                          Back
+                          {t('Back')}
                         </button>
                         <button className="btn tiny ghost" onClick={() => onSkin(edit.seat, edit.slot, null)}>
                           Their own {slotLabel}
@@ -726,6 +733,7 @@ function SpectatorFloaters({ floaters }) {
 
 // Eye with a count when anyone is watching; hover, focus or tap lists who
 function Spectators({ spectators, playerId }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const watching = spectators.filter((p) => p.connected);
   if (!watching.length) return null;
@@ -741,7 +749,7 @@ function Spectators({ spectators, playerId }) {
         {watching.map((p) => (
           <div key={p.id} className="spectators-name">
             {p.name}
-            {p.id === playerId && <span className="muted"> (you)</span>}
+            {p.id === playerId && <span className="muted"> {t('(you)')}</span>}
           </div>
         ))}
       </div>
@@ -750,6 +758,7 @@ function Spectators({ spectators, playerId }) {
 }
 
 function RoomCode({ code }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -760,13 +769,14 @@ function RoomCode({ code }) {
     } catch {}
   };
   return (
-    <button type="button" className={`room-pill${copied ? ' copied' : ''}`} onClick={copy} title="Copy room code" aria-label={`Room code ${code}, click to copy`}>
-      {copied ? 'Copied!' : code}
+    <button type="button" className={`room-pill${copied ? ' copied' : ''}`} onClick={copy} title={t('Copy room code')} aria-label={`Room code ${code}, click to copy`}>
+      {copied ? t('Copied!') : code}
     </button>
   );
 }
 
 export function ReactionBar({ onReact, spam = false, emotes = [], inline = false, collapse = false, emotesOnly = false }) {
+  const t = useT();
   const [panel, setPanel] = useState(inline ? (emotesOnly ? 'emotes' : 'chat') : null);
   const [cooling, setCooling] = useState(false);
   useEffect(() => {
@@ -784,14 +794,14 @@ export function ReactionBar({ onReact, spam = false, emotes = [], inline = false
     <div className={`reactions${panel ? ' open' : ''}${inline ? ' inline' : ''}`}>
       <div className="reactions-toggles">
         {!emotesOnly && (
-          <button className={`icon-btn reactions-toggle${panel === 'chat' ? ' on' : ''}`} onClick={() => toggle('chat')} aria-label="Quick chat" title="Quick chat" aria-expanded={panel === 'chat'}>
+          <button className={`icon-btn reactions-toggle${panel === 'chat' ? ' on' : ''}`} onClick={() => toggle('chat')} aria-label={t('Quick chat')} title={t('Quick chat')} aria-expanded={panel === 'chat'}>
             <Chat />
-            {inline && <span>Quick chat</span>}
+            {inline && <span>{t('Quick chat')}</span>}
           </button>
         )}
-        <button className={`icon-btn reactions-toggle${panel === 'emotes' ? ' on' : ''}`} onClick={() => toggle('emotes')} aria-label="Emotes" title="Emotes" aria-expanded={panel === 'emotes'}>
+        <button className={`icon-btn reactions-toggle${panel === 'emotes' ? ' on' : ''}`} onClick={() => toggle('emotes')} aria-label={t('Emotes')} title={t('Emotes')} aria-expanded={panel === 'emotes'}>
           <Smiley />
-          {inline && <span>Emotes</span>}
+          {inline && <span>{t('Emotes')}</span>}
         </button>
       </div>
       {panel === 'chat' && (
@@ -819,6 +829,7 @@ export function ReactionBar({ onReact, spam = false, emotes = [], inline = false
 // Final table: winners first, then by marbles home; each player's awards ride on their own row.
 // Awards are shuffled once per mount so the pop-in order varies game to game but never mid-screen.
 export function Standings({ game, seats, mySeat, onPlayerStats }) {
+  const t = useT();
   const [awards] = useState(() => computeAwards(game));
   const won = (s) => !!game.winners?.includes(s);
   const order = [...game.active].sort((a, b) => won(b) - won(a) || homeCount(game.marbles[b]) - homeCount(game.marbles[a]));
@@ -844,9 +855,9 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
             <span className="marble-dot" />
             <span className="win-player-main">
               <span className="win-player-head">
-                <span className="win-player-name">{s === mySeat ? 'You' : p?.name || col.name}</span>
+                <span className="win-player-name">{s === mySeat ? t('You') : p?.name || col.name}</span>
                 <TagBadges tags={p?.tags} badges={p?.badges} small />
-                {p?.isBot && <span className="badge">bot</span>}
+                {p?.isBot && <span className="badge">{t('bot')}</span>}
               </span>
               {mine.length > 0 && (
                 <span className="win-player-awards">
@@ -860,7 +871,7 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
               )}
             </span>
             <span className="win-player-side">
-              {won(s) && <span className="win-player-won">won</span>}
+              {won(s) && <span className="win-player-won">{t('won')}</span>}
               {marbles.length > 0 && (
                 <span className="pips" aria-label={`${home} of ${marbles.length} marbles home`}>
                   {marbles.map((_, i) => (
@@ -877,14 +888,15 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
 }
 
 export function WinCard({ cardRef, activity = false, wide = false, local = false, game, seats, mySeat, nameOf, isHost, coins = 0, rematch = null, playerId = null, onAction, onShop, onLeave, onViewBoard, onPlayerStats }) {
+  const t = useT();
   const [revealed, setRevealed] = useState(false);
   const reward = game.rewards?.[mySeat];
   const iWon = !local && !!game.winners?.includes(mySeat);
   const chests = Math.floor(coins / BOX_PRICE);
-  const title = iWon ? (game.winners.length > 1 ? 'You and your partner win!' : 'You win!') : `${game.winners.map(nameOf).join(' & ')} win${game.winners.length === 1 ? 's' : ''}`;
+  const title = iWon ? t(game.winners.length > 1 ? 'You and your partner win!' : 'You win!') : t(game.winners.length === 1 ? '{name} wins' : '{name} win', { name: game.winners.map(nameOf).join(' & ') });
   const nameOfId = (id) => {
     const s = seats.findIndex((p) => p?.id === id);
-    return s === mySeat ? 'You' : s >= 0 ? seats[s]?.name : null;
+    return s === mySeat ? t('You') : s >= 0 ? seats[s]?.name : null;
   };
   const voters = (rematch?.voters || []).map(nameOfId).filter(Boolean);
   const pending = (rematch?.pending || []).map(nameOfId).filter(Boolean);
@@ -902,69 +914,68 @@ export function WinCard({ cardRef, activity = false, wide = false, local = false
           })}
         </div>
         <div className="win-headline">
-          <div className="win-kicker">{iWon ? 'Victory!' : 'Game over'}</div>
+          <div className="win-kicker">{iWon ? t('Victory!') : t('Game over')}</div>
           <h2>{title}</h2>
         </div>
         <div className="win-meta">
-          {game.mode === 'teams' ? 'Teams' : 'Free-for-all'} · {game.variant === 'blitz' ? 'Blitz' : 'Classic'}
+          {game.mode === 'teams' ? t('Teams') : t('Free-for-all')} · {game.variant === 'blitz' ? 'Blitz' : t('Classic')}
         </div>
       </div>
       {reward && (
         <div className="win-payout">
-          <div className="win-section-label">Your payout</div>
+          <div className="win-section-label">{t('Your payout')}</div>
           <Rewards reward={reward} onRevealed={() => setRevealed(true)} />
           {/* Holds its slot but stays hidden until the payout counts in, so the offer reflects what you just earned */}
           {chests > 0 && (
             <button className={`btn secondary block open-box-cta${revealed ? '' : ' pending'}`} onClick={onShop}>
-              You can afford {chests > 1 ? `${chests} chests` : 'a chest'}! Open one
+              {t(chests > 1 ? 'You can afford {count} chests! Open one' : 'You can afford a chest! Open one', { count: chests })}
             </button>
           )}
         </div>
       )}
       <div className="win-social">
-        <div className="win-section-label">Standings</div>
+        <div className="win-section-label">{t('Standings')}</div>
         <Standings game={game} seats={seats} mySeat={mySeat} onPlayerStats={onPlayerStats} />
       </div>
       <div className="win-actions">
         {isHost ? (
           <button className="btn primary big block play-btn" onClick={() => onAction('game:rematch')}>
-            Play again
+            {t('Play again')}
           </button>
         ) : mySeat >= 0 ? (
           <button
             className={`btn big block play-btn ${iVoted ? 'secondary' : 'primary'}`}
             onClick={() => onAction('game:rematch')}
-            title={iVoted ? 'Click again to back out' : 'Vote for another round; it starts the moment everyone is in'}
+            title={iVoted ? t('Click again to back out') : t('Vote for another round; it starts the moment everyone is in')}
             aria-pressed={iVoted}
           >
-            {iVoted ? `You're in! (${voters.length}/${needed})` : 'Rematch'}
+            {iVoted ? t("You're in! ({votes}/{total})", { votes: voters.length, total: needed }) : t('Rematch')}
           </button>
         ) : openSeat >= 0 ? (
-          <button className="btn primary big block play-btn" onClick={() => onAction('lobby:seat', { seat: openSeat })} title="Grab an open seat and you'll be in the next round">
-            Take a seat
+          <button className="btn primary big block play-btn" onClick={() => onAction('lobby:seat', { seat: openSeat })} title={t("Grab an open seat and you'll be in the next round")}>
+            {t('Take a seat')}
           </button>
         ) : (
-          <div className="waiting">Waiting for the host to start another round…</div>
+          <div className="waiting">{t('Waiting for the host to start another round…')}</div>
         )}
         {voters.length > 0 && (
           <div className="win-rematch" aria-live="polite">
-            <b>{voters.join(' · ')}</b>
-            {` ${voters.length === 1 ? 'wants' : 'want'} a rematch`}
-            {pending.length > 0 && <span className="win-rematch-wait"> · waiting on {pending.length === 1 ? pending[0] : `${pending.length} more`}</span>}
+            {t(voters.length === 1 ? '{name} wants a rematch' : '{name} want a rematch', { name: voters.join(' · ') })}
+            {pending.length > 0 && <span className="win-rematch-wait"> · {t(pending.length === 1 ? 'waiting on {name}' : 'waiting on {count} more', { name: pending[0], count: pending.length })}</span>}
           </div>
         )}
         <div className={`win-minor${onLeave ? '' : ' single'}`}>
           <button className="btn ghost" onClick={onViewBoard}>
-            View board
+            {t('View board')}
           </button>
           {mySeat >= 0 && !local && (
-            <button className="btn ghost" onClick={() => onAction('lobby:spectate')} title="Step down and just watch the next round">
-              Spectate
+            <button className="btn ghost" onClick={() => onAction('lobby:spectate')} title={t('Step down and just watch the next round')}>
+              {t('Spectate')}
             </button>
           )}
           {onLeave && (
             <button className="btn ghost" onClick={onLeave}>
-              Leave
+              {t('Leave')}
             </button>
           )}
         </div>
@@ -974,6 +985,7 @@ export function WinCard({ cardRef, activity = false, wide = false, local = false
 }
 
 export function Rewards({ reward, onRevealed }) {
+  const t = useT();
   const [shownLines, setShownLines] = useState(0);
   const payout = reward ? reward.lines.map((l) => `${l.label}:${l.amount}`).join('|') : '';
   const lineCount = reward?.lines.length || 0;
@@ -1014,7 +1026,7 @@ export function Rewards({ reward, onRevealed }) {
         <div className={`reward-celebrate reward-levelup${done ? ' shown' : ''}`}>
           <span className="level-badge">{reward.level}</span>
           <span>
-            <b>Level up!</b> You're now level {reward.level}.
+            <b>{t('Level up!')}</b> {t("You're now level {level}.", { level: reward.level })}
           </span>
         </div>
       )}
@@ -1035,7 +1047,7 @@ export function Rewards({ reward, onRevealed }) {
         </div>
       )}
       <div className="reward-total">
-        <span>You earned</span>
+        <span>{t('You earned')}</span>
         <Coins amount={total} />
       </div>
     </div>
@@ -1043,6 +1055,7 @@ export function Rewards({ reward, onRevealed }) {
 }
 
 export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat }) {
+  const t = useT();
   const { game, seats } = room;
   const local = !!room.local;
   const mySeat = seats.findIndex((p) => p && p.id === playerId);
@@ -1072,7 +1085,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
 
   // Results name the players who finished the game, not whoever grabbed a freed seat afterwards
   const over = game.phase === 'over';
-  const nameOf = useCallback((s) => ((s === mySeat && !local) ? 'You' : (over ? game.names?.[s] : seats[s]?.name) || SEAT_COLORS[s].name), [mySeat, local, seats, over, game.names]);
+  const nameOf = useCallback((s) => ((s === mySeat && !local) ? t('You') : (over ? game.names?.[s] : seats[s]?.name) || t(SEAT_COLORS[s]?.name)), [mySeat, local, seats, over, game.names, t]);
   // While the start wheel spins, nothing may hint at who it picked
   const masked = startPending && game.pick?.reason === 'wheel';
   const announcements = useAnnouncements(game, mySeat, nameOf, local, masked);
@@ -1163,7 +1176,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const needsMe = myTurn && !meAway && !startPending;
   useEffect(() => {
     const apply = () => {
-      document.title = needsMe && document.hidden ? `Your turn · ${APP_TITLE}` : APP_TITLE;
+      document.title = needsMe && document.hidden ? `${t('Your turn')} · ${APP_TITLE}` : APP_TITLE;
     };
     apply();
     document.addEventListener('visibilitychange', apply);
@@ -1171,9 +1184,9 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       document.removeEventListener('visibilitychange', apply);
       document.title = APP_TITLE;
     };
-  }, [needsMe]);
+  }, [needsMe, t]);
 
-  const status = statusFor({ game, seats, mySeat, nameOf, rollPending, startPending, local, stuck, handoff, table: !!room.table, paused, isAdmin });
+  const status = statusFor({ t, game, seats, mySeat, nameOf, rollPending, startPending, local, stuck, handoff, table: !!room.table, paused, isAdmin, touchRoll: canRoll && !autoRoll && !FINE_POINTER });
   const badge = stuck ? game.lastRoll : game.phase === 'move' && !rollPending ? { die: game.die, seat: game.turn } : null;
   // Faces Red during the start wheel; bot turns stay facing the last human since nobody sits there
   const tableSide = !local || !room.table ? null : startPending ? 'bottom' : TABLE_SIDES[seats[activeSeat]?.isBot ? Math.max(mySeat, 0) : activeSeat];
@@ -1236,17 +1249,17 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       )}
       <div className="action-text">
         <div className="action-title">{status.title}</div>
-        <div className="action-sub">{canRoll && !autoRoll && !FINE_POINTER ? status.sub.replace(/^Roll the dice/, 'Tap the board or hit Roll') : status.sub}</div>
+        <div className="action-sub">{status.sub}</div>
       </div>
       {mySeat >= 0 && game.phase !== 'over' && (
-        <button className={`roll-btn${canRoll ? ' ready' : ''}${autoRoll ? ' auto' : ''}`} disabled={!canRoll} onClick={roll} title={autoRoll ? 'Auto-roll is on (change in Settings)' : 'Roll (Space)'}>
+        <button className={`roll-btn${canRoll ? ' ready' : ''}${autoRoll ? ' auto' : ''}`} disabled={!canRoll} onClick={roll} title={t(autoRoll ? 'Auto-roll is on (change in Settings)' : 'Roll (Space)')}>
           <DieIcon />
-          <span>{autoRoll && canRoll ? 'Auto' : 'Roll'}</span>
+          <span>{t(autoRoll && canRoll ? 'Auto' : 'Roll')}</span>
         </button>
       )}
       {game.phase === 'over' && (
         <button className="btn primary" onClick={() => setShowOver(true)}>
-          Results
+          {t('Results')}
         </button>
       )}
     </div>
@@ -1256,8 +1269,8 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     <div className="brand-chip">
       <span className="brand">Marralhinha</span>
       {!room.activity && !local && <RoomCode code={room.code} />}
-      {local && <span className="room-pill local-pill">{room.table ? 'Round the table' : 'Pass & play'}</span>}
-      {mySeat < 0 && !local && <span className="badge">Spectating</span>}
+      {local && <span className="room-pill local-pill">{t(room.table ? 'Round the table' : 'Pass & play')}</span>}
+      {mySeat < 0 && !local && <span className="badge">{t('Spectating')}</span>}
       {!local && <Coins amount={coins} className="hud-coins" />}
     </div>
   );
@@ -1291,7 +1304,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     />
   );
   const cameraBtn = (
-    <button className={`icon-btn${cameraOff ? ' attention' : ''}`} onClick={onResetView} aria-label="Reset camera" title="Reset camera">
+    <button className={`icon-btn${cameraOff ? ' attention' : ''}`} onClick={onResetView} aria-label={t('Reset camera')} title={t('Reset camera')}>
       <Camera />
     </button>
   );
@@ -1340,36 +1353,36 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     <>
       {canCover && (
         <div className="away-banner cover" role="status">
-          <div className="away-title">{partner.name} stepped away</div>
-          <div className="away-sub">{coverOn ? "You're playing their turns." : 'A bot is playing their turns.'}</div>
+          <div className="away-title">{t('{name} stepped away', { name: partner.name })}</div>
+          <div className="away-sub">{coverOn ? t("You're playing their turns.") : t('A bot is playing their turns.')}</div>
           <button className="btn primary" onClick={() => onAction('game:cover', { on: !coverOn })}>
-            {coverOn ? 'Let the bot play' : `Play for ${partner.name}`}
+            {coverOn ? t('Let the bot play') : t('Play for {name}', { name: partner.name })}
           </button>
         </div>
       )}
       {paused && (
         <div className="away-banner" role="status">
-          <div className="away-title">Game paused</div>
+          <div className="away-title">{t('Game paused')}</div>
           <div className="away-sub">
-            Everyone stepped away, so nothing moves until someone's back.
-            {pauseMins && ` The table closes in ${pauseMins} min if nobody returns.`}
+            {t("Everyone stepped away, so nothing moves until someone's back.")}
+            {pauseMins && ` ${t('The table closes in {minutes} min if nobody returns.', { minutes: pauseMins })}`}
           </div>
           {meAway && (
             <button className="btn primary big" onClick={() => setAway(false)}>
-              I'm back
+              {t("I'm back")}
             </button>
           )}
         </div>
       )}
       {meAway && !paused && !local && game.phase !== 'over' && (
         <div className="away-banner" role="status">
-          <div className="away-title">You stepped away</div>
+          <div className="away-title">{t('You stepped away')}</div>
           <div className="away-sub">
-            {partnerCovers ? `${partner.name} is playing your turn for you.` : 'The bot is playing your turns.'}
-            {!isAdmin && " If the bot plays more than half your turns this game, you won't earn rewards."}
+            {partnerCovers ? t('{name} is playing your turn for you.', { name: partner.name }) : t('The bot is playing your turns.')}
+            {!isAdmin && ` ${t("If the bot plays more than half your turns this game, you won't earn rewards.")}`}
           </div>
           <button className="btn primary big" onClick={() => setAway(false)}>
-            I'm back
+            {t("I'm back")}
           </button>
         </div>
       )}
@@ -1424,7 +1437,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
         {portrait && !startPending && !room.activity && game.phase !== 'over' && <RotateHint />}
 
         <div className="hud-bottom">
-          <button type="button" className="icon-btn more-btn" onClick={() => setSheetOpen(true)} aria-label={local ? 'Menu' : 'Menu, chat and emotes'} aria-expanded={sheetOpen} title="Menu">
+          <button type="button" className="icon-btn more-btn" onClick={() => setSheetOpen(true)} aria-label={local ? t('Menu') : t('Menu, chat and emotes')} aria-expanded={sheetOpen} title={t('Menu')}>
             <Dots />
             {unread > 0 && <span className="unread">{unread}</span>}
           </button>
@@ -1436,24 +1449,24 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
             {canAway && (
               <button type="button" className={`sheet-tool${meAway ? ' on' : ''}`} onClick={fromSheet(() => setAway(!meAway))} aria-pressed={meAway}>
                 <Coffee />
-                <span>{meAway ? "I'm back" : 'Step away'}</span>
+                <span>{meAway ? t("I'm back") : t('Step away')}</span>
               </button>
             )}
             <SettingsButton className="sheet-tool" label onReport={local ? undefined : onReport} />
             <button type="button" className="sheet-tool" onClick={fromSheet(() => setRulesOpen(true))}>
               <Help />
-              <span>How to play</span>
+              <span>{t('How to play')}</span>
             </button>
             {onLeave && (
               <button type="button" className="sheet-tool" onClick={fromSheet(onLeave)}>
                 <Exit />
-                <span>Leave</span>
+                <span>{t('Leave')}</span>
               </button>
             )}
             {canEnd && (
               <button type="button" className="sheet-tool" onClick={fromSheet(endTable)}>
                 <Exit />
-                <span>End game</span>
+                <span>{t('End game')}</span>
               </button>
             )}
           </div>
@@ -1492,16 +1505,16 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           {devPicker}
           <SettingsButton onReport={local ? undefined : onReport} />
           {cameraBtn}
-          <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label="How to play" title="How to play">
+          <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />
           </button>
           {onLeave && (
-            <button className="icon-btn" onClick={onLeave} aria-label="Leave game" title="Leave game">
+            <button className="icon-btn" onClick={onLeave} aria-label={t('Leave game')} title={t('Leave game')}>
               <Exit />
             </button>
           )}
           {canEnd && (
-            <button className="icon-btn" onClick={endTable} aria-label="End game for everyone" title="End game for everyone">
+            <button className="icon-btn" onClick={endTable} aria-label={t('End game for everyone')} title={t('End game for everyone')}>
               <Exit />
             </button>
           )}
@@ -1517,7 +1530,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
         <div className="hud-right">
           {!local && <Spectators spectators={room.spectators || []} playerId={playerId} />}
           {canAway && (
-            <button className={`icon-btn away-btn${meAway ? ' on' : ''}`} onClick={() => setAway(!meAway)} aria-pressed={meAway} title={meAway ? "I'm back (B)" : 'Step away: the bot plays for you (B)'} aria-label={meAway ? "I'm back" : 'Step away'}>
+            <button className={`icon-btn away-btn${meAway ? ' on' : ''}`} onClick={() => setAway(!meAway)} aria-pressed={meAway} title={meAway ? t("I'm back (B)") : t('Step away: the bot plays for you (B)')} aria-label={meAway ? t("I'm back") : t('Step away')}>
               <Coffee />
             </button>
           )}

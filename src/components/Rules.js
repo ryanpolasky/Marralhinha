@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Credit } from './About';
 import { Close } from './Icons';
 import { RING, HOME, BASE, SEAT_COLORS, BASE_TRAY } from '../game/geometry';
+import { useT } from '../i18n';
 import { Arrow, BoardArt, Coin, Defs, Die, Dish, Label, Marble, Mark, PingMark, Ring, RowArt, Trail, rowAt } from './TutorialArt';
 
 const RED = SEAT_COLORS[0];
@@ -40,28 +41,28 @@ const SLIDES = [
     title: 'Sixes roll again',
     text: 'Roll a 6 and you get another roll once you have moved, even if nothing could move. Anything else, and the turn passes to the next player.',
     // Reads left to right as a timeline: 6, move, roll again; a non-6 ends the turn
-    art: (id) => (
+    art: (id, t) => (
       <svg className="tutorial-art" viewBox="-0.6 -2.6 12.4 5.3" role="img" aria-hidden="true">
         <Defs id={id} />
         <Die at={[0, 1.2]} value={6} size={2} />
         <Label at={[1.75, 1.2]} size={0.5}>
-          move…
+          {t('move…')}
         </Label>
         <Arrow from={[-0.3, 2.45]} to={[-0.3, 4.35]} bend={-0.7} color="#ffd166" width={0.16} />
         <Label at={[-1.75, 3.4]} color="#ffd166" size={0.62}>
-          roll again!
+          {t('roll again!')}
         </Label>
         <Die at={[0, 5.6]} value={4} size={2} />
         <Label at={[1.75, 5.6]} size={0.5}>
-          move…
+          {t('move…')}
         </Label>
         <Arrow from={[-0.3, 6.85]} to={[-0.3, 8.85]} bend={-0.7} color="#9fb3b8" width={0.13} dashed />
         <Label at={[-1.75, 7.85]} color="#9fb3b8" size={0.5}>
-          turn passes
+          {t('turn passes')}
         </Label>
         <Marble id={id} seat={1} at={[0, 10.2]} r={0.72} />
         <Label at={[1.75, 10.2]} size={0.5} color={SEAT_COLORS[1].light}>
-          next player
+          {t('next player')}
         </Label>
       </svg>
     ),
@@ -69,7 +70,7 @@ const SLIDES = [
   {
     title: 'Capture!',
     text: "Land exactly on an opponent's marble to knock it all the way back to its dish.",
-    art: (id) => (
+    art: (id, t) => (
       <RowArt id={id} holes={6} height={5.4} extra={2.6}>
         {/* The roll sits up top; the captured marble visibly flies into its own (blue) dish */}
         <Die at={[-1.75, 8.7]} value={3} size={1.2} />
@@ -80,7 +81,7 @@ const SLIDES = [
         <Marble id={id} seat={1} at={[1.55, 8.7]} r={0.34} ghost />
         <Arrow from={rowAt(4, 0.5)} to={[1.3, 7.75]} bend={0.7} color={SEAT_COLORS[1].light} width={0.12} dashed />
         <Label at={[2.2, 4.4]} size={0.52} color={SEAT_COLORS[1].light}>
-          back to its dish!
+          {t('back to its dish!')}
         </Label>
       </RowArt>
     ),
@@ -109,7 +110,7 @@ const SLIDES = [
   {
     title: 'The shortcut',
     text: 'On any brass corner except the last one before your home, a 1 or 6 jumps you into the center. From the center, another 1 or 6 drops you on that last corner, right by your home.',
-    art: (id) => (
+    art: (id, t) => (
       <BoardArt id={id} baseMarbles={{ 0: 3, 1: 5, 2: 5, 3: 5 }}>
         {[8, 24, 40].map((i) => (
           <Ring key={i} at={RING[i]} r={0.82} width={0.14} color="#ffd166" />
@@ -120,7 +121,7 @@ const SLIDES = [
         <Marble id={id} seat={0} at={RING[24]} />
         <Marble id={id} seat={0} at={RING[56]} ghost />
         <Label at={[-3.5, 3.9]} size={1} color="#ffd166">
-          1 or 6
+          {t('1 or 6')}
         </Label>
       </BoardArt>
     ),
@@ -145,13 +146,13 @@ const SLIDES = [
   {
     title: 'Teams (optional)',
     text: "With 4 players the host can switch on teams. Partners sit across from each other and can't capture each other, and once your marbles are home you move your partner's.",
-    art: (id) => (
+    art: (id, t) => (
       <BoardArt id={id} baseMarbles={{ 0: 5, 1: 5, 2: 5, 3: 5 }}>
         <line x1={BASE_TRAY[0][1]} y1={BASE_TRAY[0][0]} x2={BASE_TRAY[2][1]} y2={BASE_TRAY[2][0]} stroke="#ffd166" strokeWidth="0.22" strokeDasharray="0.5 0.35" opacity="0.9" />
         <line x1={BASE_TRAY[1][1]} y1={BASE_TRAY[1][0]} x2={BASE_TRAY[3][1]} y2={BASE_TRAY[3][0]} stroke="#8cc2ff" strokeWidth="0.22" strokeDasharray="0.5 0.35" opacity="0.9" />
         {[0, 1, 2, 3].map((s) => (
           <Label key={s} at={[BASE_TRAY[s][0] + (BASE_TRAY[s][0] > 0 ? 2.9 : -2.9), BASE_TRAY[s][1]]} size={0.85} color={s % 2 ? '#8cc2ff' : '#ffd166'}>
-            {s % 2 ? 'Team B' : 'Team A'}
+            {t(s % 2 ? 'Team B' : 'Team A')}
           </Label>
         ))}
       </BoardArt>
@@ -178,7 +179,7 @@ const SLIDES = [
   {
     title: 'Stepping away',
     text: "Need a break? Hit the coffee cup (or B) and your nameplate shows brb while the bot plays your turns. In teams, your partner plays them for you instead. Hit I'm back, or just roll, to jump back in. If everyone steps away, the game pauses until someone's back (the table closes after 20 minutes). The catch: if the bot plays more than half your turns you earn nothing that game, and sixes or captures made for you never count toward your stats.",
-    art: (id) => (
+    art: (id, t) => (
       <svg className="tutorial-art" viewBox="0 -0.2 12 6.6" role="img" aria-hidden="true">
         <Defs id={id} />
         {/* coffee cup */}
@@ -188,7 +189,7 @@ const SLIDES = [
           <path d="M-0.35,-1.35c0,0.25 0.2,0.35 0.2,0.55M0.2,-1.35c0,0.25 0.2,0.35 0.2,0.55" fill="none" stroke="#9fb3b8" strokeWidth="0.09" strokeLinecap="round" />
         </g>
         <Label at={[3.6, 1.9]} size={0.6} color="#ffe38a">
-          brb
+          {t('brb')}
         </Label>
         <Arrow from={[2.1, 3.3]} to={[2.1, 5.2]} color="#ffd166" width={0.14} />
         {/* bot */}
@@ -201,20 +202,20 @@ const SLIDES = [
           <rect x="-0.4" y="0.2" width="0.8" height="0.12" rx="0.06" fill="#8cc2ff" />
         </g>
         <Label at={[3.6, 6.5]} size={0.5}>
-          bot plays
+          {t('bot plays')}
         </Label>
         <Label at={[2.1, 8.2]} size={0.5} color="#9fb3b8">
-          or
+          {t('or')}
         </Label>
         <Marble id={id} seat={2} at={[2.1, 10]} r={0.62} />
         <Label at={[3.6, 10]} size={0.5} color={SEAT_COLORS[2].light}>
-          partner (2v2)
+          {t('partner (2v2)')}
         </Label>
         {/* the downside */}
         <Coin at={[5.35, 2.4]} size={0.95} />
         <Mark at={[5.75, 2.85]} ok={false} size={0.5} />
         <Label at={[5.4, 7.4]} size={0.5} color="#ff8a8a">
-          bot played over half? no rewards
+          {t('bot played over half? no rewards')}
         </Label>
       </svg>
     ),
@@ -222,21 +223,21 @@ const SLIDES = [
   {
     title: 'Handy tips',
     text: 'Tap a glowing marble to see where it would land; with two options, both show up. Keyboard: Space rolls, Tab then Enter picks a move. Point at a spot and press H to ping it (G to warn), or right-click / long-press. Drag to spin the board, right-drag or two fingers to pan, scroll to zoom (the camera button takes you back), and use the chat to trash talk.',
-    art: (id) => (
+    art: (id, t) => (
       <BoardArt id={id} view="-2.4 -3.2 12 9.8" dishes={[0, 1]} baseMarbles={{ 0: 3, 1: 4 }}>
         <Ring at={RING[8]} r={0.62} width={0.12} color="#ffe066" />
         <Marble id={id} seat={0} at={RING[8]} />
         <Marble id={id} seat={0} at={RING[14]} ghost />
         <Marble id={id} seat={0} at={[0, 0]} ghost />
         <Label at={[RING[14][0] - 1.1, RING[14][1]]} size={0.6}>
-          Move 6
+          {t('Move 6')}
         </Label>
         <Label at={[-1.05, 0]} size={0.6} color="#ffd166">
-          Shortcut
+          {t('Shortcut')}
         </Label>
         <PingMark at={RING[5]} color={SEAT_COLORS[1].light} />
         <Label at={[RING[5][0] + 1.1, RING[5][1]]} size={0.55} color={SEAT_COLORS[1].light}>
-          ping (H)
+          {t('ping (H)')}
         </Label>
       </BoardArt>
     ),
@@ -244,6 +245,7 @@ const SLIDES = [
 ];
 
 export function RulesModal({ onClose }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const touch = useRef(null);
@@ -271,7 +273,7 @@ export function RulesModal({ onClose }) {
       <div
         className="panel modal rules-modal"
         role="dialog"
-        aria-label="How to play"
+        aria-label={t('How to play')}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => (touch.current = e.clientX)}
         onPointerUp={(e) => {
@@ -282,39 +284,39 @@ export function RulesModal({ onClose }) {
         }}
       >
         <div className="tutorial-head">
-          <h2>How to play</h2>
+          <h2>{t('How to play')}</h2>
           <span className="muted">
             {index + 1} / {SLIDES.length}
           </span>
-          <button className="icon-close" onClick={onClose} aria-label="Close">
+          <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
             <Close />
           </button>
         </div>
         <div key={index} className={`tutorial-slide ${direction > 0 ? 'from-right' : 'from-left'}`}>
-          <div className="tutorial-visual">{slide.art(`tut${index}`)}</div>
+          <div className="tutorial-visual">{slide.art(`tut${index}`, t)}</div>
           <div className="tutorial-copy">
-            <h3>{slide.title}</h3>
-            <p>{slide.text}</p>
+            <h3>{t(slide.title)}</h3>
+            <p>{t(slide.text)}</p>
           </div>
         </div>
-        <div className="tutorial-dots" role="tablist" aria-label="Tutorial steps">
+        <div className="tutorial-dots" role="tablist" aria-label={t('Tutorial steps')}>
           {SLIDES.map((s, i) => (
-            <button key={s.title} role="tab" aria-selected={i === index} aria-label={s.title} className={`tutorial-dot${i === index ? ' on' : ''}`} onClick={() => go(i)} />
+            <button key={s.title} role="tab" aria-selected={i === index} aria-label={t(s.title)} className={`tutorial-dot${i === index ? ' on' : ''}`} onClick={() => go(i)} />
           ))}
         </div>
         <div className="tutorial-nav">
           <Credit />
           <div className="tutorial-buttons">
             <button className="btn ghost" onClick={() => go(index - 1)} disabled={index === 0}>
-              Back
+              {t('Back')}
             </button>
             {index < last ? (
               <button className="btn primary" onClick={() => go(index + 1)}>
-                Next
+                {t('Next')}
               </button>
             ) : (
               <button className="btn primary" onClick={onClose}>
-                Let's play!
+                {t("Let's play!")}
               </button>
             )}
           </div>
@@ -325,12 +327,13 @@ export function RulesModal({ onClose }) {
   );
 }
 
-export default function RulesButton({ className = 'btn ghost', children = 'How to play' }) {
+export default function RulesButton({ className = 'btn ghost', children }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)} aria-label="How to play">
-        {children}
+      <button className={className} onClick={() => setOpen(true)} aria-label={t('How to play')}>
+        {children ?? t('How to play')}
       </button>
       {open && <RulesModal onClose={() => setOpen(false)} />}
     </>
