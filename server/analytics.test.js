@@ -65,6 +65,24 @@ test('the new-since watermark flags real accounts made after the last check', ()
   assert.equal(accounts.newCount(), 1, 'an account is still new once it becomes a real player');
 });
 
+test('the latest Discord locale survives older sessions resuming and the newest session signing out', () => {
+  const { accounts } = setup();
+  const guest = accounts.createUser({ name: 'Guest' });
+  const browserToken = accounts.createSession(guest.id, { browserLocale: 'tr' });
+  const user = accounts.loginDiscord({ id: '123', username: 'Test' }, guest.id);
+  const oldDiscordToken = accounts.createSession(user.id, { discordLocale: 'tr' });
+  const newDiscordToken = accounts.createSession(user.id, { discordLocale: 'pt-BR' });
+
+  accounts.resumeLocale(user.id, oldDiscordToken, 'de-DE');
+  assert.equal(accounts.profile(user.id).locale, 'pt-BR');
+  accounts.resumeLocale(user.id, browserToken, 'es-ES');
+  assert.equal(accounts.profile(user.id).locale, 'pt-BR');
+
+  accounts.deleteSession(newDiscordToken);
+  accounts.resumeLocale(user.id, browserToken, 'es-ES');
+  assert.equal(accounts.profile(user.id).locale, 'pt-BR');
+});
+
 test('analytics snapshot rolls up users, games and coins', () => {
   const { db, accounts, matches, analytics } = setup();
   const me = accounts.createUser({ name: 'Me' });

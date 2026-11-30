@@ -162,7 +162,7 @@ const MIGRATIONS = [
   ['users', 'lucky_picks', 'INTEGER NOT NULL DEFAULT 0'],
   ['users', 'unlucky_picks', 'INTEGER NOT NULL DEFAULT 0'],
   ['users', 'locale', 'TEXT'],
-  ['sessions', 'discord_locale', 'TEXT'],
+  ['users', 'locale_from_discord', 'INTEGER NOT NULL DEFAULT 0'],
   ['match_players', 'roll_count', 'INTEGER'],
   ['match_players', 'six_count', 'INTEGER'],
 ];
@@ -170,7 +170,7 @@ const MIGRATIONS = [
 function migrate(db) {
   for (const [table, column, type] of MIGRATIONS) {
     const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
-    if (columns.length && !columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
   db.exec("UPDATE users SET golden_die_unlocked = 1 WHERE golden_die_unlocked = 0 AND id IN (SELECT user_id FROM inventory WHERE item_id = 'dice.lucky')");
 }

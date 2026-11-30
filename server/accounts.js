@@ -89,8 +89,9 @@ class Accounts {
       ),
       user: db.prepare('SELECT * FROM users WHERE id = ?'),
       userByDiscord: db.prepare('SELECT * FROM users WHERE discord_id = ?'),
-      insertSession: db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, last_used, discord_locale) VALUES (?, ?, ?, ?, ?)'),
-      setLocale: db.prepare('UPDATE users SET locale = ? WHERE id = ? AND locale IS NOT ?'),
+      insertSession: db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, last_used) VALUES (?, ?, ?, ?)'),
+      setDiscordLocale: db.prepare('UPDATE users SET locale = ?, locale_from_discord = 1 WHERE id = ? AND (locale IS NOT ? OR NOT locale_from_discord)'),
+      setBrowserLocale: db.prepare('UPDATE users SET locale = ? WHERE id = ? AND NOT locale_from_discord AND locale IS NOT ?'),
       session: db.prepare('SELECT * FROM sessions WHERE token_hash = ?'),
       touchSession: db.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?'),
       touchUser: db.prepare('UPDATE users SET last_seen = ? WHERE id = ?'),
@@ -185,18 +186,20 @@ class Accounts {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
     const locale = normalizeLocale(discordLocale);
-    this.q.insertSession.run(hashToken(token), userId, now, now, locale);
-    this.noteLocale(userId, locale || normalizeLocale(browserLocale));
+    this.q.insertSession.run(hashToken(token), userId, now, now);
+    if (locale) this.q.setDiscordLocale.run(locale, userId, locale);
+    else this.noteBrowserLocale(userId, browserLocale);
     return token;
   }
 
-  noteLocale(userId, locale) {
-    if (locale) this.q.setLocale.run(locale, userId, locale);
+  noteBrowserLocale(userId, browserLocale) {
+    const locale = normalizeLocale(browserLocale);
+    if (locale) this.q.setBrowserLocale.run(locale, userId, locale);
   }
 
   resumeLocale(userId, token, browserLocale) {
     const session = this.q.session.get(hashToken(token));
-    if (session?.user_id === userId) this.noteLocale(userId, session.discord_locale || normalizeLocale(browserLocale));
+    if (session?.user_id === userId) this.noteBrowserLocale(userId, browserLocale);
   }
 
   userForToken(token) {
