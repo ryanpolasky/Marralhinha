@@ -507,7 +507,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
                   )}
                   {p && !mine && mySeat >= 0 && (isAdmin || !p.isBot) && (
                     <button className="btn tiny secondary" onClick={() => onAction(isAdmin ? 'lobby:forceSwap' : 'lobby:offerSwap', { seat: s })} disabled={!isAdmin && offered?.to === s}>
-                      {isAdmin ? t('Take seat') : offered?.to === s ? 'Offered' : 'Offer swap'}
+                      {isAdmin ? t('Take seat') : t(offered?.to === s ? 'Offered' : 'Offer swap')}
                     </button>
                   )}
                   {p && isHost && p.isBot && (

@@ -137,6 +137,7 @@
   color: #d5dbe4;
   margin: 7px 0 0;
   font-size: 13px;
+  text-wrap: pretty;
 }
 
 .house-rule-short-summary {
@@ -153,6 +154,7 @@
     display: block;
     margin: 0;
     font-size: 13px;
+    text-wrap: pretty;
   }
 
   .house-rule-summary-head > button {
@@ -247,6 +249,12 @@
 
 .portrait-rules-backdrop.modal-backdrop {
   --rules-gutter: 12px;
+}
+
+@media (min-width: 621px) and (min-height: 701px) {
+  .house-rule-backdrop.modal-backdrop {
+    --rules-height: 94dvh;
+  }
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
@@ -347,6 +355,17 @@
 .portrait-rules-controls .lobby-mode {
   text-align: start;
   font-size: 13px;
+}
+
+@media (max-width: 375px) and (orientation: portrait) {
+  .portrait-rules-settings,
+  .portrait-rules-controls .mode-option {
+    font-size: 13px;
+  }
+
+  .portrait-rules-controls .mode-option {
+    padding-inline: 4px;
+  }
 }
 
 @media (orientation: portrait) and (max-height: 700px) {

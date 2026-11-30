@@ -1,6 +1,19 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { LocaleContext } from '../i18n';
 import Lobby from './Lobby';
+
+test('lobby localizes the seat swap button before and after offering', () => {
+  const seats = [{ id: 'p1', name: 'Host', connected: true }, { id: 'p2', name: 'Guest', connected: true }, null, null];
+  const room = { code: 'DEMO', hostId: 'p1', seats, variant: 'classic', turnSeconds: 30 };
+  const lobby = (view) => <LocaleContext.Provider value="es">
+    <Lobby room={view} playerId="p1" onAction={() => {}} onLeave={() => {}} />
+  </LocaleContext.Provider>;
+  const { rerender } = render(lobby(room));
+  expect(screen.getByRole('button', { name: 'Proponer intercambio' })).toBeEnabled();
+  rerender(lobby({ ...room, swapOffers: [{ fromId: 'p1', to: 1 }] }));
+  expect(screen.getByRole('button', { name: 'Propuesta enviada' })).toBeDisabled();
+});
 
 test('short landscape lobby chat shows unread messages and focuses the composer', async () => {
   const matchMedia = window.matchMedia;
