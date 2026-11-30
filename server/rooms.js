@@ -1,6 +1,6 @@
 const { randomBytes, randomInt } = require('crypto');
 const rules = require('../src/shared/rules');
-const { chooseMove } = require('../src/shared/bot');
+const { chooseMove, finishPlacements } = require('../src/shared/bot');
 const { animationMs, TURN_SECONDS, TURN_SECONDS_DEFAULT } = require('../src/shared/timing');
 const { REACTION_KEYS } = require('../src/shared/reactions');
 const { STUNT_KINDS, rockyPath, rollStuntDice, nudgeStuntDice, stuntSeconds, stuntHoldMs } = require('../src/shared/stunts');
@@ -86,6 +86,7 @@ class Room {
     this.turnSeconds = TURN_SECONDS_DEFAULT;
     this.houseRules = {};
     this.humansAtStart = 0;
+    this.placedPlayers = {};
     // Player ids of the last round's winners: one of them starts the rematch on their board
     this.lastWinners = [];
     // Team chat never enters the shared game log; each team's history only goes to that team's devices
@@ -377,8 +378,9 @@ class Room {
     // Hand the host off before the seat becomes a stand-in
     this.passHostFrom(player);
     if (this.game && this.game.phase !== 'over') {
-      this.seats[seat] = { id: player.id, name: `${player.name} (bot)`, isBot: true, connected: true, cosmetics: player.cosmetics, level: player.level, standIn: true };
-      rules.addLog(this.game, `${player.name} left, a bot takes over`, seat);
+      const placed = this.game.placements?.includes(seat);
+      this.seats[seat] = { id: player.id, name: placed ? player.name : `${player.name} (bot)`, isBot: true, connected: true, cosmetics: player.cosmetics, level: player.level, standIn: true };
+      rules.addLog(this.game, placed ? `${player.name} left` : `${player.name} left, a bot takes over`, seat);
     } else this.seats[seat] = null;
     if (!this.anyoneConnected()) this.emptyAt = Date.now();
     this.maybeRematch();
@@ -859,6 +861,7 @@ class Room {
     this.teamLogs = [[], []];
     this.rematchVotes.clear();
     this.diceSnapshot = null;
+    this.placedPlayers = {};
     this.game = rules.createGame(this.seats, { rng: secureDie, teams: this.teams, starter: this.pickStarter(), boardSeat: humans.length === 1 ? humans[0] : null, variant: this.variant, houseRules: this.houseRules });
     if (colors) this.game.colors = colors.map((color, seat) => color || SEAT_COLORS[seat]);
     // Who actually took each seat's turns: rolls = all turns, botRolls = the bot played them (timeouts, away,
@@ -987,7 +990,9 @@ class Room {
       if (this.game.phase !== 'move') throw new UserError('Roll the dice first');
       const mv = this.game.legalMoves.find((m) => m.id === moveId);
       if (!mv) throw new UserError("That move isn't allowed");
+      const placements = this.game.placements?.slice();
       rules.move(this.game, moveId);
+      if (placements) this.game.placements = placements;
       if (this.game.phase === 'over') {
         this.game.winners = null;
         this.game.phase = 'move';
@@ -1037,9 +1042,20 @@ class Room {
 
   afterMove() {
     this.botBanter();
+    const botGame = this.humansAtStart < 2;
+    if (this.game.phase !== 'over') {
+      for (const [rank, seat] of (this.game.placements || []).entries()) {
+        const player = this.seats[seat];
+        if (!player?.userId || player.isBot || this.placedPlayers[seat]) continue;
+        const placed = { seat, userId: player.userId, name: player.name };
+        this.placedPlayers[seat] = placed;
+        const reward = this.hooks.onPlacement?.(this, { player: placed, won: rank === 0, botGame });
+        if (reward) (this.game.placementRewards ??= {})[seat] = reward;
+      }
+    }
     if (this.game.phase === 'over' && !this.game.rewards) {
-      const players = this.seats.map((p, seat) => p && !p.isBot && p.userId && { seat, userId: p.userId }).filter(Boolean);
-      this.game.rewards = this.hooks.onGameOver?.(this, { players, botGame: this.humansAtStart < 2 }) || {};
+      const players = this.seats.map((p, seat) => this.placedPlayers[seat] || (p && !p.isBot && p.userId && { seat, userId: p.userId })).filter(Boolean);
+      this.game.rewards = this.hooks.onGameOver?.(this, { players, botGame }) || {};
     }
   }
 
@@ -1167,12 +1183,31 @@ class Room {
     this.touch();
     this.maybeFireDiceStorm();
     this.updatePause();
+    this.fastFinish();
     this.scheduleAutoplay();
     this.hooks.onChange(this);
   }
 
   get paused() {
     return this.pausedAt !== null;
+  }
+
+  fastFinish() {
+    const { game } = this;
+    if (!game?.placements || game.phase === 'over' || this.paused || this.liveDiceStunt() || game.stuntPrep) return false;
+    const now = Date.now();
+    if (!game.active.every((seat) => {
+      const player = this.seats[seat];
+      return game.placements.includes(seat) || player.isBot ||
+        (!player.connected && player.goneAt != null && now - player.goneAt >= AWAY_GRACE_MS);
+    })) return false;
+    finishPlacements(game, secureDie, (seat, rolled, moved) => {
+      if (this.seats[seat].isBot) return;
+      if (rolled) this.recordRoll(seat, 'bot');
+      if (moved) this.recordMove(seat, 'bot');
+    });
+    this.afterMove();
+    return game.phase === 'over';
   }
 
   // Every connected player stepped away: nothing moves until someone's back

@@ -5,6 +5,35 @@ const rules = require('../src/shared/rules');
 const timing = require('../src/shared/timing');
 const { UFO } = require('../src/shared/stunts');
 
+test('placements fast-finishes bots only after disconnected humans get their grace period', (t) => {
+  const { room } = startedRoom();
+  t.after(() => room.dispose());
+  const third = room.seats.findIndex((p) => !p);
+  room.seats[third] = { name: 'Bot', isBot: true, connected: true };
+  room.houseRules = { placements: true };
+  room.beginGame();
+  const { game } = room;
+  const finisher = room.seats.findIndex((p) => p?.userId === 'u1');
+  const other = room.seats.findIndex((p) => p?.userId === 'u2');
+  game.active = [finisher, other, third];
+  const spec = rules.specOf(game);
+  game.turn = finisher;
+  game.marbles[finisher] = [
+    { zone: 'track', idx: rules.idxOf(finisher, spec.lastTrack, spec) },
+    ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+  ];
+  rules.roll(game, () => 1);
+  room.move('u1', game.legalMoves[0].id);
+  room.detach('u2', 's2');
+  assert.notStrictEqual(game.phase, 'over');
+  room.seats[other].goneAt -= 21000;
+  room.changed();
+  assert.strictEqual(game.phase, 'over');
+  assert.strictEqual(game.placements[0], finisher);
+  assert.deepStrictEqual([...game.placements].sort(), [...game.active].sort());
+  assert.ok(game.played[other].botRolls > 0);
+});
+
 function startedRoom() {
   const reactions = [];
   const room = new Room('TEST', { onChange: () => {}, onReaction: (_, r) => reactions.push(r) });

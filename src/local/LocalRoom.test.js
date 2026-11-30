@@ -35,6 +35,32 @@ test('the local bot scheduler finishes seeded games across all house-rule combin
   }
 });
 
+test('placements fast-finishes the remaining bots after the last human places', () => {
+  const room = new LocalRoom();
+  try {
+    room.action('local:seat', { seat: 2, kind: 'bot' });
+    room.action('local:seat', { seat: 1, kind: 'bot' });
+    room.action('lobby:houseRule', { key: 'placements', enabled: true });
+    room.action('game:start');
+    const { game } = room;
+    const spec = rules.specOf(game);
+    game.turn = 0;
+    game.marbles[0] = [
+      { zone: 'track', idx: rules.idxOf(0, spec.lastTrack, spec) },
+      ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+    ];
+    rules.roll(game, () => 1);
+    room.action('game:move', { moveId: game.legalMoves[0].id });
+    expect(game.phase).toBe('over');
+    expect(game.winners).toEqual([0]);
+    expect(game.placements[0]).toBe(0);
+    expect([...game.placements].sort()).toEqual([0, 1, 2]);
+    expect(loadLocal().game.placements).toEqual(game.placements);
+  } finally {
+    room.dispose();
+  }
+});
+
 function playOut(room) {
   for (let i = 0; i < 20000 && room.game.phase !== 'over'; i++) {
     const { game } = room;

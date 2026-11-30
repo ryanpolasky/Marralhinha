@@ -118,6 +118,11 @@ export class LocalRoom {
   }
 
   changed() {
+    const { game } = this;
+    if (game?.placements && game.phase !== 'over' && this.humans().length &&
+        game.active.every((seat) => game.placements.includes(seat) || this.seats[seat].isBot)) {
+      bot.finishPlacements(game);
+    }
     this.persist();
     this.schedule();
     const view = this.view();

@@ -151,6 +151,16 @@ const rooms = new RoomManager({
       })
     );
   },
+  onPlacement: (room, { player, won, botGame }) => {
+    try {
+      const reward = economy.awardPlacement({ game: room.game, player, won, botGame });
+      if (reward) setTimeout(() => pushProfile(player.userId), 0);
+      return reward;
+    } catch (err) {
+      console.error('[placement rewards]', err);
+      return undefined;
+    }
+  },
   onGameOver: (room, { players, botGame }) => {
     try {
       const { rewards, lucky, unlucky } = transaction(db, () => {

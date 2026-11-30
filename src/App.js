@@ -532,7 +532,7 @@ const App = () => {
     }
     // With another device still in the room, leaving here just hands control to that device
     const onlyDevice = (view?.seats[mySeat]?.devices ?? 1) <= 1;
-    if (mySeat >= 0 && onlyDevice && view?.game && view.game.phase !== 'over') {
+    if (mySeat >= 0 && onlyDevice && view?.game && view.game.phase !== 'over' && !view.game.placements?.includes(mySeat)) {
       const ok = await ask({ title: 'Leave this game?', message: 'A bot will take over your seat and you forfeit the rewards.', confirm: 'Leave game', cancel: 'Keep playing', tone: 'danger' });
       if (!ok) return;
     }

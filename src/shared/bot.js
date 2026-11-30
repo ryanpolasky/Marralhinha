@@ -1,4 +1,4 @@
-const { specOf, progressOf, entryIdx, exitCorner, entryCorners, isFinished, partnerOf } = require('./rules');
+const { specOf, progressOf, entryIdx, exitCorner, entryCorners, isFinished, partnerOf, roll, move } = require('./rules');
 
 function effectiveProgress(seat, pos, spec) {
   if (pos.zone === 'base') return -Math.round(spec.arm / 2);
@@ -53,4 +53,15 @@ function chooseMove(state) {
   return best;
 }
 
-module.exports = { chooseMove };
+function finishPlacements(game, rng, onAction) {
+  const { lastRoll, lastMove } = game;
+  for (let i = 0; i < 12000 && game.phase !== 'over'; i++) {
+    const { turn, phase, lastMove: previousMove } = game;
+    if (phase === 'roll') roll(game, rng);
+    else move(game, chooseMove(game).id);
+    onAction?.(turn, phase === 'roll', game.lastMove !== previousMove);
+  }
+  if (game.phase === 'over') Object.assign(game, { lastRoll, lastMove });
+}
+
+module.exports = { chooseMove, finishPlacements };

@@ -1,7 +1,7 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access */
 import React from 'react';
-import { render } from '@testing-library/react';
-import { StartWheel } from './Game';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { PlacementNotice, StartWheel } from './Game';
 
 const palette = [{ main: '#ff0000' }, { main: '#00ff00', rainbow: true }];
 const props = { contenders: [0, 1], palette, target: 1700, spun: true, landed: false, elapsedAtMount: 0 };
@@ -31,4 +31,26 @@ test('a plain wheel has no animated slice layers', () => {
 test('missing seat colors fall back without adding rainbow layers', () => {
   const { container } = render(<StartWheel {...props} palette={[]} />);
   expect(container.querySelector('.start-wheel-rainbow')).toBeNull();
+});
+
+test('the placement notice shows the settled reward and offers watching or leaving', () => {
+  const proto = HTMLDialogElement.prototype;
+  const { showModal, close } = proto;
+  proto.showModal = function () { this.setAttribute('open', ''); };
+  proto.close = function () { this.removeAttribute('open'); };
+  const onWatch = jest.fn();
+  const onLeave = jest.fn();
+  try {
+    const { unmount } = render(<PlacementNotice rank={2} reward={{ total: 45, xp: 40 }} onWatch={onWatch} onLeave={onLeave} />);
+    const notice = within(screen.getByRole('dialog', { name: 'You placed #2' }));
+    expect(notice.getByText('45 Marbucks · 40 XP')).toBeVisible();
+    fireEvent.click(notice.getByRole('button', { name: 'Keep watching' }));
+    fireEvent.click(notice.getByRole('button', { name: 'Leave game' }));
+    expect(onWatch).toHaveBeenCalledTimes(1);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    unmount();
+  } finally {
+    proto.showModal = showModal;
+    proto.close = close;
+  }
 });

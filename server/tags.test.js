@@ -10,6 +10,8 @@ const { Accounts } = require('./accounts');
 const { Economy, featuredFor, utcDay, botCosmetics } = require('./economy');
 const { catalog, DROPPABLE, BOXES } = require('./catalog');
 const { Matches } = require('./matches');
+const { Room } = require('./rooms');
+const rules = require('../src/shared/rules');
 const discord = require('./discord');
 
 const setup = () => {
@@ -655,6 +657,59 @@ test('only completed games store human-rolled dice, excluding bot and partner co
   room.game.phase = 'over';
   matches.record(room);
   assert.deepEqual({ ...db.prepare('SELECT roll_count, six_count FROM match_players').get() }, { roll_count: 7, six_count: 2 });
+});
+
+test('placements pay once, preserve a placed leaver in history, and exclude an unplaced leaver', (t) => {
+  const { accounts, economy, matches } = setup();
+  const room = new Room('TEST', {
+    onChange: () => {},
+    onPlacement: (r, args) => economy.awardPlacement({ game: r.game, ...args }),
+    onGameOver: (r, args) => {
+      matches.record(r);
+      return economy.awardGame({ game: r.game, ...args });
+    },
+  });
+  t.after(() => room.dispose());
+  const ids = ['Ana', 'Rui', 'Tom', 'Eva'].map((name, index) => {
+    const { id } = accounts.createUser({ name });
+    room.join({ userId: id, name });
+    room.attach(id, `socket-${index}`);
+    return id;
+  });
+  room.setHouseRule(ids[0], 'placements', true);
+  room.start(ids[0]);
+  const game = room.game;
+  const seats = ids.map((id) => room.seats.findIndex((p) => p.userId === id));
+  const finish = (i) => {
+    const seat = seats[i];
+    const spec = rules.specOf(game);
+    game.turn = seat;
+    game.marbles[seat] = [
+      { zone: 'track', idx: rules.idxOf(seat, spec.lastTrack, spec) },
+      ...Array.from({ length: spec.marbles - 1 }, (_, j) => ({ zone: 'home', slot: j + 1 })),
+    ];
+    rules.roll(game, () => 1);
+    room.move(ids[i], game.legalMoves[0].id);
+  };
+  finish(0);
+  const reward = game.placementRewards[seats[0]];
+  assert.ok(reward.lines.some((line) => line.label === 'Victory'));
+  const balance = accounts.getUser(ids[0]);
+  assert.equal(balance.xp, reward.xp);
+  room.leave(ids[0]);
+  const forfeited = accounts.getUser(ids[3]);
+  room.leave(ids[3]);
+  finish(1);
+  assert.ok(game.placementRewards[seats[1]].lines.every((line) => line.label !== 'Victory'));
+  finish(2);
+  assert.equal(game.phase, 'over');
+  assert.deepEqual(game.placements, seats);
+  assert.equal(accounts.getUser(ids[0]).xp, balance.xp);
+  assert.equal(accounts.getUser(ids[0]).coins, balance.coins);
+  assert.equal(accounts.getUser(ids[3]).xp, forfeited.xp);
+  assert.equal(game.rewards[seats[3]], undefined);
+  assert.deepEqual(matches.history(ids[0])[0].placements, seats);
+  assert.deepEqual(matches.history(ids[3]), []);
 });
 
 test('house-rule history records placements, and only dice-changing rules exclude both luck races', () => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SEAT_COLORS } from '../game/geometry';
 import { COLOR_PALETTE } from '../game/colors';
@@ -37,6 +37,8 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
   latest.current = game;
   const timers = useRef([]);
   const busyUntil = useRef(0);
+  const placed = game.placements?.length || 0;
+  const localPlacement = useRef({ game, placed });
 
   const push = useCallback((title, sub, tone = 'info', delay = 0, sound = null, stillValid = null) => {
     const fire = () => {
@@ -57,6 +59,15 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
   }, []);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    const previous = localPlacement.current;
+    localPlacement.current = { game, placed };
+    if (!local || previous.game !== game || placed <= previous.placed) return;
+    const seat = game.lastMove?.seat;
+    const rank = game.placements.indexOf(seat) + 1;
+    if (rank > previous.placed) push(t('{name} placed #{rank}', { name: nameOf(seat), rank }));
+  }, [game, placed, local, nameOf, push, t]);
 
   useEffect(() => {
     const p = prev.current;
@@ -334,6 +345,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const t = useT();
   const color = useRainbowColor(player?.color || game?.colors?.[seat] || SEAT_COLORS[seat]);
   const home = homeCount(game.marbles[seat]);
+  const rank = (game.placements?.indexOf(seat) ?? -1) + 1;
   const isTurn = game.phase !== 'over' && activeSeat === seat;
   const sticker = reaction && REACTION_BY_KEY[reaction.key];
   const emote = reaction && !sticker && !reaction.text && emoteFor(player, reaction.key);
@@ -402,6 +414,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
           {cosmetic === 'wellspring'
             ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
             : detailBelow ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
+          {!!rank && <span className="chip-placement">#{rank}</span>}
           {!detailBelow && badges}
         </div>
         {detailBelow ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
@@ -891,6 +904,31 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
   );
 }
 
+export function PlacementNotice({ rank, reward, onWatch, onLeave }) {
+  const t = useT();
+  const ref = useRef(null);
+  const title = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return createPortal(
+    <dialog ref={ref} className="modal-backdrop placement-backdrop" aria-labelledby={title} onCancel={(e) => { e.preventDefault(); onWatch(); }}>
+      <div className="panel modal dialog">
+        <h2 id={title}>{t('You placed #{rank}', { rank })}</h2>
+        {reward && <p className="placement-payout">{t('{coins} Marbucks · {xp} XP', { coins: reward.total, xp: reward.xp })}</p>}
+        <p className="dialog-message">{t('Your result is locked in. You can leave without losing your rewards.')}</p>
+        <div className="dialog-actions">
+          <button className="btn primary" onClick={onWatch}>{t('Keep watching')}</button>
+          {onLeave && <button className="btn ghost" onClick={onLeave}>{t('Leave game')}</button>}
+        </div>
+      </div>
+    </dialog>,
+    document.body
+  );
+}
+
 export function WinCard({ cardRef, activity = false, wide = false, local = false, game, seats, mySeat, nameOf, isHost, coins = 0, rematch = null, playerId = null, onAction, onShop, onLeave, onViewBoard, onPlayerStats }) {
   const t = useT();
   const [revealed, setRevealed] = useState(false);
@@ -1071,8 +1109,12 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const menuButton = useRef(null);
   const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const [overOpen, setShowOver] = useState(game.phase === 'over');
+  const [seenPlacement, setSeenPlacement] = useState('');
+  const rank = (game.placements?.indexOf(mySeat) ?? -1) + 1;
+  const placementKey = `${game.pick?.t}:${rank}`;
+  const showPlacement = !local && rank > 0 && (game.phase !== 'over' || rank < game.placements.length) && seenPlacement !== placementKey;
   // The state lags a render behind a rematch, so gate on the live phase or WinCard renders a game with no winners
-  const showOver = overOpen && game.phase === 'over';
+  const showOver = overOpen && game.phase === 'over' && !showPlacement;
   // Round the table spins the HUD itself, so it keeps the regular layout
   const phone = useMedia(PHONE_QUERY) && !room.table;
   const portrait = useMedia(PORTRAIT_QUERY);
@@ -1118,7 +1160,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     if (mySeat < 0 || game.phase === 'over') return undefined;
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'b' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]')) return;
       setAway(!meAway);
     };
     window.addEventListener('keydown', onKey);
@@ -1347,6 +1389,10 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     <>
       {startPending && <StartIntro key={game.pick.t} game={game} seats={seats} mySeat={local ? -1 : mySeat} nameOf={nameOf} onDismiss={onDismissStart} />}
       {announceEl}
+      {showPlacement && (
+        <PlacementNotice rank={rank} reward={game.placementRewards?.[mySeat] || game.rewards?.[mySeat]}
+          onWatch={() => setSeenPlacement(placementKey)} onLeave={onLeave} />
+      )}
       {!!game.hits?.length && <HitOverlay hits={game.hits} names={seats.map((p) => p?.name)} onUndo={isAdmin && !local ? (id) => onAction('game:unshoot', { id }) : undefined} />}
       {!!game.stunts?.length && <StuntOverlay stunts={game.stunts} names={seats.map((p) => p?.name)} onCut={isAdmin && !local ? (id) => onAction('game:cutStunt', { id }) : undefined} />}
     </>

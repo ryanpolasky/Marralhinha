@@ -993,6 +993,13 @@ button.room-pill.copied {
   text-overflow: ellipsis;
 }
 
+.chip-placement {
+  margin-inline-start: 5px;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .chip-name > :not(.chip-name-text) {
   flex: none;
 }
@@ -8215,6 +8222,30 @@ select.admin-input optgroup {
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.modal-backdrop.placement-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+.placement-backdrop:not([open]) {
+  display: none;
+}
+
+.placement-backdrop::backdrop {
+  background: transparent;
+}
+
+.placement-payout {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-weight: 700;
 }
 
 .btn.danger {

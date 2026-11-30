@@ -34,7 +34,7 @@ class Matches {
   // Snapshot a finished game: one match row + one match_players row per human who sat at the table
   record(room, now = Date.now()) {
     const game = room.game;
-    const seats = room.seats;
+    const seats = room.seats.map((p, seat) => room.placedPlayers?.[seat] || p);
     const humans = seats.filter((p) => p && !p.isBot && p.userId);
     if (!game || game.phase !== 'over' || !humans.length || !Array.isArray(game.winners) || !game.winners.length || !game.winners.every((seat) => game.active.includes(seat))) return;
     const winners = game.winners || [];
