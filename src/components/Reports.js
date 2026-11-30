@@ -32,7 +32,11 @@ export function ReportModal({ onClose, notify, reports }) {
   const firstKind = useRef(null);
 
   useLayoutEffect(() => {
+    const previous = document.activeElement;
     firstKind.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
   }, []);
 
   useEffect(() => {

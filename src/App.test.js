@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import Shop from './components/Shop';
 import Lobby from './components/Lobby';
 import Game from './components/Game';
 import { SettingsButton } from './components/Settings';
+import { ReportModal } from './components/Reports';
 import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
 import * as auth from './net/auth';
@@ -167,7 +169,16 @@ test('phone game menu closes before opening Settings', () => {
     const room = { code: 'T', hostId: 'p1', seats: [{ id: 'p1', name: 'Ana', connected: true }, { id: 'p2', name: 'Rui', connected: true }, null, null], game: {
       phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
     } };
-    render(<Game room={room} playerId="p1" onAction={onAction} onResetView={() => {}} />);
+    function GameWithReports() {
+      const [reportOpen, setReportOpen] = useState(false);
+      return (
+        <>
+          <Game room={room} playerId="p1" onAction={onAction} onResetView={() => {}} onReport={() => setReportOpen(true)} />
+          {reportOpen && <ReportModal onClose={() => setReportOpen(false)} reports={[]} />}
+        </>
+      );
+    }
+    render(<GameWithReports />);
     const menu = screen.getByRole('button', { name: 'Menu, chat and emotes' });
     menu.focus();
     fireEvent.click(menu);
@@ -181,6 +192,16 @@ test('phone game menu closes before opening Settings', () => {
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(menu).toHaveFocus();
+
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Report & ideas' }));
+    expect(screen.getByRole('radio', { name: 'Found a bug' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: /report/i })).not.toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement, { key: ' ' });
+    expect(onAction).not.toHaveBeenCalled();
     expect(menu).toHaveFocus();
   } finally {
     window.matchMedia = matchMedia;
