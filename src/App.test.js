@@ -8,6 +8,7 @@ import { DialogHost } from './components/Dialog';
 import { RacePanels } from './components/Stats';
 import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 import { setChristmasMusic } from './game/music';
+import { LocaleContext } from './i18n';
 
 // CRA resets jest.fn mocks between tests, so plain functions it is
 jest.mock('./net/socket', () => ({
@@ -144,6 +145,27 @@ test('Christmas Pack previews all six items and the Jolly badge in December and 
     rerender(<Shop {...shop.props} account={{ ...account, tags: ['christmas'] }} />);
     expect(screen.queryByRole('button', { name: /Christmas Pack/ })).not.toBeInTheDocument();
     expect(canUse({ ...account, tags: ['christmas'] }, 'plate.christmas')).toBe(true);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+test('the Christmas shop localizes its copy, artwork and item preview labels', () => {
+  const account = { name: 'Tester', coins: 300, pity: {}, tags: [], inventory: [], discordLinked: false };
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+  try {
+    render(
+      <LocaleContext.Provider value="es">
+        <Shop account={account} onClose={() => {}} onProfile={() => {}} onEquip={() => {}} notify={() => {}} />
+      </LocaleContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Paquete de Navidad, $3.99' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Paquete de Navidad' }));
+    expect(sheet.getByText('¡Disponible solo en diciembre!')).toBeInTheDocument();
+    expect(sheet.getByText('$3.99 USD · pago único')).toBeInTheDocument();
+    expect(sheet.getByLabelText(/Una canica Hand-Knit y un dado Pom Pom/)).toHaveAttribute('src', '/christmas-pack.mp4');
+    expect(sheet.getByRole('button', { name: 'Vista previa de Hand-Knit' })).toHaveTextContent('Canica');
+    expect(sheet.getByText(/Gracias por pasar diciembre aquí/)).toBeInTheDocument();
   } finally {
     now.mockRestore();
   }

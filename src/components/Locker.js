@@ -116,7 +116,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                 <div className="locker-item-info">
                   <RarityTag item={item} />
                   <h3>{item.name}</h3>
-                  <p className="muted">{item.desc}</p>
+                  <p className="muted">{t(item.desc)}</p>
                   {item.note && <p className="muted item-note">{item.note}</p>}
                   {owns(item.id) ? (
                     <button className="btn primary block" disabled={isEquipped} onClick={() => onEquip(slot, item.id)}>
@@ -124,7 +124,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                     </button>
                   ) : item.tag ? (
                     <div className="exclusive-note">
-                      <TagBadge tag={item.tag} /> {TAGS[item.tag].unlock || t('Only players with the {tag} tag can wear this.', { tag: TAGS[item.tag].label })}
+                      <TagBadge tag={item.tag} /> {TAGS[item.tag].unlock ? t(TAGS[item.tag].unlock) : t('Only players with the {tag} tag can wear this.', { tag: TAGS[item.tag].label })}
                     </div>
                   ) : item.unobtainable ? (
                     <div className="exclusive-note">{t('No longer obtainable.')}</div>
@@ -179,7 +179,7 @@ function TagsPane({ account, ownedTags, onTagLoadout }) {
         </div>
         <div className="locker-item-info">
           <h3>{info.label}</h3>
-          <p className="muted">{info.source}</p>
+          <p className="muted">{t(info.source)}</p>
           {hidden(selected) ? (
             <div className="exclusive-note">{t('Hidden while you carry the Dev tag.')}</div>
           ) : (

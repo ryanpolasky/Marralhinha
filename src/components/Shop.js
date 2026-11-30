@@ -45,6 +45,7 @@ const PACKS = {
 };
 
 const PACK_SLOTS = ['marble', 'board', 'dice', 'plate', 'fx', 'trail'];
+const PACK_SLOT_LABELS = { marble: 'Marble', board: 'Board', dice: 'Dice', plate: 'Nameplate', fx: 'Kill Effect', trail: 'Move Trail' };
 
 function usePeek() {
   const [peek, setPeek] = useState(null);
@@ -115,6 +116,7 @@ function PeekPop({ peek, children }) {
 }
 
 function PackItems({ kind, peek }) {
+  const t = useT();
   const rowRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -183,10 +185,10 @@ function PackItems({ kind, peek }) {
       {PACK_SLOTS.map((slot) => {
         const item = ITEMS[`${slot}.${kind}`];
         return (
-          <button key={item.id} type="button" className="pack-item" aria-label={`Preview ${item.name}`} {...peek.bind(item.id)} onClick={(e) => peek.tapped(item.id, e.currentTarget)}>
+          <button key={item.id} type="button" className="pack-item" aria-label={t('Preview {item}', { item: item.name })} {...peek.bind(item.id)} onClick={(e) => peek.tapped(item.id, e.currentTarget)}>
             <ItemThumb itemId={item.id} />
             {item.name}
-            <small>{catalog.slots[item.slot].label.replace(/s$/, '')}</small>
+            <small>{t(PACK_SLOT_LABELS[slot])}</small>
           </button>
         );
       })}
@@ -230,11 +232,11 @@ function PackArtwork({ kind, shop, className }) {
   return (
     <div className={`pack-art ${className}`}>
       {reduced || !artwork.animated ? (
-        <img className="pack-hero" src={artwork.still} alt={artwork.alt} width="680" height="240" {...lazy} />
+        <img className="pack-hero" src={artwork.still} alt={t(artwork.alt)} width="680" height="240" {...lazy} />
       ) : (
         <>
           {!loaderGone && <PreviewLoader />}
-          <video ref={videoRef} className={`pack-hero pack-video${playing ? ' in' : ''}`} src={artwork.animated} poster={artwork.still} width="680" height="240" autoPlay muted loop playsInline preload="auto" aria-label={artwork.alt} onPlaying={() => setPlaying(true)} onError={() => setPlaying(true)} onTransitionEnd={() => setLoaderGone(true)} />
+          <video ref={videoRef} className={`pack-hero pack-video${playing ? ' in' : ''}`} src={artwork.animated} poster={artwork.still} width="680" height="240" autoPlay muted loop playsInline preload="auto" aria-label={t(artwork.alt)} onPlaying={() => setPlaying(true)} onError={() => setPlaying(true)} onTransitionEnd={() => setLoaderGone(true)} />
         </>
       )}
       {kind === 'halloween' && <span className="halloween-ribbon">{t('Only available in October!')}</span>}
@@ -252,7 +254,7 @@ function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
         <b>{item.name}</b>
         <RarityTag item={item} />
       </div>
-      {item.desc && <p>{item.desc}</p>}
+      {item.desc && <p>{t(item.desc)}</p>}
       {offer && (owned ? (
         <span className="item-price owned">{t('Owned')}</span>
       ) : (
@@ -340,7 +342,7 @@ function BoxOpening({ opening, account, onAgain, onEquip, onEquipSet, onDone }) 
           <RarityTag rarity={result.rarity} />
           <PreviewStage itemId={item.id} playerName={account.name} />
           <h2 className="reveal-name">{item.name}</h2>
-          <p className="reveal-desc">{item.desc}</p>
+          <p className="reveal-desc">{t(item.desc)}</p>
           {result.duplicate ? (
             <div className="reveal-dupe">
               Duplicate! Converted to <Coins amount={result.refund} animate={false} />
@@ -453,9 +455,9 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
     try {
       const { profile } = await post(`/shop/${kind}/refresh`);
       onProfile(profile);
-      notify(profile.tags.includes(kind) ? PACKS[kind].thanks : PACKS[kind].missing, 'good');
+      notify(t(profile.tags.includes(kind) ? PACKS[kind].thanks : PACKS[kind].missing), 'good');
     } catch (err) {
-      notify(err.message);
+      notify(t(err.message));
     } finally {
       setSyncing(null);
     }
@@ -694,10 +696,10 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
             )}
             {pack === 'christmas' && (
               <div className="christmas-shop-body pack-sheet-body">
-                <div className="christmas-shop-head"><span className="christmas-eyebrow">{t('Someone made you something')}</span><h3>{t('Christmas Pack')}</h3><span className="christmas-price">$3.99 USD · one time</span></div>
+                <div className="christmas-shop-head"><span className="christmas-eyebrow">{t('Someone made you something')}</span><h3>{t('Christmas Pack')}</h3><span className="christmas-price">{t('{price} USD · one time', { price: '$3.99' })}</span></div>
                 <p>{t("It's itchy, it's a little big, and you're wearing it to dinner. A permanent Jolly badge and six hand-knit cosmetics, kill effect included. Only the look changes; never the gameplay.")}</p>
                 <PackItems kind="christmas" peek={peeker} />
-                <p className="christmas-note">Thanks for spending December here. Grandma says it'll fit once you grow into it.</p>
+                <p className="christmas-note">{t("Thanks for spending December here. Grandma says it'll fit once you grow into it.")}</p>
                 <div className="christmas-actions">
                   {hasChristmas ? <span className="christmas-owned">{t('Your Ugly Sweater set is waiting in the locker. Wear it with pride.')}</span> : (
                     <button className="btn primary" disabled={!shop?.christmas?.skuId || shop.christmas.open === false || !!syncing} onClick={() => purchasePack('christmas')}>{t(christmasLabel)}</button>

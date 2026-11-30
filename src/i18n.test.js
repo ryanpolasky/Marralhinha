@@ -1,5 +1,6 @@
 import { resolveLanguage, translate } from './i18n';
 import messages from './translations';
+import catalog from './shared/cosmetics.json';
 
 test('resolves Discord and browser locale variants, a manual override, and English fallback', () => {
   expect(resolveLanguage(null, 'tr-TR')).toBe('tr');
@@ -18,5 +19,18 @@ test('each translation preserves the English interpolation placeholders', () => 
     expect(row).toHaveLength(4);
     expect([row[0], row[1], row[3]].every(Boolean)).toBe(true);
     for (const message of row.filter(Boolean)) expect(fields(message)).toEqual(fields(english));
+  }
+});
+
+test('all Christmas catalog descriptions and tag instructions have their own translation in each locale', () => {
+  const tag = catalog.tags.christmas;
+  const keys = [
+    tag.blurb, tag.source, tag.unlock,
+    ...catalog.items.filter((item) => item.tag === 'christmas').map((item) => item.desc),
+  ];
+  for (const key of keys) {
+    expect(messages[key]).toHaveLength(4);
+    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es']) expect(translate(locale, key)).not.toBe(key);
+    expect(messages[key].every(Boolean)).toBe(true);
   }
 });

@@ -68,10 +68,11 @@ export function RarityTag({ rarity, item }) {
 }
 
 export function TagBadge({ tag, small = false, icon = false, title }) {
+  const t = useT();
   const info = TAGS[tag];
   if (!info) return null;
   return (
-    <span className={`tag-badge tag-${tag}${small ? ' small' : ''}${icon ? ' icon-only' : ''}`} style={{ '--tag': info.color }} title={title ?? (icon ? info.label : info.blurb)} aria-label={icon ? info.label : undefined}>
+    <span className={`tag-badge tag-${tag}${small ? ' small' : ''}${icon ? ' icon-only' : ''}`} style={{ '--tag': info.color }} title={title ?? (icon ? info.label : t(info.blurb))} aria-label={icon ? info.label : undefined}>
       {tag === 'dev' && <svg className="tag-code-icon" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3 1 8l5 5M18 3l5 5-5 5M14 1l-4 14" /></svg>}
       {tag === 'supporter' && <svg className="tag-supporter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-9-5.7-9-11.6a5 5 0 0 1 9-3.1 5 5 0 0 1 9 3.1C21 15.3 12 21 12 21Z" /></svg>}
       {tag === 'halloween' && <svg className="tag-halloween-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v11l2.7-2 2.6 2 2.7-2 2.7 2 2.6-2 2.7 2V10a8 8 0 0 0-8-8Z" /><circle cx="9" cy="10" r="1.7" fill="#2b1100" /><circle cx="15" cy="10" r="1.7" fill="#2b1100" /></svg>}
@@ -261,7 +262,7 @@ export function ItemCard({ itemId, owned = true, equipped = false, selected = fa
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       onBlur={onBlur}
-      title={item.note ? `${item.desc}\n${item.note}` : item.desc}
+      title={item.note ? `${t(item.desc)}\n${t(item.note)}` : t(item.desc)}
       aria-label={label}
       aria-disabled={disabled || undefined}
     >

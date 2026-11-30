@@ -83,6 +83,23 @@ test('scheduled frontmatter holds a note until its exact UTC time without holdin
   assert.equal(calls.length, 2);
 });
 
+test('the Christmas note posts at midnight UTC without its frontmatter', async (t) => {
+  const db = openDb(':memory:');
+  const file = '2026-12-01-christmas.md';
+  const text = fs.readFileSync(path.join(__dirname, '..', 'patch-notes', file), 'utf8');
+  const dir = tmpDir({ [file]: text });
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const calls = [];
+  const options = { webhookUrl: 'https://hook', dir, fetchImpl: okFetch(calls) };
+  const due = Date.parse('2026-12-01T00:00:00Z');
+  assert.deepEqual(await postPatchNotes(db, { ...options, now: due - 1 }), []);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await postPatchNotes(db, { ...options, now: due }), [file]);
+  assert.equal(calls.length, 1);
+  const body = text.split(/^---\s*$/m)[2].trim().replace(/^# Patch Notes: Christmas\n/, '# Patch Notes: Christmas\n\n');
+  assert.equal(calls[0].body.content, `${body}\n\n${FOOTER}`);
+});
+
 test('overlapping checks skip a pending webhook and retry a failed delivery', async () => {
   const db = openDb(':memory:');
   const dir = tmpDir({ 'a.md': '# A\n\n**Fixes**\n- fix' });
