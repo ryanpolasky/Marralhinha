@@ -1,21 +1,22 @@
 # How to Play Marralhinha
 
-Marralhinha (say it like "mah-hah-LEEN-yah") is the traditional marble board game from Terceira, in the Azores. Two to four players race marbles around a cross-shaped wooden board, capture each other's marbles, and gamble on a shortcut through the center. This is a quick guide to the rules as played in [Marralhinha Online](/).
+Marralhinha (say it like "mah-hah-LEEN-yah") is a traditional marble board game from Terceira, in the Azores, Portugal. Like Ludo and Parcheesi, it’s a race to get all your pieces home. Two to four players roll a die, move marbles around a cross-shaped board, and capture opponents by landing on them. Roll a 1 or 6 to bring a marble into play. The first player or team to bring all their marbles home wins.
+
+These rules are for [Marralhinha Online](/). See the [FAQ](FAQ.md) for help starting a game with friends or on Discord.
 
 ## The goal
 
 Race all of your marbles around the board and into your colored home column. The first player with every marble home wins. A Classic game uses five marbles each, and Blitz uses three on a smaller board.
 
-## Leaving your dish
+## How do you bring a marble into play?
 
 Every marble starts in your dish. Roll a 1 or a 6 to move a marble out of the dish and onto your start hole, the ring in your color.
 
 ## Rolling and moving
 
 - On your turn, roll the die and move one marble exactly that many holes.
-- Roll a 6 and you roll again after you have moved, even if nothing could move.
-- Any other number passes the turn to the next player.
-- If no marble can legally move, the turn simply passes.
+- Roll a 6 and you roll again after your move, even if no move was possible.
+- On any other roll, your turn ends after the move, or immediately if no move is possible.
 
 ## Capturing
 
@@ -25,7 +26,7 @@ Land exactly on an opponent's marble to capture it and send it all the way back 
 
 Your own marbles cannot jump over each other, but you can hop right past anyone else's marbles.
 
-## The shortcut
+## How does the center shortcut work?
 
 On any brass corner except the last one before your home, a 1 or a 6 jumps your marble into the center of the board. From the center, another 1 or 6 drops it on that last corner, right next to your home column. The center holds one marble at a time, so jumping in captures an opponent who is already sitting there.
 

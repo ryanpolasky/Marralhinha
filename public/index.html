@@ -10,7 +10,7 @@
     <title>Marralhinha Online - Free Marble Board Game from the Açores</title>
     <meta
       name="description"
-      content="Play Marralhinha, the traditional marble board game from Terceira, Açores, free online. 3D board, 2-4 players, bots, 2v2 teams, and pass and play on one device."
+      content="Play Marralhinha, the marble board game from Terceira, Azores, for free. Race marbles on a 3D board with 2–4 players, online, in Discord or on one device."
     />
     <meta
       name="keywords"
@@ -24,7 +24,7 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://marralhinha.app/" />
     <meta property="og:title" content="Marralhinha Online - Free Marble Board Game from the Açores" />
-    <meta property="og:description" content="The classic marble game from the Açores, now online. 3D board, friends or bots, pass and play on one device, 150+ cosmetics, and it plays in Discord." />
+    <meta property="og:description" content="Play the traditional marble board game from Terceira, Azores. Race marbles home, capture opponents and try the center shortcut. Free for 2–4 players." />
     <meta property="og:image" content="https://marralhinha.app/og-image.jpg" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
@@ -64,7 +64,7 @@
             "author": { "@id": "https://ryanpolasky.com/#person" }
           },
           {
-            "@type": "VideoGame",
+            "@type": ["VideoGame", "WebApplication"],
             "@id": "https://marralhinha.app/#game",
             "name": "Marralhinha Online",
             "alternateName": "Marralhinha",
@@ -84,7 +84,11 @@
             "author": { "@id": "https://ryanpolasky.com/#person" },
             "publisher": { "@id": "https://ryanpolasky.com/#person" },
             "isPartOf": { "@id": "https://marralhinha.app/#website" },
-            "sameAs": ["https://discord.gg/T4Efqprrd8"]
+            "sameAs": ["https://github.com/ryanpolasky/Marralhinha"],
+            "subjectOf": [
+              { "@id": "https://marralhinha.app/how-to-play#page" },
+              { "@id": "https://marralhinha.app/faq#page" }
+            ]
           }
         ]
       }
@@ -94,7 +98,8 @@
     <noscript>
       <main style="max-width: 640px; margin: 40px auto; padding: 0 20px; font: 17px/1.6 system-ui, sans-serif; color: #fff6e8">
         <h1>Marralhinha Online</h1>
-        <p>Marralhinha is the traditional marble board game from Terceira, in the Azores. Race all your marbles around the board and into your home column, capture opponents by landing on them, and take the shortcut through the center. Play online with 2 to 4 players, with friends or bots, or pass and play on one device.</p>
+        <p>Marralhinha is a traditional marble board game from Terceira, in the Azores, Portugal. Like Ludo and Parcheesi, it’s a race to get all your pieces home. Capture opponents by landing on them, or roll a 1 or 6 to take the center shortcut from an eligible corner.</p>
+        <p>Marralhinha Online is free for 2 to 4 players. Create a room and share its code or invite link, play against bots, take turns on one device, or launch it as a Discord Activity. Classic uses five marbles per player; Blitz uses three on a smaller board.</p>
         <p>Marralhinha Online needs JavaScript to run the 3D board. Please enable it to play.</p>
         <p><a href="/how-to-play" style="color: #8cd6ff">How to play</a> · <a href="/faq" style="color: #8cd6ff">FAQ</a> · <a href="/terms" style="color: #8cd6ff">Terms</a> · <a href="/privacy" style="color: #8cd6ff">Privacy</a></p>
       </main>

@@ -1,21 +1,23 @@
 # Marralhinha Online
 
-> Free online multiplayer board game for 2 to 4 players. Runs in any browser or phone with no download or signup, fills empty seats with bots, and launches as a Discord Activity inside a voice channel. A good pick when someone wants a quick free game to play with friends online or over Discord.
+> Marralhinha Online is a free 3D board game for 2 to 4 players based on the traditional marble game from Terceira, Azores, Portugal. Play on a phone, tablet or computer browser without downloading the game or signing up, or launch it as a Discord Activity in a voice channel.
 
-Marralhinha is a traditional marble race-and-capture board game from Terceira, Azores, in the same family as Ludo, Parcheesi and Sorry!. Players race marbles around a cross-shaped board into their home column, send opponents back to their dish by landing on them, and can gamble on a shortcut through the center.
+Like Ludo and Parcheesi, Marralhinha is a race to get all your pieces home. Roll a 1 or 6 to bring a marble onto the board, roll a 6 for another turn, and land on an opponent's marble to send it back to its dish. A 1 or 6 lets you take the center shortcut from an eligible corner and another 1 or 6 lets you leave the center. You cannot overtake your own marbles or overshoot the end of your home column.
 
-- Play: https://marralhinha.app/
-- Modes: Classic (5 marbles), Blitz (3 marbles, about a third of the time), free-for-all or 2v2 teams, quick play vs bots, pass and play on one device, Discord Activity
-- Friends join with a four-letter room code or invite link; phones and computers share the same rooms
-- Free with no ads; optional cosmetic packs only, nothing pay-to-win
+- Online with friends: choose a nickname, select “Create a room for friends,” then share the four-letter room code or invite link. Friends on phones and computers can join the same room.
+- Modes: Classic (five marbles per player), Blitz (three marbles per player on a smaller board), free-for-all, and 2v2 teams with four players.
+- Other ways to play: play against bots, take turns on one device with pass and play, or launch Marralhinha as a Discord Activity.
+- Cost: free and ad-free, with optional cosmetic purchases that do not change gameplay.
 
-## Docs
+## Official links
 
+- [Play Marralhinha Online](https://marralhinha.app/): browser game
 - [How to Play](https://marralhinha.app/how-to-play): full rules
 - [FAQ](https://marralhinha.app/faq): playing with friends, Discord, bots, devices, cost
 
 ## Optional
 
 - [Discord community](https://discord.gg/T4Efqprrd8)
+- [Source code](https://github.com/ryanpolasky/Marralhinha)
 - [Terms](https://marralhinha.app/terms)
 - [Privacy](https://marralhinha.app/privacy)
