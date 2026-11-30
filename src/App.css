@@ -1054,6 +1054,7 @@ button.room-pill.copied {
 .action-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .action-title {
@@ -10374,32 +10375,6 @@ body {
     height: 38px;
     min-width: 38px;
     justify-content: center;
-  }
-
-  .favorite-options {
-    flex-wrap: nowrap;
-    margin-right: -4px;
-    padding: 2px 4px 8px 2px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-  }
-
-  .favorite-options::-webkit-scrollbar {
-    height: 4px;
-  }
-
-  .favorite-options::-webkit-scrollbar-thumb {
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.25);
-  }
-
-  .favorite-option {
-    flex: none;
-    scroll-snap-align: start;
   }
 }
 
