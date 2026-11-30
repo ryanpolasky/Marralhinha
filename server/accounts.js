@@ -665,6 +665,7 @@ class Accounts {
     }
     this.setTags(intoId, [...this.tags(into), ...this.tags(guest)]);
     this.q.setPacks.run(JSON.stringify([...new Set([...this.grantedPacks(into), ...this.grantedPacks(guest)])]), intoId);
+    if (guest.language && !into.language) this.q.setLanguage.run(guest.language, intoId);
     this.q.deleteUser.run(guest.id);
   }
 

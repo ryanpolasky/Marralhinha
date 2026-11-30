@@ -145,3 +145,18 @@ test('a chosen language is saved on the account', () => {
   assert.throws(() => accounts.setLanguage(user.id, 'de'), /Unknown language/);
   assert.equal(accounts.profile(user.id).language, 'auto');
 });
+
+test('a guest language choice carries into a Discord account that has none', () => {
+  const { accounts } = setup();
+  const guest = accounts.createUser({ name: 'Guest' });
+  const discord = accounts.createUser({ name: 'Discord', discordId: '789' });
+  const chosen = accounts.createUser({ name: 'Chosen', discordId: '790' });
+  accounts.setLanguage(guest.id, 'auto');
+  accounts.setLanguage(chosen.id, 'es');
+  accounts.mergeGuest(accounts.getUser(guest.id), discord.id);
+  assert.equal(accounts.profile(discord.id).language, 'auto');
+  const other = accounts.createUser({ name: 'Other' });
+  accounts.setLanguage(other.id, 'tr');
+  accounts.mergeGuest(accounts.getUser(other.id), chosen.id);
+  assert.equal(accounts.profile(chosen.id).language, 'es');
+});
