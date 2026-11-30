@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { getSettings, updateSettings } from '../game/settings';
 import FirstLanguagePrompt from './FirstLanguagePrompt';
 
@@ -23,12 +23,13 @@ test('changes the detected language using the native language selector', () => {
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
 });
 
-test('an unsupported locale gets English copy and a direct choice of native names', () => {
+test('an unsupported locale gets English copy and the same dropdown with native names', () => {
   render(<FirstLanguagePrompt locale="de-DE" />);
   expect(screen.getByRole('region', { name: 'Choose your language' })).toHaveAttribute('lang', 'en');
-  expect(screen.getAllByRole('button').map((button) => button.textContent).slice(1))
-    .toEqual(['English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español']);
-  fireEvent.click(screen.getByRole('button', { name: 'Português (Portugal)' }));
+  const select = screen.getByRole('combobox', { name: 'Choose your language' });
+  expect(within(select).getAllByRole('option').map((option) => option.textContent))
+    .toEqual(['Select a language', 'English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español']);
+  fireEvent.change(select, { target: { value: 'pt-PT' } });
   expect(getSettings()).toMatchObject({ language: 'pt-PT', languagePromptSeen: true });
 });
 
