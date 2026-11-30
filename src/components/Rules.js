@@ -161,7 +161,7 @@ const SLIDES = [
     title: 'Blitz (optional)',
     text: 'The host can also pick Blitz: a smaller 40-space board, 3 marbles and a 3-hole home stretch. Same rules, roughly a third of the time, and it pays 60% of Classic rewards.',
     art: (id) => (
-      <RowArt id={id} holes={3} height={3.4} extra={3.6}>
+      <RowArt id={id} holes={3} height={4.4} fit>
         <rect x="-0.55" y="-0.52" width={2 * 1.3 + 1.1} height="1.04" rx="0.45" fill={RED.main} opacity="0.9" />
         {[0, 1, 2].map((i) => (
           <circle key={i} cx={i * 1.3} cy="0" r="0.36" fill={`url(#${id}-hole)`} />
@@ -169,7 +169,7 @@ const SLIDES = [
         <Marble id={id} seat={0} at={rowAt(0)} />
         <Marble id={id} seat={0} at={rowAt(1)} />
         <Marble id={id} seat={0} at={rowAt(2)} ghost />
-        <Label at={[4.6, 0]} size={0.72} color="#ffd166">
+        <Label at={rowAt(1, 1.7)} size={0.72} color="#ffd166">
           ×3
         </Label>
       </RowArt>
@@ -182,15 +182,15 @@ const SLIDES = [
       <svg className="tutorial-art" viewBox="0 -0.2 12 6.6" role="img" aria-hidden="true">
         <Defs id={id} />
         {/* coffee cup */}
-        <g transform="translate(1.9 2.1)">
+        <g transform="translate(1.9 2.1) scale(0.72)">
           <path d="M-0.95,-0.6h1.9v0.95a0.95,0.95 0 0 1 -0.95,0.95h-0.1a0.95,0.95 0 0 1 -0.95,-0.95z" fill="#fff6e6" stroke="#caa77a" strokeWidth="0.08" />
           <path d="M0.95,-0.35h0.3a0.42,0.42 0 0 1 0,0.84h-0.3" fill="none" stroke="#caa77a" strokeWidth="0.12" />
           <path d="M-0.35,-1.35c0,0.25 0.2,0.35 0.2,0.55M0.2,-1.35c0,0.25 0.2,0.35 0.2,0.55" fill="none" stroke="#9fb3b8" strokeWidth="0.09" strokeLinecap="round" />
         </g>
-        <Label at={[3.6, 1.9]} size={0.6} color="#ffe38a">
+        <Label at={[3.7, 1.9]} size={0.6} color="#ffe38a">
           brb
         </Label>
-        <Arrow from={[2.1, 3.3]} to={[2.1, 5.2]} color="#ffd166" width={0.14} />
+        <Arrow from={[2.1, 3.45]} to={[2.1, 5.2]} color="#ffd166" width={0.14} />
         {/* bot */}
         <g transform="translate(6.5 2.1)">
           <line x1="0" y1="-1.05" x2="0" y2="-1.45" stroke="#8cc2ff" strokeWidth="0.1" />

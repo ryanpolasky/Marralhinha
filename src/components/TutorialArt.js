@@ -229,10 +229,11 @@ export function BoardArt({ id, view = '-9.9 -9.9 19.8 19.8', dishes = [0, 1, 2, 
   );
 }
 
-export function RowArt({ id, holes = 7, children, height = 3.4, extra = 0 }) {
+export function RowArt({ id, holes = 7, children, height = 3.4, extra = 0, fit = false }) {
   const width = holes * 1.3 + 0.6 + extra;
+  const x = fit ? (holes - 1) * 1.3 / 2 - width / 2 : -0.9;
   return (
-    <svg className="tutorial-art" viewBox={`-0.9 ${-height / 2} ${width} ${height}`} role="img" aria-hidden="true">
+    <svg className="tutorial-art" viewBox={`${x} ${-height / 2} ${width} ${height}`} style={fit ? { minHeight: 0 } : undefined} role="img" aria-hidden="true">
       <Defs id={id} />
       <rect x="-0.8" y="-0.95" width={holes * 1.3 + 0.3} height="1.9" rx="0.7" fill="#000" opacity="0.3" transform="translate(0 0.2)" />
       <rect x="-0.8" y="-0.95" width={holes * 1.3 + 0.3} height="1.9" rx="0.7" fill={`url(#${id}-wood)`} stroke="#6b3f18" strokeWidth="0.1" />
