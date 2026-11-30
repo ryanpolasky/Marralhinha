@@ -31,7 +31,7 @@ function claimedLine(t, gift, result) {
 }
 
 // The "thanks for playing" popup a Dev sends from the table: pick one gift, once
-export function ThanksModal({ thanks, name, onClaim, onLater }) {
+export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, onLater }) {
   const t = useT();
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -49,12 +49,14 @@ export function ThanksModal({ thanks, name, onClaim, onLater }) {
     if (pick == null || busy) return;
     setBusy(true);
     setError(null);
+    onClaimStart?.();
     try {
       const res = await post(`/thanks/${thanks.id}/claim`, { pick });
       sfx.coins();
       setDone({ gift: res.gift, result: res.result });
       onClaim?.(res.profile);
     } catch (err) {
+      onClaimFail?.();
       setError(err.message);
     } finally {
       setBusy(false);
@@ -74,15 +76,15 @@ export function ThanksModal({ thanks, name, onClaim, onLater }) {
             {won ? <ItemThumb itemId={won} /> : <GiftArt gift={done.gift} />}
             {won && <span className="thanks-rarity" style={{ color: RARITIES[ITEMS[won].rarity]?.color }}>{t(RARITIES[ITEMS[won].rarity]?.label)}</span>}
             <p className="thanks-claimed">{claimedLine(t, done.gift, done.result)}</p>
-            <p className="muted">{t('Enjoy it, and see you at the table!')}</p>
+            <p className="muted">{t('Enjoy, and thanks again for playing!')}</p>
             <button className="btn primary block" onClick={onLater}>{t('Done')}</button>
           </div>
         ) : (
           <>
             <div className="thanks-letter">
-              <p>{t("Hey {name}! I'm Ryan, I made Marralhinha.", { name })}</p>
-              <p>{t('I saw you playing and wanted to say thanks for spending some of your time at my table. It honestly means a lot.')}</p>
-              <p className="thanks-sign">{t('Pick one, it’s on me.')}</p>
+              <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
+              <p>{t("I was poking around and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
+              <p className="thanks-sign">{t("Here's a little something from me, pick whichever you want :)")}</p>
             </div>
             <div className={`thanks-gifts n${thanks.offers.length}`} role="radiogroup" aria-label={t('Pick your gift')}>
               {thanks.offers.map((gift, i) => (

@@ -13,12 +13,12 @@ test('the dev thank-you speaks the player language and claims the picked gift on
   const onClaim = jest.fn();
   render(<LocaleContext.Provider value="pt-BR"><ThanksModal thanks={thanks} name="Ana" onClaim={onClaim} onLater={() => {}} /></LocaleContext.Provider>);
   expect(screen.getByRole('dialog', { name: 'Um agradecimento do dev' })).toBeVisible();
-  expect(screen.getByText('Oi, Ana! Eu sou o Ryan, criei o Marralhinha.')).toBeVisible();
+  expect(screen.getByText('Oi, Ana! Aqui é o Ryan, fui eu que fiz o Marralhinha.')).toBeVisible();
   const claim = screen.getByRole('button', { name: 'Resgatar' });
   expect(claim).toBeDisabled();
   fireEvent.click(screen.getAllByRole('radio')[0]);
   fireEvent.click(claim);
-  expect(await screen.findByText('Aproveite, e nos vemos na mesa!')).toBeVisible();
+  expect(await screen.findByText('Aproveita, e valeu de novo por jogar!')).toBeVisible();
   expect(post).toHaveBeenCalledWith('/thanks/7/claim', { pick: 0 });
   expect(onClaim).toHaveBeenCalledWith({ id: 'u1', thanks: null });
 });
