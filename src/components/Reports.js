@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, post } from '../net/api';
 import { CURRENCY, BOXES, ITEMS, SETS } from '../game/catalog';
 import { sfx } from '../game/sound';
@@ -29,6 +29,11 @@ export function ReportModal({ onClose, notify, reports }) {
   const [text, setText] = useState('');
   const [mine, setMine] = useState(reports || null);
   const [busy, setBusy] = useState(false);
+  const firstKind = useRef(null);
+
+  useLayoutEffect(() => {
+    firstKind.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -82,7 +87,7 @@ export function ReportModal({ onClose, notify, reports }) {
               ['bug', 'Found a bug'],
               ['idea', 'Suggest a feature'],
             ].map(([key, label]) => (
-              <button key={key} type="button" role="radio" aria-checked={kind === key} className={`report-kind${kind === key ? ' on' : ''}`} onClick={() => setKind(key)}>
+              <button key={key} ref={key === 'bug' ? firstKind : null} type="button" role="radio" aria-checked={kind === key} className={`report-kind${kind === key ? ' on' : ''}`} onClick={() => setKind(key)}>
                 {t(label)}
               </button>
             ))}

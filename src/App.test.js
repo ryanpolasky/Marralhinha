@@ -269,6 +269,7 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   fireEvent.click(await screen.findByRole('button', { name: 'Report & ideas' }));
   expect(screen.getByRole('dialog', { name: /report/i })).toBeInTheDocument();
   expect(await screen.findByText('Example report')).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Found a bug' })).toHaveFocus();
 });
 
 test('a pass & play reload skips the first-launch language prompt', async () => {
