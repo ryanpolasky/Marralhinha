@@ -15,9 +15,10 @@ import Marquee from './Marquee';
 import WellspringName from './WellspringName';
 import useMedia, { PHONE_QUERY, TABLET_HUD_QUERY, TABLET_PLATES_QUERY, WIDE_RESULTS_QUERY } from './useMedia';
 import { REACTIONS, REACTION_BY_KEY, computeAwards } from '../game/fun';
-import { BOXES, ITEMS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
+import { BOXES, ITEMS, TAGS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
 import { warmBoardSkin } from '../game/skinWarm';
-import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges } from './Economy';
+import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges, shownTags, visibleTags } from './Economy';
+import ChipName from './ChipName';
 import { SettingsButton, SettingsModal } from './Settings';
 import { ask } from './Dialog';
 import { useSettings, updateSettings, getSettings } from '../game/settings';
@@ -356,11 +357,19 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const staticName = fullPlate || cosmetic === 'christmas';
   const detailBelow = staticName || rank > 0;
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
+  const nameText = cosmetic === 'wellspring'
+    ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
+    : staticName ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>;
+  const tags = player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
+  const tagNames = tags.map(tag => TAGS[tag].label).join(', ');
+  const status = [
+    player?.isBot && <span className="badge" key="bot">{t('bot')}</span>,
+    isAway(player) && <span className="badge warn" key="away">{player.away ? t('brb') : t('away')}</span>,
+  ].filter(Boolean);
   const badges = (
     <>
       <TagBadges tags={player?.tags} badges={player?.badges} small />
-      {player?.isBot && <span className="badge">{t('bot')}</span>}
-      {isAway(player) && <span className="badge warn">{player.away ? t('brb') : t('away')}</span>}
+      {status}
     </>
   );
   const pips = (
@@ -373,8 +382,8 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
       ref={chipRef}
       role="button"
       tabIndex={0}
-      title={`View the board from ${who} side${onStats ? ' · right-click for stats' : ''}`}
-      aria-label={`View the board from ${who} side`}
+      title={`View the board from ${who} side${onStats ? ' · right-click for stats' : ''}${tagNames ? ` · ${tagNames}` : ''}`}
+      aria-label={`View the board from ${who} side${tagNames ? ` · ${tagNames}` : ''}`}
       aria-pressed={viewing}
       onClick={onView}
       onContextMenu={
@@ -412,13 +421,14 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
         {player?.level && <span className="avatar-level">{player.level}</span>}
       </span>
       <div className="chip-body">
-        <div className="chip-name">
-          {cosmetic === 'wellspring'
-            ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
-            : staticName ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
-          {!detailBelow && badges}
+        <div className="chip-name-slot">
+          <div className="chip-name chip-name-size" aria-hidden="true">
+            {nameText}
+            {!detailBelow && badges}
+          </div>
+          <ChipName name={nameText} label={name} status={status} player={player} />
         </div>
-        {detailBelow ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
+        {detailBelow ? <div className="nameplate-detail chip-pip-row">{pips}{badges}</div> : pips}
       </div>
     </div>
   );

@@ -976,7 +976,6 @@ button.room-pill.copied {
   min-width: 0;
 }
 
-/* Name truncates, badges never do, so tags always sit inline next to the name */
 .chip-name {
   display: flex;
   align-items: center;
@@ -1011,6 +1010,58 @@ button.room-pill.copied {
 
 .chip-name > :not(.chip-name-text) {
   flex: none;
+}
+
+.chip-name-slot {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.chip-name-size,
+.chip-pip-row > :not(.pips) {
+  visibility: hidden;
+}
+
+.chip .chip-name-fit {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  gap: var(--chip-tag-gap);
+  overflow: hidden;
+}
+
+.chip .chip-name-fit .chip-name-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chip-tag-rack {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--chip-tag-gap);
+}
+
+.chip .chip-tag-rack :is(.tag-badge, .badge) {
+  display: inline-flex;
+  flex: none;
+  margin: 0;
+}
+
+.chip .chip-tag-rack .chip-tag-overflow {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.chip-tag-probe {
+  position: absolute;
+  display: flex;
+  width: max-content;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .pips {
@@ -11367,6 +11418,17 @@ body {
   font-size: 9px;
   line-height: 1;
   padding: 1px 3px;
+}
+
+.hud .nameplate-grid .chip-tag-rack :is(.tag-badge, .badge) {
+  display: inline-flex;
+  font-size: 9px;
+  line-height: 1;
+  padding: 1px 3px;
+}
+
+.hud .nameplate-grid .chip-name-fit {
+  max-width: none;
 }
 
 

@@ -2,6 +2,7 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PlacementNotice, PlayerChip, StartWheel } from './Game';
+import { fitChipTags } from './ChipName';
 
 const palette = [{ main: '#ff0000' }, { main: '#00ff00', rainbow: true }];
 const props = { contenders: [0, 1], palette, target: 1700, spun: true, landed: false, elapsedAtMount: 0 };
@@ -59,13 +60,22 @@ test('placed player chips show the rank on the avatar without replacing the name
   const player = { name: 'Caramelo Dourado', level: 42, cosmetics: { nameplate: 'nameplate.honey' }, tags: ['supporter'], isBot: true };
   const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
   const { rerender } = render(<PlayerChip seat={0} player={player} game={game} />);
-  const chip = within(screen.getByRole('button'));
+  const plate = screen.getByRole('button');
+  const chip = within(plate);
+  const nameRow = within(plate.querySelector('.chip-name-fit > .chip-tag-rack'));
   expect(chip.getByText('#2').parentElement).toHaveClass('avatar');
   expect(chip.getByText('42')).toBeVisible();
-  expect(chip.getByText('Caramelo Dourado')).toBeVisible();
-  expect(chip.getByText(/supporter/i)).toBeVisible();
-  expect(chip.getByText('bot')).toBeVisible();
-  expect(chip.getByText('bot').parentElement).toHaveClass('nameplate-detail');
+  expect(within(plate.querySelector('.chip-name-fit')).getAllByText('Caramelo Dourado')[0]).toBeVisible();
+  expect(nameRow.getByText(/supporter/i)).toBeVisible();
+  expect(nameRow.getByText('bot')).toBeVisible();
   rerender(<PlayerChip seat={0} player={player} game={{ ...game, placements: [1] }} />);
   expect(chip.queryByText('#2')).not.toBeInTheDocument();
+});
+
+test('tags fit after reserving space for the full name and BOT', () => {
+  const fit = (width) => fitChipTags(width, 100, [25], 35, [15, 15, 15], [20, 20, 20]);
+  expect(fit(210)).toEqual({ shown: 3, firstIcon: false });
+  expect(fit(186)).toEqual({ shown: 3, firstIcon: true });
+  expect(fit(178)).toEqual({ shown: 1, firstIcon: true });
+  expect(fit(161)).toEqual({ shown: 0, firstIcon: false });
 });
