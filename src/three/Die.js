@@ -319,6 +319,7 @@ function DieBody({ seat, skin, color, spawnT, lastRoll, active, canRoll, onRoll,
       if (t >= 1) {
         a.roll = null;
         a.landedAt = now;
+        if (skinKey(skin) === 'christmas') sfx.jingle();
         a.label.start = now;
         a.label.pos.copy(a.pos);
         label.current.material.map = assets.numbers[r.die - 1];

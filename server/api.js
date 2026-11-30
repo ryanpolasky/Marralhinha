@@ -272,6 +272,7 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       ...economy.shop(),
       supporter: discord.packConfigured('supporter') ? { skuId: config[discord.PACKS.supporter.sku], clientId } : null,
       halloween: { open: discord.packOpen('halloween'), ...(discord.packConfigured('halloween') ? { skuId: config[discord.PACKS.halloween.sku], clientId } : {}) },
+      christmas: { open: discord.packOpen('christmas'), ...(discord.packConfigured('christmas') ? { skuId: config[discord.PACKS.christmas.sku], clientId } : {}) },
       painter: discord.packConfigured('painter') ? { skuId: config[discord.PACKS.painter.sku], clientId } : null,
     };
   }));

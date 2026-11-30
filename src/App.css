@@ -9618,7 +9618,8 @@ textarea.report-text {
   animation: plate-flow 4s linear infinite;
 }
 
-.tag-halloween-icon { display: block; width: 1em; height: 1em; flex: none; }
+.tag-halloween-icon,
+.tag-christmas-icon { display: block; width: 1em; height: 1em; flex: none; }
 
 .tag-badge.tag-painter {
   color: #1d1230;
@@ -9667,6 +9668,29 @@ textarea.report-text {
 }
 
 .plate-halloween .badge { background: rgba(255, 255, 255, 0.16); }
+
+.plate-christmas {
+  --plate-ink: #fff6e8;
+  border: 2px solid #f4efe4 !important;
+  background-color: #a81c24 !important;
+  background-image: repeating-linear-gradient(90deg, #2f6b3f 0 5px, #f4efe4 5px 10px), repeating-linear-gradient(90deg, #f4efe4 0 5px, #2f6b3f 5px 10px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='9'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.28' stroke-width='1.2'%3E%3Cpath d='M1 1q2 4 4 7M9 1q-2 4-4 7'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='0.08'%3E%3Cellipse cx='3' cy='4' rx='1.4' ry='3' transform='rotate(-28 3 4)'/%3E%3Cellipse cx='7' cy='4' rx='1.4' ry='3' transform='rotate(28 7 4)'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 100% 3px, 100% 3px, 10px 9px !important;
+  background-position: 0 0, 0 100%, 0 0 !important;
+  background-repeat: no-repeat, no-repeat, repeat !important;
+}
+
+.plate-christmas .account-name,
+.plate-christmas .chip-name-text,
+.plate-christmas .seat-name-text,
+.plate-christmas.big > span:not(.avatar) {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 1px 1px 0 rgba(70, 8, 12, 0.7);
+}
+
+.plate-christmas .badge { background: rgba(255, 255, 255, 0.16); }
 
 .thumb-marble.skin-halloween {
   position: relative;
@@ -9750,6 +9774,40 @@ textarea.report-text {
 .item-card.locked .thumb-board.skin-halloween::before,
 .item-card.locked .thumb-board.skin-halloween::after { animation: none; }
 
+.thumb-marble.skin-christmas {
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.35) 0 6%, transparent 22%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='0.9'%3E%3Cpath d='M.6.6q1.2 2.4 2.4 4.6M5.4.6Q4.2 3 3 5.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 6px 6px,
+    linear-gradient(180deg, transparent 0 40%, #f4efe4 40% 46%, transparent 46% 54%, #f4efe4 54% 60%, transparent 60%),
+    var(--seat);
+  box-shadow: inset -7px -9px 14px rgba(0, 0, 0, 0.45), inset 3px 3px 8px rgba(255, 255, 255, 0.15);
+}
+
+.thumb-board.skin-christmas {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='0.9'%3E%3Cpath d='M.6.6q1.2 2.4 2.4 4.6M5.4.6Q4.2 3 3 5.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 6px 6px,
+    radial-gradient(circle at 50% 50%, #ff3a2a 0 4%, transparent 7%),
+    repeating-linear-gradient(90deg, #2f6b3f 0 4px, #f4efe4 4px 8px) top / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, #f4efe4 0 4px, #2f6b3f 4px 8px) bottom / 100% 4px no-repeat,
+    #a81c24;
+}
+
+.thumb-dice.skin-christmas {
+  --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.3' stroke-width='0.9'%3E%3Cpath d='M.6.6q1.2 2.4 2.4 4.6M5.4.6Q4.2 3 3 5.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 6px 6px, #b8262e;
+  --pip: #f4efe4;
+  box-shadow: inset 0 3px 0 #2f6b3f, 0 5px 0 rgba(0, 0, 0, 0.3);
+}
+
+.thumb-fx.skin-christmas {
+  --fx: #f4efe4;
+  --fx2: #e0473a;
+  --fx-bg: #3a0f13;
+}
+
+.thumb-trail.skin-christmas {
+  --t1: var(--seat, #e0473a);
+  --t2: #f4efe4;
+  --t-bg: #3a0f13;
+}
+
 .thumb-dice.skin-halloween {
   --face: radial-gradient(circle at 30% 24%, rgba(190, 130, 255, 0.4), transparent 60%), linear-gradient(135deg, #3a1658, #1f0b33 55%, #10051c);
   --pip: #ffcf80;
@@ -9795,13 +9853,17 @@ textarea.report-text {
 .pack-sheet.pt { --pack-border: rgba(201, 173, 255, 0.5); --pack-bg: #221a33; --pack-text: #e2d8f5; --pack-price: #ddcfff; }
 .pack-card.hw,
 .pack-sheet.hw { --pack-border: rgba(255, 154, 60, 0.55); --pack-bg: #1d0d30; --pack-text: #eadbfa; --pack-price: #ffd6a1; }
+.pack-card.xm,
+.pack-sheet.xm { --pack-border: rgba(244, 239, 228, 0.5); --pack-bg: #3a0f13; --pack-text: #f6e6dc; --pack-price: #ffe3c2; }
 
 .pack-card.sp,
 .pack-card.pt,
-.pack-card.hw { border-color: var(--pack-border); background: var(--pack-bg); }
+.pack-card.hw,
+.pack-card.xm { border-color: var(--pack-border); background: var(--pack-bg); }
 .pack-sheet.sp,
 .pack-sheet.pt,
-.pack-sheet.hw { border-color: var(--pack-border); background: var(--pack-bg); color: var(--pack-text); }
+.pack-sheet.hw,
+.pack-sheet.xm { border-color: var(--pack-border); background: var(--pack-bg); color: var(--pack-text); }
 .pack-card:hover { filter: brightness(1.06); }
 .pack-card:focus-visible { outline: 3px solid var(--gold, #ffd166); outline-offset: 3px; }
 .pack-card-art,
@@ -9817,6 +9879,7 @@ textarea.report-text {
 .pack-card.sp h3 { color: #effff7; }
 .pack-card.pt h3 { color: #f4edff; }
 .pack-card.hw h3 { color: #fff1da; font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.pack-card.xm h3 { color: #fff6e8; }
 .pack-card-price { margin-left: auto; color: var(--pack-price); font-size: 14px; font-weight: 700; white-space: nowrap; }
 .pack-card-blurb { display: block; margin-top: 4px; color: var(--pack-text); font-size: 13.5px; line-height: 1.35; }
 
@@ -9930,6 +9993,20 @@ textarea.report-text {
 .halloween-actions .btn.primary:not(:disabled) { background: linear-gradient(180deg, #ff9a3c, #d9731a); color: #2b1100; box-shadow: 0 3px 0 #8a430a, 0 0 18px rgba(255, 154, 60, 0.4); }
 .halloween-owned { color: #ffd9a8; font-weight: 700; }
 .halloween-fine { color: #c9a8ea; }
+.christmas-ribbon { background: #f4efe4; color: #8a1820; box-shadow: 0 3px 0 #2f6b3f, 0 4px 12px rgba(0, 0, 0, 0.4); }
+.christmas-shop-body { padding: 20px 24px 22px; }
+.christmas-shop-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; }
+.christmas-shop-head h3 { margin: 0; font-size: 23px; color: #fff6e8; }
+.christmas-eyebrow { width: 100%; color: #ffb3a8; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.christmas-price { margin-left: auto; color: #ffe3c2; font-weight: 700; }
+.christmas-shop-body p { margin: 10px 0 0; line-height: 1.5; color: #f6e6dc; }
+.christmas-shop-body .christmas-note { max-width: 720px; margin-top: 14px; color: #e9cfc4; }
+.pack-sheet.xm .pack-item { color: #fff1e6; }
+.pack-sheet.xm .pack-item small { color: #e8a79c; }
+.christmas-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 10px; }
+.christmas-actions .btn.primary:not(:disabled) { background: #2f6b3f; color: #fff6e8; box-shadow: 0 3px 0 #17391f; }
+.christmas-owned { color: #ffe3c2; font-weight: 700; }
+.christmas-fine { color: #d9a99f; }
 
 @media (prefers-reduced-motion: reduce) {
   .thumb-marble.skin-halloween,
@@ -9945,7 +10022,8 @@ textarea.report-text {
 }
 
 @media (max-width: 620px) {
-  .halloween-shop-body { padding: 16px; }
+  .halloween-shop-body,
+  .christmas-shop-body { padding: 16px; }
   .halloween-price { margin-left: 0; }
   .halloween-ribbon { top: 8px; left: 8px; padding: 4px 9px; font-size: 9px; }
 }

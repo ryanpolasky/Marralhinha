@@ -633,17 +633,21 @@ function Bolts({ bus }) {
     () =>
       bus.on((type, d) => {
         if (type !== 'bolt') return;
-        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0 } = d;
+        const { from, to, color = '#bfefff', radius = 0.03, life = 0.2, jag = 0.3, branches = 1, delay = 0, path = null, soft = false } = d;
         const add = (pts, r) => {
           const s = strands[claim(strands, cursor)];
-          Object.assign(s, { alive: true, t: -delay, life });
+          Object.assign(s, { alive: true, t: -delay, life, soft });
           writeStrand(s.geos, pts, r);
-          s.meshes[0].material.color.set(color).lerp(WHITE, 0.75);
+          s.meshes.forEach((m) => {
+            const blending = soft ? THREE.NormalBlending : THREE.AdditiveBlending;
+            if (m.material.blending !== blending) Object.assign(m.material, { blending, needsUpdate: true });
+          });
+          s.meshes[0].material.color.set(color);
+          if (!soft) s.meshes[0].material.color.lerp(WHITE, 0.75);
           s.meshes[1].material.color.set(color);
           s.meshes.forEach((m) => (m.visible = false));
         };
-        const segs = Math.max(8, Math.round(new THREE.Vector3(...from).distanceTo(new THREE.Vector3(...to)) * 2.2));
-        const main = jagged(from, to, jag, segs);
+        const main = path ? path.map((q) => new THREE.Vector3(...q)) : jagged(from, to, jag, Math.max(8, Math.round(new THREE.Vector3(...from).distanceTo(new THREE.Vector3(...to)) * 2.2)));
         add(main, radius);
         for (let i = 0; i < branches; i++) {
           const at = main[Math.floor(rand(2, main.length - 3))];
@@ -665,9 +669,9 @@ function Bolts({ bus }) {
         return;
       }
       const k = Math.max(0, s.t / s.life);
-      const flicker = 0.45 + Math.random() * 0.55;
+      const flicker = s.soft ? 1 : 0.45 + Math.random() * 0.55;
       s.meshes.forEach((m, j) => {
-        m.visible = s.t >= 0;
+        m.visible = s.t >= 0 && !(s.soft && j > 0);
         m.material.opacity = STRAND_LAYERS[j][1] * flicker * (1 - k * k);
       });
     });
@@ -908,6 +912,21 @@ const DECALS = {
     g.beginPath();
     g.ellipse(c * 0.68, c * 0.43, c * 0.24, c * 0.08, -0.4, 0, 6.28);
     g.stroke();
+  }],
+  yarn: [256, 256, (g, w) => {
+    const c = w / 2;
+    g.strokeStyle = '#fff';
+    g.lineCap = 'round';
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.39;
+      const r = c * (0.18 + (i % 7) * 0.08);
+      g.lineWidth = 5 + (i % 3);
+      g.globalAlpha = 0.55 + (i % 4) * 0.12;
+      g.beginPath();
+      g.ellipse(c + Math.cos(a) * c * 0.12, c + Math.sin(a) * c * 0.1, r, r * 0.7, a, 0, 4.6);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   }],
   rune: [256, 256, (g, w) => {
     const c = w / 2;

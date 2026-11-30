@@ -37,7 +37,7 @@ test('tags are stored, normalized and drive the admin flag', () => {
 test('Supporter is ordered above Luckiest and cannot be granted as a stored tag', () => {
   const { accounts } = setup();
   const { id } = accounts.createUser({ name: 'Supporter' });
-  assert.deepEqual(Object.keys(catalog.tags), ['dev', 'beta', 'supporter', 'lucky', 'unlucky', 'halloween', 'painter']);
+  assert.deepEqual(Object.keys(catalog.tags), ['dev', 'beta', 'supporter', 'lucky', 'unlucky', 'halloween', 'christmas', 'painter']);
   assert.equal(catalog.items.filter((item) => item.tag === 'supporter').length, 6);
   accounts.setTags(id, ['supporter', 'lucky', 'beta']);
   assert.deepEqual(accounts.tags(accounts.getUser(id)), ['beta']);
@@ -195,6 +195,54 @@ test('Halloween Pack is verified through its own SKU, keeps Supporter separate, 
     assert.equal(inSeason(winter, Date.parse('2027-01-07T00:00:00Z')), false);
   } finally {
     env.forEach((key, i) => { if (previous[i] === undefined) delete process.env[key]; else process.env[key] = previous[i]; });
+    global.fetch = originalFetch;
+  }
+});
+
+test('Christmas Pack is sold only in December UTC and Cozy access is tied to its own durable SKU', async () => {
+  const settings = {
+    DISCORD_CLIENT_ID: '123456789012345678',
+    DISCORD_BOT_TOKEN: 'test-bot-token',
+    DISCORD_CHRISTMAS_SKU_ID: '234567890123456789',
+    DISCORD_HALLOWEEN_SKU_ID: '567890123456789012',
+  };
+  const previous = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
+  const originalFetch = global.fetch;
+  const discordId = '345678901234567890';
+  try {
+    Object.assign(process.env, settings);
+    const entitlement = (sku) => ({ id: `ent-${sku}`, application_id: settings.DISCORD_CLIENT_ID, sku_id: sku, user_id: discordId });
+    global.fetch = async (url) => {
+      assert.equal(url.searchParams.get('sku_ids'), settings.DISCORD_CHRISTMAS_SKU_ID);
+      return { ok: true, json: async () => [entitlement(settings.DISCORD_HALLOWEEN_SKU_ID)] };
+    };
+    assert.equal(await discord.packEntitlement('christmas', discordId), null);
+    global.fetch = async () => ({ ok: true, json: async () => [entitlement(settings.DISCORD_CHRISTMAS_SKU_ID)] });
+    const verified = await discord.packEntitlement('christmas', discordId);
+    assert.equal(verified, `ent-${settings.DISCORD_CHRISTMAS_SKU_ID}`);
+    for (const [date, open] of [
+      ['2026-11-30T23:59:59.999Z', false], ['2026-12-01T00:00:00.000Z', true],
+      ['2026-12-31T23:59:59.999Z', true], ['2027-01-01T00:00:00.000Z', false],
+      ['2027-12-01T00:00:00.000Z', true],
+    ]) assert.equal(discord.packOpen('christmas', Date.parse(date)), open, date);
+
+    const { accounts } = setup();
+    const { id } = accounts.createUser({ name: 'Cozy guest' });
+    const items = catalog.items.filter((item) => item.tag === 'christmas');
+    assert.deepEqual(items.map(({ slot }) => slot).sort(), ['board', 'dice', 'fx', 'marble', 'nameplate', 'trail']);
+    assert.ok(DROPPABLE.every((item) => item.tag !== 'christmas'));
+    accounts.setTags(id, ['christmas']);
+    assert.deepEqual(accounts.tags(accounts.getUser(id)), []);
+    assert.equal(accounts.owns(id, 'marble.christmas'), false);
+    assert.equal(accounts.setPackEntitlement(id, 'christmas', verified), true);
+    assert.deepEqual(accounts.tags(accounts.getUser(id)), ['christmas'], 'ownership is independent of the sale window');
+    for (const { id: itemId } of items) assert.equal(accounts.owns(id, itemId), true);
+    assert.equal(accounts.owns(id, 'marble.halloween'), false);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     global.fetch = originalFetch;
   }
 });

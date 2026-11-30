@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import Shop from './components/Shop';
 import Lobby from './components/Lobby';
@@ -69,8 +69,8 @@ test('race tiles start collapsed and open one race at a time', () => {
   expect(screen.getByText('Not in yet')).toBeInTheDocument();
 });
 
-test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Beta, Ants and Dev', () => {
-  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'halloween', 'ants', 'beta', 'dev'];
+test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Cozy, Beta, Ants and Dev', () => {
+  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
   for (const slot of ['marble', 'board', 'dice', 'nameplate', 'fx', 'trail']) {
     const order = itemsForSlot(slot).map((item) => item.tag || item.rarity);
     expect(order).toEqual([...order].sort((a, b) => tiers.indexOf(a) - tiers.indexOf(b)));
@@ -112,6 +112,32 @@ test('Halloween Pack only sits on the shop shelf in October', () => {
     expect(screen.getByRole('button', { name: 'Supporter Pack, $5.99' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Halloween Pack/ })).not.toBeInTheDocument();
     expect(unobtainable(ITEMS['marble.halloween'])).toBe(true);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+test('Christmas Pack previews all six Cozy items in December and hides the card outside December', () => {
+  const account = { name: 'Tester', coins: 300, pity: {}, tags: [], inventory: [], discordLinked: false };
+  const shop = <Shop account={account} onClose={() => {}} onProfile={() => {}} onEquip={() => {}} notify={() => {}} />;
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-30T23:59:59Z'));
+  try {
+    const { rerender } = render(shop);
+    expect(screen.queryByRole('button', { name: /Christmas Pack/ })).not.toBeInTheDocument();
+    now.mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+    rerender(<Shop {...shop.props} account={{ ...account }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Christmas Pack, $3.99' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Christmas Pack' }));
+    expect(sheet.getByText('Only available in December!')).toBeInTheDocument();
+    for (const name of ['Hand-Knit', 'Ugly Sweater', 'Pom Pom', 'Monogram', 'Snag', 'Loose Thread']) {
+      expect(sheet.getByRole('button', { name: `Preview ${name}` })).toBeInTheDocument();
+    }
+    expect(sheet.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+    fireEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    now.mockReturnValue(Date.parse('2027-01-01T00:00:00Z'));
+    rerender(<Shop {...shop.props} account={{ ...account, tags: ['christmas'] }} />);
+    expect(screen.queryByRole('button', { name: /Christmas Pack/ })).not.toBeInTheDocument();
+    expect(canUse({ ...account, tags: ['christmas'] }, 'plate.christmas')).toBe(true);
   } finally {
     now.mockRestore();
   }

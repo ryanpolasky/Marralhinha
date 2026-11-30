@@ -163,6 +163,19 @@ const TRAILS = {
   },
 
   // wisps and the occasional bat
+  // a strand of seat-colored yarn laid behind you, draped over anyone you hop
+  christmas: (emit, p, { prev, by, color, n, bumps = [] }) => {
+    if (!prev) return;
+    const c = (color || col(by) || col(0)).main;
+    const steps = Math.max(2, Math.round(Math.hypot(p[0] - prev[0], p[2] - prev[2]) / 0.1));
+    const at = (t) => {
+      const x = prev[0] + (p[0] - prev[0]) * t + Math.sin((n + t) * 2.3) * 0.03;
+      const z = prev[2] + (p[2] - prev[2]) * t + Math.cos((n + t) * 1.7) * 0.03;
+      return [x, overBumps(x, z, bumps) - 0.05, z];
+    };
+    emit('bolt', { path: Array.from({ length: steps + 1 }, (_, k) => at(k / steps)), color: c, radius: 0.02, life: 1.8, branches: 0, soft: true });
+  },
+
   halloween: (emit, p, { n }) => {
     emit('spr', { position: p, tile: TILE.ghost, c: ['#d9ffe9', '#e2d4ff'], add: false, rot: 0, size: 0.45, size2: 0.55, life: 1.3, up: 0.45, uj: 0, a: 0.7, drag: 0.7, fade: 1.6, fadeIn: 0.35, jitter: 0 });
     if (n % 6 === 0) emit('spr', { position: p, tile: TILE.bat, c: ['#2a123a'], add: false, rot: 0, speed: 1.4, up: 1.2, size: 0.45, size2: 0.35, life: 1.2, grav: -0.2, swirl: 2, a: 0.9 });

@@ -360,6 +360,20 @@ const KILL_FX = {
   },
 
   // Ghosts and bats swirl up out of a glowing circle
+  // A knitting needle hooks the victim and one yank unravels it into a pile of its own yarn
+  christmas: (emit, { at, victim, victimColor, sfx, later }) => {
+    const c = victimColor || col(victim);
+    emit('bolt', { from: off(at, 0.9, 1.7), to: off(at, 0.05, 0.2), color: '#c9ced6', radius: 0.035, life: 0.32, jag: 0, branches: 0, soft: true });
+    later(140, () => {
+      emit('bolt', { from: at, to: off(at, -4.5, 1.4), color: c.main, radius: 0.02, life: 0.5, jag: 0.02, branches: 0, soft: true });
+      emit('spr', { position: off(at, 0, 0.2), n: 18, tile: TILE.streak, c: [c.main, c.light], add: false, radius: 0.25, speed: 2.4, up: 1.1, size: 0.34, size2: 0.06, life: 0.75, swirl: 5, drag: 1.2, a: 0.95 });
+      emit('decal', { position: ground(at), kind: 'yarn', color: c.main, size: 1.3, life: 2.4, grow: 0.12, add: false });
+      emit('ring', { position: ground(at), color: c.light, size: 1.6, life: 0.35 });
+      emit('shake', { amount: 0.16 });
+      sfx('snag');
+    });
+  },
+
   halloween: (emit, { at, victim, sfx, later, seq }) => {
     emit('decal', { position: ground(at), kind: 'rune', color: '#7bf1a8', size: 3.2, life: 1.9, spin: -1, grow: 0.3, add: true });
     emit('dome', { position: at, color: '#b36bff', size: 1.6, life: 0.5 });
