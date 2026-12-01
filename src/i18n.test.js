@@ -36,6 +36,19 @@ test('all Christmas catalog descriptions and tag instructions have their own tra
   }
 });
 
+test('the Linked tag and Ping die copy have their own translation in each locale', () => {
+  const keys = [
+    catalog.tags.linked.blurb, catalog.tags.linked.source, catalog.tags.linked.unlock,
+    catalog.items.find((item) => item.id === 'dice.ping').desc,
+    'Save your progress to your Discord account and unlock the Ping die',
+  ];
+  for (const key of keys) {
+    expect(messages[key]).toHaveLength(5);
+    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es', 'fr']) expect(translate(locale, key)).not.toBe(key);
+    expect(messages[key].every(Boolean)).toBe(true);
+  }
+});
+
 test('the Mean One description has its own translation in each locale', () => {
   const key = catalog.items.find((item) => item.id === 'emotes.grinch').desc;
   expect(messages[key]).toHaveLength(5);

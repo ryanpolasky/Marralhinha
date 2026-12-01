@@ -233,7 +233,7 @@ class Accounts {
   heldTags(user) {
     const stored = storableTags(parse(user.tags, []));
     const entitlements = PACKS.filter((pack) => user[`${pack}_entitlement_id`] && discord.packConfigured(pack));
-    return normalizeTags([...stored, ...this.grantedPacks(user), ...entitlements, ...(this.luckyHolder() === user.id ? ['lucky'] : []), ...(this.unluckyHolder() === user.id ? ['unlucky'] : [])]);
+    return normalizeTags([...stored, ...this.grantedPacks(user), ...entitlements, ...(user.discord_id ? ['linked'] : []), ...(this.luckyHolder() === user.id ? ['lucky'] : []), ...(this.unluckyHolder() === user.id ? ['unlucky'] : [])]);
   }
 
   tags(user) {

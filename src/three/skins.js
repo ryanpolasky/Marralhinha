@@ -6,6 +6,7 @@ import { rainbowHue } from '../game/rainbow';
 import { makeCanvas, seeded, finish, makeWoodCanvas, makeFeltTexture, makeSwirlCanvas, finishMarble } from './textures';
 import { blockCanvas, oreBlockCanvases, firstNightCanvas, stumpCanvas, grassFieldCanvas, workbenchFace, workbenchPips } from './minecraft';
 import { wellMarble, wellBoard, wellPips } from './wellspring';
+import pingBadge from '../assets/discord-ping.png';
 
 const cache = new Map();
 const cached = (key, build) => {
@@ -1560,6 +1561,7 @@ const DICE = {
   disco: { bg: 'disco', pip: '#ff4fd8', one: '#4fe3ff', roughness: 0.12, metalness: 0.9, glow: 1.3 },
   wild: { bg: 'scanner', pip: '#16201c', one: '#16201c', roughness: 0.35, clearcoat: 0.8 },
   train: { bg: 'crossing', pip: '#4a0c09', one: '#4a0c09', roughness: 0.35, clearcoat: 0.6 },
+  ping: { bg: 'ping', pip: '#7289da', one: '#ea4644', roughness: 0.72, clearcoat: 0.03, extra: { envMapIntensity: 0.25, specularIntensity: 0.25 } },
 };
 
 const SCANNER_LEDS = [['#7a1010', 85, 0.19], ['#7a6a10', 170, 0.25], ['#1a6a20', 255, 0.31]];
@@ -1785,6 +1787,9 @@ function dieBackground(ctx, style, size, value) {
     ctx.strokeStyle = 'rgba(255,209,102,0.35)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(24, 24, size - 48, size - 48);
+  } else if (style === 'ping') {
+    ctx.fillStyle = '#424549';
+    ctx.fillRect(0, 0, size, size);
   } else if (style === 'beta') {
     ctx.fillStyle = '#1b4fa0';
     ctx.fillRect(0, 0, size, size);
@@ -2017,6 +2022,22 @@ function drawPips(ctx, value, size, color) {
   });
 }
 
+function pingPips(ctx, value, size, color) {
+  if (value === 1) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 41, 0, TAU);
+    ctx.fill();
+    return;
+  }
+  ctx.fillStyle = color;
+  PIPS[value].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.arc(x * size, y * size, 21, 0, TAU);
+    ctx.fill();
+  });
+}
+
 function glassPips(ctx, value, size, color) {
   const r = value === 1 ? 30 : 21;
   PIPS[value].forEach(([x, y]) => {
@@ -2104,10 +2125,19 @@ export function diceSkin(itemId) {
       const [canvas, ctx] = makeCanvas(size, size);
       dieBackground(ctx, spec.bg, size, value);
       if (key === 'wellspring') wellPips(ctx, value, size, PIPS[value]);
-      else if (key !== 'christmas') ({ arcade: blockPips, defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
+      else if (key !== 'christmas') ({ arcade: blockPips, defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips, ping: pingPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
       const map = new THREE.CanvasTexture(canvas);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
+      if (key === 'ping' && value === 1 && typeof Image !== 'undefined') {
+        const img = new Image();
+        img.onload = () => {
+          const badge = 82;
+          ctx.drawImage(img, (size - badge) / 2, (size - badge) / 2, badge, badge);
+          map.needsUpdate = true;
+        };
+        img.src = pingBadge;
+      }
       if (key === 'arcade' || key === 'wellspring') crisp(map);
       if (key === 'minecraft') pixelMips(map);
       const params = { map, roughness: spec.roughness, metalness: spec.metalness || 0, clearcoat: spec.clearcoat || 0, ...(spec.extra || {}) };

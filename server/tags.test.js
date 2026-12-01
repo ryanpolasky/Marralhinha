@@ -39,7 +39,7 @@ test('tags are stored, normalized and drive the admin flag', () => {
 test('Supporter is ordered above Luckiest and cannot be granted as a stored tag', () => {
   const { accounts } = setup();
   const { id } = accounts.createUser({ name: 'Supporter' });
-  assert.deepEqual(Object.keys(catalog.tags), ['dev', 'beta', 'supporter', 'lucky', 'unlucky', 'halloween', 'christmas', 'painter']);
+  assert.deepEqual(Object.keys(catalog.tags), ['dev', 'beta', 'supporter', 'lucky', 'unlucky', 'halloween', 'christmas', 'painter', 'linked']);
   assert.equal(catalog.items.filter((item) => item.tag === 'supporter').length, 6);
   accounts.setTags(id, ['supporter', 'lucky', 'beta']);
   assert.deepEqual(accounts.tags(accounts.getUser(id)), ['beta']);
@@ -47,6 +47,19 @@ test('Supporter is ordered above Luckiest and cannot be granted as a stored tag'
   assert.throws(() => accounts.equip(id, 'marble', 'marble.supporter'), /Supporter only/);
   assert.throws(() => accounts.grantItem(id, 'marble.supporter'), /Supporter tag/);
   assert.ok(DROPPABLE.every((item) => item.tag !== 'supporter'));
+});
+
+test('Discord-linked accounts unlock the Ping die through the Linked tag', () => {
+  const { accounts } = setup();
+  const guest = accounts.createUser({ name: 'Guesty' });
+  assert.equal(accounts.owns(guest.id, 'dice.ping'), false);
+  assert.throws(() => accounts.equip(guest.id, 'dice', 'dice.ping'), /Linked only/);
+  const linked = accounts.loginDiscord({ id: '555', username: 'linked' }, guest.id);
+  assert.equal(linked.id, guest.id);
+  assert.deepEqual(accounts.tags(linked), ['linked']);
+  assert.equal(accounts.owns(linked.id, 'dice.ping'), true);
+  accounts.equip(linked.id, 'dice', 'dice.ping');
+  assert.equal(accounts.equipped(accounts.getUser(linked.id)).dice, 'dice.ping');
 });
 
 test('a tag loadout puts the main tag then shorthands first, and only accepts held tags', () => {
@@ -126,13 +139,13 @@ test('Discord entitlement verification grants and revokes the entire Supporter s
     accounts.q.linkDiscord.run(discordId, null, id);
     assert.equal(await discord.supporterEntitlement(discordId), 'ent-1');
     assert.equal(accounts.setSupporter(id, 'ent-1'), true);
-    assert.deepEqual(accounts.tags(accounts.getUser(id)), ['supporter']);
+    assert.deepEqual(accounts.tags(accounts.getUser(id)), ['supporter', 'linked']);
     for (const item of catalog.items.filter((item) => item.tag === 'supporter')) assert.equal(accounts.owns(id, item.id), true);
     accounts.equip(id, 'marble', 'marble.supporter');
     global.fetch = async () => ({ ok: true, json: async () => [{ ...entitlement, deleted: true }] });
     assert.equal(await discord.supporterEntitlement(discordId), null);
     accounts.setSupporter(id, null);
-    assert.deepEqual(accounts.tags(accounts.getUser(id)), []);
+    assert.deepEqual(accounts.tags(accounts.getUser(id)), ['linked']);
     assert.equal(accounts.equipped(accounts.getUser(id)).marble, 'marble.classic');
     accounts.setSupporter(id, 'ent-1');
     delete process.env.DISCORD_BOT_TOKEN;
@@ -178,7 +191,7 @@ test('Halloween Pack is verified through its own SKU, keeps Supporter separate, 
     accounts.q.linkDiscord.run(discordId, null, id);
     assert.equal(accounts.q.purchaserAccounts.all().length, 1);
     accounts.setHalloween(id, null);
-    assert.deepEqual(accounts.tags(accounts.getUser(id)), []);
+    assert.deepEqual(accounts.tags(accounts.getUser(id)), ['linked']);
     assert.equal(accounts.equipped(accounts.getUser(id)).nameplate, 'plate.basic');
     accounts.setHalloween(id, 'ent-h');
     delete process.env.DISCORD_HALLOWEEN_SKU_ID;
@@ -872,7 +885,7 @@ test('linking a guest preserves an active reign, its recorded games and unclaime
   assert.deepEqual(accounts.profile(account.id).lucky.pending.map((p) => p.month), ['2026-04']);
   assert.deepEqual(accounts.profile(account.id).unlucky.pending.map((p) => p.month), ['2026-04', 'pick']);
   assert.equal(accounts.unluckyHolder(), account.id);
-  assert.deepEqual(accounts.tags(accounts.getUser(account.id)), ['lucky', 'unlucky']);
+  assert.deepEqual(accounts.tags(accounts.getUser(account.id)), ['linked', 'lucky', 'unlucky']);
 });
 
 test('daily SQLite backups include committed WAL data and never overwrite earlier snapshots', (t) => {
@@ -975,7 +988,7 @@ test('search finds by id, discord id and name; merging keeps tags from both acco
   const guest = accounts.createUser({ name: 'Guest' });
   accounts.setTags(guest.id, ['dev']);
   const merged = accounts.loginDiscord({ id: '777', username: 'ana' }, guest.id);
-  assert.deepEqual(accounts.tags(merged), ['dev', 'beta']);
+  assert.deepEqual(accounts.tags(merged), ['dev', 'beta', 'linked']);
 });
 
 test('admin merge folds a guest into another account, sessions and shared matches included', () => {
@@ -1018,11 +1031,11 @@ test('DEV_DISCORD_IDS bootstraps the dev tag on discord login', () => {
   process.env.DEV_DISCORD_IDS = ' 123 , 456';
   try {
     const dev = accounts.loginDiscord({ id: '123', username: 'ryan' });
-    assert.deepEqual(accounts.tags(dev), ['dev']);
+    assert.deepEqual(accounts.tags(dev), ['dev', 'linked']);
     const again = accounts.loginDiscord({ id: '123', username: 'ryan' });
-    assert.deepEqual(accounts.tags(again), ['dev']);
+    assert.deepEqual(accounts.tags(again), ['dev', 'linked']);
     const other = accounts.loginDiscord({ id: '999', username: 'someone' });
-    assert.deepEqual(accounts.tags(other), []);
+    assert.deepEqual(accounts.tags(other), ['linked']);
   } finally {
     if (previous === undefined) delete process.env.DEV_DISCORD_IDS;
     else process.env.DEV_DISCORD_IDS = previous;

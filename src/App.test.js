@@ -84,8 +84,17 @@ test('race tiles start collapsed and open one race at a time', () => {
   expect(screen.getByText('Not in yet')).toBeInTheDocument();
 });
 
+test('the Ping die stays visible as a link reward before it is unlocked', () => {
+  const guest = { tags: [], inventory: [] };
+  expect(canUse(guest, 'dice.ping')).toBe(false);
+  expect(collectible(guest).some((item) => item.id === 'dice.ping')).toBe(true);
+  const linked = { tags: ['linked'], inventory: [] };
+  expect(canUse(linked, 'dice.ping')).toBe(true);
+  expect(collectible(linked).some((item) => item.id === 'dice.ping')).toBe(true);
+});
+
 test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Jolly, Beta, Ants and Dev', () => {
-  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
+  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'linked', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
   for (const slot of ['marble', 'board', 'dice', 'nameplate', 'fx', 'trail']) {
     const order = itemsForSlot(slot).map((item) => item.tag || item.rarity);
     expect(order).toEqual([...order].sort((a, b) => tiers.indexOf(a) - tiers.indexOf(b)));
