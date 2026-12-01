@@ -511,7 +511,7 @@ const App = () => {
   const liveSeat = mySeat >= 0 && !!view?.game && view.game.phase !== 'over';
   const thanksUp = !!thanksShown && !preview && (thanksOpened.current === thanksShown.id || !liveSeat || view.game.turn === mySeat);
   if (thanksUp) thanksOpened.current = thanksShown.id;
-  const pauseForThanks = thanksUp && liveSeat && !localView;
+  const pauseForThanks = thanksUp && liveSeat && !localView && view.game.turn === mySeat;
   useEffect(() => {
     if (!pauseForThanks) return undefined;
     onAction('game:thanksClock', { on: true });
