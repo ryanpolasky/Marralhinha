@@ -24,7 +24,7 @@ const monthName = (key) => new Date(monthStart(key)).toLocaleString('en-US', { m
 
 const SESSION_TOUCH_MS = 5 * 60 * 1000;
 const MAX_COIN_GRANT = 1000000;
-const LANGUAGES = ['auto', 'en', 'tr', 'pt-BR', 'pt-PT', 'es'];
+const LANGUAGES = ['auto', 'en', 'tr', 'pt-BR', 'pt-PT', 'es', 'fr'];
 
 class AccountError extends Error {}
 
