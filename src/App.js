@@ -24,7 +24,7 @@ import ChristmasWipe from './components/ChristmasWipe';
 import Lobby from './components/Lobby';
 import { ActiveRules, useLobbyRules } from './components/HouseRules';
 import LocalLobby from './components/LocalLobby';
-import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
+import { LocalRoom, loadLocal, loadLocalLobby, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
 import { applyUpdate } from './serviceWorkerRegistration';
 import { useWakeLock } from './game/wakeLock';
 import Game, { FLOAT_MS } from './components/Game';
@@ -400,8 +400,7 @@ const App = () => {
   const openLocal = useCallback(
     (resume = false) => {
       localRef.current?.dispose();
-      const saved = loadLocal();
-      const local = new LocalRoom(resume ? saved : saved && { ...saved, game: null });
+      const local = new LocalRoom(resume ? loadLocal() : loadLocalLobby());
       local.setSkin(account?.equipped || null);
       local.subscribe(setLocalView);
       localRef.current = local;

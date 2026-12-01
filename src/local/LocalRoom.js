@@ -5,6 +5,7 @@ import BOARDS from '../shared/boards.json';
 import { NO_MOVES_HOLD_MS } from '../game/moves';
 
 export const LOCAL_KEY = 'marralhinha:local';
+const LOCAL_LOBBY_KEY = 'marralhinha:local-lobby';
 export const LOCAL_CODE = 'LOCAL';
 const BOT_DELAY_MS = 450;
 const BOT_NAMES = ['Rollo', 'Pebbles', 'Dicey', 'Clink'];
@@ -14,13 +15,20 @@ const human = (n) => ({ id: newId(), name: `Player ${n}`, isBot: false, connecte
 const botSeat = (seat) => ({ id: newId(), name: BOT_NAMES[seat], isBot: true, connected: true });
 const defaultSeats = () => [human(1), null, human(2), null];
 
-export function loadLocal() {
+function loadSaved(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(LOCAL_KEY));
+    const saved = JSON.parse(localStorage.getItem(key));
     return saved && Array.isArray(saved.seats) ? saved : null;
   } catch {
     return null;
   }
+}
+
+export const loadLocal = () => loadSaved(LOCAL_KEY);
+
+export function loadLocalLobby() {
+  const setup = loadSaved(LOCAL_LOBBY_KEY) || loadLocal();
+  return setup && { ...setup, game: null };
 }
 
 export const savedGameExists = () => {
@@ -112,9 +120,11 @@ export class LocalRoom {
   }
 
   persist() {
-    if (!this.game && savedGameExists()) return;
+    const { seats, variant, teams, table, houseRules, game, lastHuman } = this;
+    const setup = { seats, variant, teams, table, houseRules, lastHuman };
     try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify({ seats: this.seats, variant: this.variant, teams: this.teams, table: this.table, houseRules: this.houseRules, game: this.game, lastHuman: this.lastHuman, savedAt: Date.now() }));
+      if (game) localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...setup, game, savedAt: Date.now() }));
+      else localStorage.setItem(LOCAL_LOBBY_KEY, JSON.stringify(setup));
     } catch {}
   }
 

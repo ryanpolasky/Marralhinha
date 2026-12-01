@@ -1,4 +1,4 @@
-import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
+import { LocalRoom, loadLocal, loadLocalLobby, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
 import rules from '../shared/rules';
 import { simulateHouseRules, playToEnd } from '../../server/game/simulateHouseRules.cjs';
 
@@ -114,24 +114,36 @@ test('saves to localStorage and resumes an unfinished game', () => {
   expect(resumed.game.turn).toBe(room.game.turn);
 });
 
-test('editing a new lobby does not overwrite the unfinished game', () => {
+test('reopening a local lobby retains new settings without changing the resumable game', () => {
   const room = new LocalRoom();
   room.action('lobby:houseRule', { key: 'placements', enabled: true });
   room.action('game:start');
   room.dispose();
   const saved = loadLocal();
-  const lobby = new LocalRoom({ ...saved, game: null });
+  const lobby = new LocalRoom(loadLocalLobby());
 
   lobby.action('lobby:houseRule', { key: 'placements', enabled: false });
   lobby.action('lobby:variant', { variant: 'blitz' });
   lobby.action('lobby:teams', { teams: true });
+  lobby.action('local:rename', { seat: 0, name: 'New setup' });
   expect(lobby.view()).toMatchObject({ houseRules: {}, variant: 'blitz', teams: true });
+  lobby.dispose();
   expect(loadLocal()).toEqual(saved);
 
-  lobby.action('game:start');
+  const reopened = new LocalRoom(loadLocalLobby());
+  expect(reopened.view()).toMatchObject({ game: null, houseRules: {}, variant: 'blitz', teams: true });
+  expect(reopened.seats[0].name).toBe('New setup');
+  const resumed = new LocalRoom(loadLocal());
+  expect(resumed.game).toMatchObject({ variant: 'classic', houseRules: { placements: true } });
+  expect(resumed.seats[0].name).not.toBe('New setup');
+  resumed.persist();
+  resumed.dispose();
+  expect(loadLocalLobby()).toMatchObject({ variant: 'blitz', houseRules: {}, teams: true });
+
+  reopened.action('game:start');
   expect(loadLocal().game).toMatchObject({ variant: 'blitz', mode: 'solo' });
   expect(loadLocal().game.houseRules).toBeUndefined();
-  lobby.dispose();
+  reopened.dispose();
 });
 
 test('saves lobby house rules, the active rules and placement progress with a local game', () => {
@@ -139,7 +151,7 @@ test('saves lobby house rules, the active rules and placement progress with a lo
   expect(room.view().houseRules).toEqual({});
   room.action('lobby:houseRule', { key: 'speeding', enabled: true });
   room.action('lobby:houseRule', { key: 'placements', enabled: true });
-  expect(loadLocal().houseRules).toEqual({ speeding: true, placements: true });
+  expect(loadLocalLobby().houseRules).toEqual({ speeding: true, placements: true });
   room.action('game:start');
   expect(() => room.action('lobby:houseRule', { key: 'speeding', enabled: false })).toThrow(/already started/);
   room.game.turnSixes = 2;
