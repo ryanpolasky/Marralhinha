@@ -1035,7 +1035,7 @@ button.room-pill.copied {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .chip:not(.mini) > .avatar,
@@ -1047,15 +1047,11 @@ button.room-pill.copied {
   inset-inline-end: calc(-1 * var(--chip-inline-adjust));
 }
 
-.chip.mini .chip-content {
-  align-items: center;
-}
-
 .chip .chip-name-fit {
   position: relative;
   align-self: stretch;
   max-width: none;
-  justify-content: flex-start;
+  justify-content: safe center;
   gap: var(--chip-tag-gap);
   overflow: hidden;
 }
@@ -11498,6 +11494,10 @@ body {
   font-size: 9px;
   line-height: 1;
   padding: 1px 3px;
+}
+
+.hud .nameplate-grid .chip:not(.mini) .chip-content {
+  align-items: flex-start;
 }
 
 .hud .nameplate-grid .chip-content > .pips {
