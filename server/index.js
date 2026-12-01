@@ -400,7 +400,7 @@ io.on('connection', (socket) => {
   });
   handle('game:thanksClock', ({ on } = {}) => {
     if (on === true && !thanks.pending(userId)) throw new UserError('No thank-you waiting');
-    current().thanksClock(userId, on === true);
+    current().thanksClock(userId, on === true, socket.id);
   });
   handle('game:unshoot', ({ id }) => {
     if (!accounts.isAdmin(accounts.getUser(userId) || {})) throw new UserError('Only a Dev can undo a hit');

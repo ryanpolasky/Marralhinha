@@ -1230,3 +1230,25 @@ test('a seat can be set to rainbow and reset', (t) => {
   room.setColor('u1', { seat: 2, color: null });
   assert.strictEqual(room.view().colors, undefined);
 });
+
+test('a thank-you holds only the recipient’s own turn clock, per device, and never lifts a dev pause', (t) => {
+  const { room } = startedRoom();
+  t.after(() => room.dispose());
+  room.turnSeconds = 30;
+  room.changed();
+  const turnUser = room.seats[room.game.turn].userId;
+  const otherUser = turnUser === 'u1' ? 'u2' : 'u1';
+  const turnSocket = turnUser === 'u1' ? 's1' : 's2';
+  room.thanksClock(otherUser, true, 'x');
+  assert.ok(room.view().turnEndsIn > 0, 'not your turn, no hold');
+  room.thanksClock(turnUser, true, turnSocket);
+  room.thanksClock(turnUser, true, 'tablet');
+  assert.strictEqual(room.view().turnEndsIn, null);
+  room.thanksClock(turnUser, false, turnSocket);
+  assert.strictEqual(room.view().turnEndsIn, null, 'the other device still has it open');
+  room.detach(turnUser, 'tablet');
+  assert.ok(room.view().turnEndsIn > 0, 'reloading drops the hold');
+  room.pauseClock('u1');
+  room.thanksClock(turnUser, false, turnSocket);
+  assert.strictEqual(room.view().turnEndsIn, null, 'a dev pause survives');
+});

@@ -95,6 +95,7 @@ class Room {
     this.timerKey = null;
     this.turnDeadline = null;
     this.clockOffSeat = null;
+    this.thanksHolds = new Map();
     this.pausedAt = null;
     this.pauseTimer = null;
     this.hostTimer = null;
@@ -290,6 +291,7 @@ class Room {
     if (!player) return;
     player.sockets.delete(socketId);
     player.clients?.delete(socketId);
+    this.thanksHolds.delete(socketId);
     if (player.clients?.size) player.blitz = [...player.clients.values()].every(Boolean);
     player.connected = player.sockets.size > 0;
     if (!player.connected) {
@@ -619,12 +621,11 @@ class Room {
   }
 
   // A dev thank-you popping up on your turn stops your clock until you close it; closing hands back a fresh turn
-  thanksClock(userId, on) {
+  thanksClock(userId, on, socketId) {
     const found = this.findByUser(userId);
     if (!found || !this.game || this.game.phase === 'over') return;
-    if (on && this.game.turn === found.seat) this.clockOffSeat = found.seat;
-    else if (!on && this.clockOffSeat === found.seat) this.clockOffSeat = null;
-    else return;
+    if (on && this.game.turn === found.seat) this.thanksHolds.set(socketId, found.seat);
+    else if (!(!on && this.thanksHolds.delete(socketId))) return;
     this.changed();
   }
 
@@ -1192,8 +1193,10 @@ class Room {
     const player = game && game.phase !== 'over' ? this.seats[game.turn] : null;
     const cover = player ? this.coverFor(game.turn) : null;
     if (this.clockOffSeat !== game?.turn) this.clockOffSeat = null;
+    for (const [socketId, seat] of this.thanksHolds) if (seat !== game?.turn) this.thanksHolds.delete(socketId);
+    const held = this.thanksHolds.size > 0;
     const bit = game?.stunts?.[0];
-    const key = player && [game.turn, game.phase, game.lastRoll?.t, game.lastMove?.t, player.id, player.isBot, player.connected, player.idle, player.away, cover?.id, this.clockOffSeat, this.paused, bit?.id, bit?.cutAt, game.stuntPrep?.id].join('|');
+    const key = player && [game.turn, game.phase, game.lastRoll?.t, game.lastMove?.t, player.id, player.isBot, player.connected, player.idle, player.away, cover?.id, this.clockOffSeat, held, this.paused, bit?.id, bit?.cutAt, game.stuntPrep?.id].join('|');
     if (key && key === this.timerKey && this.timer) return;
     clearTimeout(this.timer);
     this.timer = null;
@@ -1204,7 +1207,7 @@ class Room {
     // Waiting on a person: the player themselves, or their partner covering while they're away
     const waiting = human && (cover || (player.connected && !player.idle && !player.away));
     // No turn limit, or a dev bit is playing out this turn: connected players take as long as they like
-    if (waiting && (this.turnSeconds === null || this.clockOffSeat === game.turn)) return;
+    if (waiting && (this.turnSeconds === null || this.clockOffSeat === game.turn || held)) return;
     const now = Date.now();
     const base = waiting
       ? this.turnSeconds * 1000
