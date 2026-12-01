@@ -268,7 +268,7 @@ function LobbyChat({ open, onOpen, onClose, entries, unread, isMine, onSend }) {
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, inviteLink, initialChatSeenAt }) {
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -305,7 +305,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const seated = room.seats.filter(Boolean).length;
   const offered = room.swapOffers?.find((offer) => offer.fromId === playerId);
   const incoming = room.swapOffers?.filter((offer) => offer.toId === playerId) || [];
-  const inviteUrl = inviteLink ?? `${window.location.origin}${window.location.pathname}?room=${room.code}`;
+  const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${room.code}`;
   const chatEntries = [...(room.chat || [])].reverse();
   const isMine = (entry) => (entry.from ? entry.from === playerId : entry.seat === mySeat);
   const unread = (compactChat ? chatOpen : feedOpen) ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;

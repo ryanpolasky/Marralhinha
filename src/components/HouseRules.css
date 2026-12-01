@@ -1,34 +1,3 @@
-.house-rule-preview {
-  background: #17202b;
-}
-
-.house-rule-preview.mode-game {
-  background: #252e39;
-}
-
-.house-rule-preview-page {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-}
-
-.house-rule-preview-page .app {
-  position: relative;
-}
-
-.house-rule-preview-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) 8px 8px;
-}
-
-.house-rule-preview-tools [aria-pressed='true'] {
-  outline: 2px solid var(--gold);
-}
-
 .house-rule-section {
   margin: 0;
   min-width: 0;
@@ -38,47 +7,10 @@
   background: #ffffff07;
 }
 
-.house-rule-section h2,
-.house-rule-section legend {
+.house-rule-section h2 {
   margin: 0;
   font-size: 15px;
   font-weight: 750;
-}
-
-.house-rule-section legend {
-  padding-inline: 4px;
-}
-
-.house-rule-checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px 8px;
-}
-
-.house-rule-checks label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.house-rule-section input,
-.house-rule-accordion input {
-  inline-size: 17px;
-  block-size: 17px;
-  flex: none;
-  margin: 0;
-  accent-color: #f7ce75;
-  cursor: pointer;
-}
-
-.house-rule-explain.btn {
-  min-height: 28px;
-  margin-top: 4px;
-  padding: 0;
-  font-size: 13px;
 }
 
 .house-rule-notice {
@@ -90,8 +22,7 @@
   line-height: 1.35;
 }
 
-.house-rule-summary-head,
-.house-rule-row-head {
+.house-rule-summary-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -160,57 +91,6 @@
   .house-rule-summary-head > button {
     flex-shrink: 0;
   }
-}
-
-.house-rule-rows {
-  margin-top: 5px;
-}
-
-.house-rule-row + .house-rule-row {
-  border-top: 1px solid #ffffff20;
-}
-
-.house-rule-row-head {
-  min-height: 30px;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.house-rule-row p {
-  margin: 0 0 7px;
-  color: #ced6e2;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.house-rule-disclose {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  background: none;
-  border: 0;
-  text-align: start;
-  cursor: pointer;
-}
-
-.house-rule-disclose span {
-  inline-size: 12px;
-  color: #edca88;
-  text-align: center;
-}
-
-.house-rule-accordion .house-rule-row p {
-  margin-inline-start: 20px;
-}
-
-.house-rule-state {
-  color: #bac5d3;
-  font-size: 12px;
 }
 
 .house-rule-backdrop.modal-backdrop {

@@ -1,8 +1,4 @@
 const messages = {
-  'House rules preview': ['Ev kuralları önizlemesi', 'Prévia das regras da casa', 'Pré-visualização das regras da casa', 'Vista previa de las reglas de la casa'],
-  'Read-only': ['Salt okunur', 'Somente leitura', 'Só de leitura', 'Solo lectura'],
-  'Preview match': ['Maçı önizle', 'Prévia da partida', 'Pré-visualizar partida', 'Ver partida de ejemplo'],
-  'Back to lobby': ['Lobiye dön', 'Voltar à sala', 'Voltar à sala', 'Volver a la sala'],
   'Rules': ['Kurallar', 'Regras', 'Regras', 'Reglas'],
   'Edit': ['Düzenle', 'Editar', 'Editar', 'Editar'],
   'View': ['Gör', 'Ver', 'Ver', 'Ver'],
@@ -13,9 +9,6 @@ const messages = {
   'Standard rules': ['Standart kurallar', 'Regras padrão', 'Regras habituais', 'Reglas estándar'],
   'Edit rules': ['Kuralları düzenle', 'Editar regras', 'Editar regras', 'Editar reglas'],
   'View rules': ['Kuralları gör', 'Ver regras', 'Ver regras', 'Ver reglas'],
-  'What changes?': ['Neler değişiyor?', 'O que muda?', 'O que muda?', '¿Qué cambia?'],
-  'Enabled': ['Açık', 'Ativada', 'Ativada', 'Activada'],
-  'Disabled': ['Kapalı', 'Desativada', 'Desativada', 'Desactivada'],
   'Speeding': ['Hız sınırı', 'Excesso de velocidade', 'Excesso de velocidade', 'Exceso de velocidad'],
   'Roll three sixes in a row and your turn ends before you can move.': ['Üst üste üç altı atarsan hamle yapamadan sıran biter.', 'Tire três seis seguidos e sua vez acaba antes de você mover uma bolinha.', 'Se tirares três seis seguidos, o teu turno acaba antes de poderes mover um berlinde.', 'Si sacas tres seises seguidos, tu turno termina antes de que puedas mover una canica.'],
   'Must capture': ['Zorunlu yakalama', 'Captura obrigatória', 'Captura obrigatória', 'Captura obligatoria'],

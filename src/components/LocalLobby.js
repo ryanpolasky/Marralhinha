@@ -7,7 +7,7 @@ import { Credit } from './About';
 import ResumeSaved from './ResumeSaved';
 import BOARDS from '../shared/boards.json';
 import { useT } from '../i18n';
-import { useLobbyRules } from './HouseRulesPreview';
+import { useLobbyRules } from './HouseRules';
 
 const KINDS = [
   ['human', 'Player'],

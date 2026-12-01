@@ -11550,36 +11550,6 @@ body {
   height: 28px;
 }
 
-.app.plate-catalog {
-  overflow: auto;
-  background: #203c32;
-}
-
-.plate-catalog-grid {
-  max-width: 445px;
-  margin: 0 auto;
-  padding: 20px;
-  display: grid;
-  grid-template-columns: minmax(0, 125px) minmax(0, 1fr);
-  gap: 10px 16px;
-  align-items: center;
-}
-
-.plate-catalog-grid h1 {
-  grid-column: 1 / -1;
-  margin: 0 0 6px;
-}
-
-.plate-catalog-grid .hud {
-  position: static;
-  display: block;
-  padding: 0;
-}
-
-.plate-catalog-grid .hud .chip {
-  width: 100%;
-}
-
 .phone-hud:has(.nameplate-grid-3, .nameplate-grid-4) .rotate-hint {
   top: calc(max(8px, env(safe-area-inset-top)) + 152px);
 }
