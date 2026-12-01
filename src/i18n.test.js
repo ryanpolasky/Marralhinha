@@ -7,6 +7,7 @@ test('resolves Discord and browser locale variants, a manual override, and Engli
   expect(resolveLanguage(null, 'pt-br')).toBe('pt-BR');
   expect(resolveLanguage(null, 'pt-PT')).toBe('pt-PT');
   expect(resolveLanguage(null, 'es-419')).toBe('es');
+  expect(resolveLanguage(null, 'fr-CA')).toBe('fr');
   expect(resolveLanguage('es', 'tr')).toBe('es');
   expect(resolveLanguage(null, 'ja-JP')).toBe('en');
   expect(translate('tr', 'A string without a translation')).toBe('A string without a translation');
@@ -16,8 +17,8 @@ test('resolves Discord and browser locale variants, a manual override, and Engli
 test('each translation preserves the English interpolation placeholders', () => {
   const fields = (text) => [...text.matchAll(/\{\w+\}/g)].map(([field]) => field).sort();
   for (const [english, row] of Object.entries(messages)) {
-    expect(row).toHaveLength(4);
-    expect([row[0], row[1], row[3]].every(Boolean)).toBe(true);
+    expect(row).toHaveLength(5);
+    expect([row[0], row[1], row[3], row[4]].every(Boolean)).toBe(true);
     for (const message of row.filter(Boolean)) expect(fields(message)).toEqual(fields(english));
   }
 });
@@ -29,8 +30,8 @@ test('all Christmas catalog descriptions and tag instructions have their own tra
     ...catalog.items.filter((item) => item.tag === 'christmas').map((item) => item.desc),
   ];
   for (const key of keys) {
-    expect(messages[key]).toHaveLength(4);
-    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es']) expect(translate(locale, key)).not.toBe(key);
+    expect(messages[key]).toHaveLength(5);
+    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es', 'fr']) expect(translate(locale, key)).not.toBe(key);
     expect(messages[key].every(Boolean)).toBe(true);
   }
 });
