@@ -8,8 +8,9 @@ export const LANGUAGE_OPTIONS = {
   'pt-BR': 'Português (Brasil)',
   'pt-PT': 'Português (Portugal)',
   es: 'Español',
+  fr: 'Français',
 };
-const columns = { tr: 0, 'pt-BR': 1, 'pt-PT': 2, es: 3 };
+const columns = { tr: 0, 'pt-BR': 1, 'pt-PT': 2, es: 3, fr: 4 };
 export const LocaleContext = createContext('en');
 
 export function detectLanguage(detected) {
