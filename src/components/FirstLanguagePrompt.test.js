@@ -25,12 +25,12 @@ test('picks a different language directly from the visible list', () => {
 });
 
 test('an unsupported locale gets English copy and the full list without a detected language', () => {
-  render(<FirstLanguagePrompt locale="de-DE" />);
+  render(<FirstLanguagePrompt locale="ja-JP" />);
   const dialog = screen.getByRole('dialog', { name: 'Choose your language' });
   expect(dialog).toHaveAttribute('lang', 'en');
   const list = within(dialog).getByRole('list');
   expect(within(list).getAllByRole('button').map((button) => button.textContent))
-    .toEqual(['English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español', 'Français']);
+    .toEqual(['English', 'Türkçe', 'Português (Brasil)', 'Português (Portugal)', 'Español', 'Français', 'Deutsch', 'Русский']);
   fireEvent.click(within(list).getByRole('button', { name: 'Português (Portugal)' }));
   expect(getSettings()).toMatchObject({ language: 'pt-PT', languagePromptSeen: true });
 });
@@ -49,7 +49,7 @@ test('focus stays inside the modal, and Close keeps automatic detection', () => 
   render(<FirstLanguagePrompt locale="en" />);
   const dialog = screen.getByRole('dialog');
   const close = within(dialog).getByRole('button', { name: 'Close' });
-  const last = within(dialog).getByRole('button', { name: 'Français' });
+  const last = within(dialog).getByRole('button', { name: 'Русский' });
   expect(dialog).toHaveFocus();
   fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
   expect(last).toHaveFocus();

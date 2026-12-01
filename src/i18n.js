@@ -9,8 +9,10 @@ export const LANGUAGE_OPTIONS = {
   'pt-PT': 'Português (Portugal)',
   es: 'Español',
   fr: 'Français',
+  de: 'Deutsch',
+  ru: 'Русский',
 };
-const columns = { tr: 0, 'pt-BR': 1, 'pt-PT': 2, es: 3, fr: 4 };
+const columns = { tr: 0, 'pt-BR': 1, 'pt-PT': 2, es: 3, fr: 4, de: 5, ru: 6 };
 export const LocaleContext = createContext('en');
 
 export function detectLanguage(detected) {
