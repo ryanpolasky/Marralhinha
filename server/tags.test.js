@@ -298,14 +298,44 @@ test('tag-exclusive cosmetics are owned through the tag, never dropped or sold',
   }
 });
 
-function recordLuckyGame(matches, user, rolls, sixes, now, played = {}) {
-  matches.record({ code: 'LUCK', seats: [{ name: user.name, userId: user.id }, { name: 'Bot', isBot: true }], game: {
+function recordLuckyGame(matches, user, rolls, sixes, now, played = {}, state = {}) {
+  const opponent = matches.raceOpponent ||= matches.accounts.createUser({ name: 'Opponent' });
+  matches.record({ code: 'LUCK', seats: [{ name: user.name, userId: user.id, connected: true, ...state }, { name: opponent.name, userId: opponent.id, connected: true }], game: {
     phase: 'over', mode: 'solo', winners: [0], active: [0, 1], marbles: [[], []],
-    stats: [{ rolls, sixes, captures: 0 }, { rolls: 0, sixes: 0 }], played: [played, {}],
+    stats: [{ rolls, sixes, captures: 0 }, { rolls: 1, sixes: 0 }], played: [played, {}],
   } }, now);
 }
 
 const recordUnluckyGame = recordLuckyGame;
+
+test('luck races stay vacant until two people finish games', () => {
+  const { accounts, matches } = setup();
+  const a = accounts.createUser({ name: 'A' });
+  const b = accounts.createUser({ name: 'B' });
+  const start = Date.parse('2026-04-01T12:00:00Z');
+  matches.record({ code: 'SOLO', seats: [{ name: a.name, userId: a.id, connected: true }, { name: 'Bot', isBot: true }], game: {
+    phase: 'over', mode: 'solo', winners: [0], active: [0, 1], marbles: [[], []],
+    stats: [{ rolls: 30, sixes: 6 }, { rolls: 0, sixes: 0 }],
+  } }, start);
+  assert.equal(accounts.refreshLucky(start), null, 'the first finisher does not instantly take Luckiest');
+  assert.equal(accounts.refreshUnlucky(start), null, 'or Unluckiest');
+  assert.equal(accounts.luckyStatus(accounts.getUser(a.id), start).best.rate, 0.2, 'their own best still shows');
+  recordLuckyGame(matches, b, 30, 0, start + 1);
+  assert.equal(accounts.refreshLucky(start + 1).holder, a.id);
+  assert.equal(accounts.refreshUnlucky(start + 1).holder, b.id);
+});
+
+test('players who finish away, idle or disconnected are outside both luck races', () => {
+  for (const state of [{ away: true }, { idle: true }, { connected: false }]) {
+    const { accounts, matches } = setup();
+    const a = accounts.createUser({ name: 'A' });
+    const start = Date.parse('2026-04-01T12:00:00Z');
+    recordLuckyGame(matches, a, 30, 0, start, {}, state);
+    assert.equal(accounts.refreshUnlucky(start), null, `${JSON.stringify(state)} does not take Unluckiest`);
+    recordLuckyGame(matches, a, 30, 0, start + 1);
+    assert.equal(accounts.refreshUnlucky(start + 1).holder, a.id, 'the same rate counts once they finish present');
+  }
+});
 
 test('Luckiest follows the month\'s best single-game six rate, with a minimum of own rolls', () => {
   const { db, accounts, matches } = setup();

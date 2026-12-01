@@ -71,10 +71,13 @@ class Matches {
       const matchId = info.lastInsertRowid;
       for (const row of seatRows) {
         if (!row.userId) continue;
+        const player = seats[row.seat];
         const stats = game.stats?.[row.seat];
         const played = game.played?.[row.seat];
-        const rolls = !countsForRace || stats?.rolls == null ? null : Math.max(0, stats.rolls - (played?.coveredRolls || 0));
-        const sixes = !countsForRace || stats?.sixes == null ? null : Math.max(0, stats.sixes - (played?.coveredSixes || 0));
+        const away = !!player?.away || !!player?.idle || player?.connected === false;
+        const eligible = countsForRace && !away;
+        const rolls = !eligible || stats?.rolls == null ? null : Math.max(0, stats.rolls - (played?.coveredRolls || 0));
+        const sixes = !eligible || stats?.sixes == null ? null : Math.max(0, stats.sixes - (played?.coveredSixes || 0));
         this.q.insertPlayer.run(matchId, row.userId, row.seat, row.won ? 1 : 0, rolls, sixes);
       }
     });
