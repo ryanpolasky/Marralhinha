@@ -618,6 +618,16 @@ class Room {
     this.changed();
   }
 
+  // A dev thank-you popping up on your turn stops your clock until you close it; closing hands back a fresh turn
+  thanksClock(userId, on) {
+    const found = this.findByUser(userId);
+    if (!found || !this.game || this.game.phase === 'over') return;
+    if (on && this.game.turn === found.seat) this.clockOffSeat = found.seat;
+    else if (!on && this.clockOffSeat === found.seat) this.clockOffSeat = null;
+    else return;
+    this.changed();
+  }
+
   unshoot(userId, id) {
     if (!this.findViewer(userId)) throw new UserError('You are not in this room');
     const hit = this.game?.hits?.find((h) => h.id === id && !h.undoneAt);

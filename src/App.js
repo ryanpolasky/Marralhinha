@@ -507,6 +507,16 @@ const App = () => {
   const inRoom = !!(sess && view && view.code === sess.code);
   const mySeat = inRoom ? view.seats.findIndex((p) => p && p.id === sess.playerId) : -1;
   mySeatRef.current = mySeat;
+  const thanksOpened = useRef(null);
+  const liveSeat = mySeat >= 0 && !!view?.game && view.game.phase !== 'over';
+  const thanksUp = !!thanksShown && !preview && (thanksOpened.current === thanksShown.id || !liveSeat || view.game.turn === mySeat);
+  if (thanksUp) thanksOpened.current = thanksShown.id;
+  const pauseForThanks = thanksUp && liveSeat && !localView;
+  useEffect(() => {
+    if (!pauseForThanks) return undefined;
+    onAction('game:thanksClock', { on: true });
+    return () => onAction('game:thanksClock', { on: false });
+  }, [pauseForThanks, onAction]);
   useWakeLock(!!localView?.game && localView.game.phase !== 'over');
 
   useEffect(() => {
@@ -841,7 +851,7 @@ const App = () => {
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
-      {thanksShown && !preview && <ThanksModal key={thanksShown.id} thanks={thanksShown} name={account?.name} owned={account?.inventory} onClaimStart={() => { thanksClaiming.current = true; }} onClaimFail={() => { thanksClaiming.current = false; }} onClaim={setAccount} onLater={closeThanks} />}
+      {thanksUp && <ThanksModal key={thanksShown.id} thanks={thanksShown} name={account?.name} owned={account?.inventory} onClaimStart={() => { thanksClaiming.current = true; }} onClaimFail={() => { thanksClaiming.current = false; }} onClaim={setAccount} onLater={closeThanks} />}
       {modal === 'replies' && account && <RepliesModal replies={account.replies || []} onClose={() => setModal(null)} onClaim={setAccount} />}
       {peek && <PlayerCard userId={peek.userId} hint={peek} onClose={() => setPeek(null)} />}
       {pingMenu && canPing && (

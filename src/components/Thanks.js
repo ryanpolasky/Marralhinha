@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { post } from '../net/api';
 import { BOXES, CURRENCY, DROPPABLE, ITEMS, RARITIES, SETS } from '../game/catalog';
 import { sfx } from '../game/sound';
-import { Coin, ItemCard, ItemThumb, TagBadge } from './Economy';
+import { Coin, ItemCard, ItemThumb } from './Economy';
 import { BoxArt } from './Shop';
 import { useT } from '../i18n';
 
@@ -11,17 +11,25 @@ const EMOTE_PACKS = DROPPABLE.filter((item) => item.slot === 'emotes' && EMOTE_R
 const COIN_PRESETS = [900, 1350, 2250];
 const boxOf = (id) => BOXES.find((b) => b.id === id) || BOXES[0];
 
-function GiftArt({ gift, fresh }) {
+function GiftArt({ gift, fresh, chosen }) {
   if (gift.type === 'coins') return <Coin size={56} />;
   if (gift.type === 'box') return <span className="thanks-box"><BoxArt box={boxOf(gift.box)} />{gift.count > 1 && <span className="thanks-count">×{gift.count}</span>}</span>;
-  if (gift.type === 'emotes') return fresh[0] ? <ItemThumb itemId={fresh[0].id} /> : null;
+  if (gift.type === 'emotes') {
+    if (chosen) return <ItemThumb itemId={chosen} />;
+    return (
+      <span className="thanks-fan" aria-hidden="true">
+        {fresh.slice(0, 3).map((item, i) => <span key={item.id} className={`thanks-fan-card f${i}`} style={{ '--rarity': RARITIES[item.rarity]?.color }}><ItemThumb itemId={item.id} /></span>)}
+      </span>
+    );
+  }
   return <ItemThumb itemId={gift.item} />;
 }
 
-function GiftName({ gift }) {
+function GiftName({ gift, chosen }) {
   const t = useT();
   if (gift.type === 'coins') return <><b>{Number(gift.amount).toLocaleString()}</b><span>{t(CURRENCY)}</span></>;
   if (gift.type === 'box') return <><b>{gift.count || 1}× {t(boxOf(gift.box).name)}</b><span>{t('Free chests')}</span></>;
+  if (chosen) return <><b>{ITEMS[chosen]?.name}</b><span>{t('Tap to change')}</span></>;
   return <><b>{t('Any emote pack')}</b><span>{t('Up to Epic')}</span></>;
 }
 
@@ -51,6 +59,7 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
   const t = useT();
   const [pick, setPick] = useState(null);
   const [emote, setEmote] = useState(null);
+  const [browsing, setBrowsing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [error, setError] = useState(null);
@@ -86,10 +95,7 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
   return (
     <div className="modal-backdrop">
       <section ref={panel} tabIndex={-1} className="panel modal thanks-modal" role="dialog" aria-modal="true" aria-label={t('A thank-you from the dev')}>
-        <div className="thanks-head">
-          <TagBadge tag="dev" small />
-          <h2>{t('A thank-you from the dev')}</h2>
-        </div>
+        <h2 className="thanks-head">{t('A thank-you from the dev')}</h2>
         {done ? (
           <div className="thanks-done">
             {results.length ? <div className="thanks-won-list">{results.map((r, i) => <Won key={i} result={r} />)}</div> : <GiftArt gift={done.gift} fresh={[]} />}
@@ -99,30 +105,54 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
           </div>
         ) : (
           <>
-            <div className="thanks-letter">
-              <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
-              <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
-              <p className="thanks-sign">{t("Here's a little something from me, pick whichever you want :)")}</p>
-            </div>
-            <div className="thanks-gifts" role="radiogroup" aria-label={t('Pick your gift')}>
-              {thanks.offers.map((gift, i) => (
-                <button key={i} type="button" role="radio" aria-checked={pick === i} className={`thanks-gift${pick === i ? ' on' : ''}`} disabled={busy} onClick={() => setPick(i)}>
-                  <span className="thanks-art"><GiftArt gift={gift} fresh={fresh} /></span>
-                  <span className="thanks-name"><GiftName gift={gift} /></span>
-                </button>
-              ))}
-            </div>
-            {picking && (
-              <div className="thanks-emotes" role="radiogroup" aria-label={t('Pick an emote pack')}>
-                {fresh.map((item) => (
-                  <ItemCard key={item.id} itemId={item.id} selected={emote === item.id} label={item.name} disabled={busy} onClick={() => setEmote(item.id)} />
-                ))}
+            <div className="thanks-stage">
+              <div className={`thanks-main${browsing ? ' away' : ''}`} aria-hidden={browsing || undefined}>
+                <div className="thanks-letter">
+                  <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
+                  <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
+                  <p className="thanks-sign">{t("Here's a little something from me, pick whichever you want :)")}</p>
+                </div>
+                <div className={`thanks-gifts n${thanks.offers.length}`} role="radiogroup" aria-label={t('Pick your gift')}>
+                  {thanks.offers.map((gift, i) => {
+                    const chosen = gift.type === 'emotes' ? emote : null;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        role="radio"
+                        aria-checked={pick === i}
+                        className={`thanks-gift${pick === i ? ' on' : ''}`}
+                        disabled={busy}
+                        onClick={() => {
+                          setPick(i);
+                          if (gift.type === 'emotes') setBrowsing(true);
+                        }}
+                      >
+                        <span className="thanks-art"><GiftArt gift={gift} fresh={fresh} chosen={chosen} /></span>
+                        <span className="thanks-name"><GiftName gift={gift} chosen={chosen} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            )}
+              {browsing && (
+                <div className="thanks-picker">
+                  <div className="thanks-picker-head">
+                    <button type="button" className="btn ghost" onClick={() => { setBrowsing(false); if (!emote) setPick(null); }}>{t('Back')}</button>
+                    <b>{t('Pick an emote pack')}</b>
+                  </div>
+                  <div className="thanks-emotes" role="radiogroup" aria-label={t('Pick an emote pack')}>
+                    {fresh.map((item) => (
+                      <ItemCard key={item.id} itemId={item.id} selected={emote === item.id} label={item.name} disabled={busy} onClick={() => { setEmote(item.id); setBrowsing(false); }} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
             {error && <p className="thanks-error">{error}</p>}
             <div className="row center thanks-actions">
               <button className="btn ghost" disabled={busy} onClick={onLater}>{t('Later')}</button>
-              <button className="btn primary" disabled={pick == null || busy || (picking && !emote)} onClick={claim}>{busy ? t('Claiming…') : t('Claim')}</button>
+              <button className="btn primary" disabled={pick == null || busy || browsing || (picking && !emote)} onClick={claim}>{busy ? t('Claiming…') : t('Claim')}</button>
             </div>
           </>
         )}

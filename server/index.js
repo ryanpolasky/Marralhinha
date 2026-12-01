@@ -398,6 +398,10 @@ io.on('connection', (socket) => {
     if (!accounts.isAdmin(accounts.getUser(userId) || {})) throw new UserError('Only a Dev can pause the clock');
     current().pauseClock(userId);
   });
+  handle('game:thanksClock', ({ on } = {}) => {
+    if (on === true && !thanks.pending(userId)) throw new UserError('No thank-you waiting');
+    current().thanksClock(userId, on === true);
+  });
   handle('game:unshoot', ({ id }) => {
     if (!accounts.isAdmin(accounts.getUser(userId) || {})) throw new UserError('Only a Dev can undo a hit');
     current().unshoot(userId, id);
