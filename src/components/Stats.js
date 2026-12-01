@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SEAT_COLORS } from '../game/geometry';
 import { TagBadge } from './Economy';
+import { useT } from '../i18n';
 
 export const ago = (t) => {
   const s = Math.max(0, (Date.now() - t) / 1000);
@@ -42,7 +43,7 @@ const left = (t) => {
   return s >= 86400 ? `${Math.floor(s / 86400)}d left` : s >= 3600 ? `${Math.floor(s / 3600)}h left` : `${Math.ceil(s / 60)}m left`;
 };
 
-const raceInfo = (lucky, race) => {
+const raceInfo = (lucky, race, t) => {
   const isLucky = race === 'lucky';
   const { best, leader, holder } = lucky;
   const ratio = leader && best ? (isLucky
@@ -57,7 +58,9 @@ const raceInfo = (lucky, race) => {
       ? `${isLucky ? 'Leading' : 'Trailing'} ${lucky.monthName}`
       : best && leader
         ? `${pct(isLucky ? leader.rate - best.rate : best.rate - leader.rate)} ${isLucky ? 'behind' : 'ahead of'} ${leader.name}`
-        : `No qualifying game yet · ${lucky.minRolls}+ of your own rolls`,
+        : best
+          ? t('Waiting for another player to finish a game')
+          : `No qualifying game yet · ${lucky.minRolls}+ of your own rolls`,
   };
 };
 
@@ -70,7 +73,8 @@ function RaceTrack({ race, width }) {
 }
 
 function RaceDetails({ lucky, race }) {
-  const { isLucky, label, status } = raceInfo(lucky, race);
+  const t = useT();
+  const { isLucky, label, status } = raceInfo(lucky, race, t);
   const { best, leader } = lucky;
   const owned = lucky.setOwned?.length || 0;
   return (
@@ -83,7 +87,7 @@ function RaceDetails({ lucky, race }) {
       </div>
       <div className="profile-lucky-section">
         <div className="profile-lucky-gold-head"><h4>{lucky.monthName}</h4><span>{left(lucky.endsAt)}</span></div>
-        <div className="profile-lucky-leader">{leader ? <><b>{leader.name}</b> {isLucky ? 'leads' : 'trails'} with {pct(leader.rate)} <small>({leader.sixes} sixes in {leader.rolls} rolls)</small></> : 'Nobody has qualified yet. Finish a game to take it.'}</div>
+        <div className="profile-lucky-leader">{leader ? <><b>{leader.name}</b> {isLucky ? 'leads' : 'trails'} with {pct(leader.rate)} <small>({leader.sixes} sixes in {leader.rolls} rolls)</small></> : t('Nobody holds it yet. At least two players need finished games this month.')}</div>
       </div>
       <div className="profile-lucky-section">
         <div className="profile-lucky-gold-head"><h4>{label} set</h4><span>{owned} / {lucky.set.length} collected</span></div>
@@ -98,6 +102,7 @@ function RaceDetails({ lucky, race }) {
 const ClaimButton = ({ onClaim }) => <button type="button" className="btn primary small profile-lucky-claim" onClick={(e) => { e.stopPropagation(); onClaim(); }}>Claim reward</button>;
 
 export function RacePanels({ lucky, unlucky, onClaimLucky, onClaimUnlucky }) {
+  const t = useT();
   const [open, setOpen] = useState(null);
   const races = [['lucky', lucky, onClaimLucky], ['unlucky', unlucky, onClaimUnlucky]].filter(([, data]) => data?.month);
   if (!races.length) return null;
@@ -107,7 +112,7 @@ export function RacePanels({ lucky, unlucky, onClaimLucky, onClaimUnlucky }) {
     <div className="race-split">
       <div className="race-tiles">
         {races.map(([race, data, onClaim]) => {
-          const { short, width } = raceInfo(data, race);
+          const { short, width } = raceInfo(data, race, t);
           return (
             <div key={race} role="button" tabIndex={0} aria-expanded={open === race} className={`race-tile ${race}${data.holder ? ' holder' : ''}${open === race ? ' on' : ''}`} onClick={() => toggle(race)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(race); } }}>
               <span className="race-tile-top"><TagBadge tag={race} small /><span className="profile-lucky-chevron" aria-hidden="true" /></span>

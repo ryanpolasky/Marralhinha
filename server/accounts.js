@@ -153,6 +153,9 @@ class Accounts {
         FROM match_players mp JOIN matches m ON m.id = mp.match_id JOIN users u ON u.id = mp.user_id
         WHERE m.ended_at >= ? AND m.ended_at < ? AND mp.roll_count >= ? AND mp.six_count >= 0 AND mp.six_count <= mp.roll_count AND u.banned_at IS NULL AND (? IS NULL OR mp.user_id = ?)
         ORDER BY mp.six_count * 1.0 / mp.roll_count ${race.order}, m.ended_at ASC, m.id ASC LIMIT 1`),
+      monthPlayers: db.prepare(`SELECT COUNT(DISTINCT mp.user_id) AS n
+        FROM match_players mp JOIN matches m ON m.id = mp.match_id JOIN users u ON u.id = mp.user_id
+        WHERE m.ended_at >= ? AND m.ended_at < ? AND u.banned_at IS NULL`),
       addMonth: db.prepare(`INSERT OR IGNORE INTO ${race.months} (month, player_id, match_id, rolls, sixes, settled_at) VALUES (?, ?, ?, ?, ?, ?)`),
       monthsWon: db.prepare(`SELECT COUNT(*) AS n FROM ${race.months} WHERE player_id = ?`),
       pendingMonths: db.prepare(`SELECT * FROM ${race.months} WHERE player_id = ? AND claimed_at IS NULL ORDER BY month`),
@@ -327,8 +330,11 @@ class Accounts {
 
   raceMonthBest(race, key, userId = null) {
     const next = shiftMonth(key, 1);
-    const row = this.raceQueries[race].monthBest.get(monthStart(key), monthStart(next), LUCK_MIN_ROLLS, userId, userId);
-    return row ? { ...row, rate: row.sixes / row.rolls } : null;
+    const queries = this.raceQueries[race];
+    const row = queries.monthBest.get(monthStart(key), monthStart(next), LUCK_MIN_ROLLS, userId, userId);
+    if (!row) return null;
+    if (!userId && queries.monthPlayers.get(monthStart(key), monthStart(next)).n < 2) return null;
+    return { ...row, rate: row.sixes / row.rolls };
   }
 
   monthLeader(now = Date.now()) {

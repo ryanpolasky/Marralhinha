@@ -76,6 +76,10 @@ test('race tiles start collapsed and open one race at a time', () => {
   expect(screen.getByText('Months lost')).toBeInTheDocument();
   fireEvent.click(container.querySelector('.race-tile.unlucky'));
   expect(container.querySelector('.profile-lucky-details')).toBeNull();
+  rerender(<RacePanels lucky={{ ...lucky, leader: null }} />);
+  fireEvent.click(container.querySelector('.race-tile.lucky'));
+  expect(screen.getByText('Waiting for another player to finish a game')).toBeInTheDocument();
+  expect(screen.getByText('Nobody holds it yet. At least two players need finished games this month.')).toBeInTheDocument();
   rerender(<RacePanels lucky={{ ...lucky, best: null, leader: null }} />);
   expect(screen.getByText('Not in yet')).toBeInTheDocument();
 });

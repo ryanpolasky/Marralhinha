@@ -129,6 +129,8 @@ const messages = {
   '{name} wants to trade your {to} seat for {from}.': ['{name}, {to} koltuğunu {from} ile değiştirmek istiyor.', '{name} quer trocar seu lugar {to} pelo {from}.', '{name} quer trocar o teu lugar {to} pelo {from}.', '{name} quiere cambiar tu asiento {to} por el {from}.'],
   'Every player for themselves.': ['Herkes kendi için oynar.', 'Cada um por si.', null, 'Cada jugador va por su cuenta.'],
   'Partners sit across from each other: {a} & {b} vs {c} & {d}.': ['Ortaklar karşılıklı oturur: {a} ve {b}, {c} ve {d}’ye karşı.', 'As duplas sentam frente a frente: {a} e {b} contra {c} e {d}.', 'Os parceiros sentam-se frente a frente: {a} e {b} contra {c} e {d}.', 'Los compañeros se sientan enfrente: {a} y {b} contra {c} y {d}.'],
+  'Waiting for another player to finish a game': ['Başka bir oyuncunun maç bitirmesi bekleniyor', 'Esperando outro jogador terminar uma partida', 'À espera que outro jogador termine um jogo', 'Esperando a que otro jugador termine una partida'],
+  'Nobody holds it yet. At least two players need finished games this month.': ['Henüz sahibi yok. Bu ay en az iki oyuncunun bitirilmiş maçı olmalı.', 'Ainda não tem dono. Pelo menos dois jogadores precisam ter partidas terminadas neste mês.', 'Ainda não tem dono. Pelo menos dois jogadores precisam de jogos terminados este mês.', 'Todavía no tiene dueño. Al menos dos jugadores necesitan partidas terminadas este mes.'],
   '7 days as Luckiest': ['En şanslı olarak 7 gün', '7 dias como Mais Sortudo', null, '7 días como el de Más Suerte'],
   '{tag} only': ['Yalnızca {tag}', 'Só {tag}', null, 'Solo {tag}'],
   '{item}, owned': ['{item}, sende var', '{item}, na coleção', null, '{item}, en tu colección'],
