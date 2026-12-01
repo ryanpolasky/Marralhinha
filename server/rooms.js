@@ -622,10 +622,13 @@ class Room {
 
   // A dev thank-you popping up on your turn stops your clock until you close it; closing hands back a fresh turn
   thanksClock(userId, on, socketId) {
+    if (!on) {
+      if (this.thanksHolds.delete(socketId)) this.changed();
+      return;
+    }
     const found = this.findByUser(userId);
-    if (!found || !this.game || this.game.phase === 'over') return;
-    if (on && this.game.turn === found.seat) this.thanksHolds.set(socketId, found.seat);
-    else if (!(!on && this.thanksHolds.delete(socketId))) return;
+    if (!found || !this.game || this.game.phase === 'over' || this.game.turn !== found.seat) return;
+    this.thanksHolds.set(socketId, found.seat);
     this.changed();
   }
 
@@ -1193,7 +1196,7 @@ class Room {
     const player = game && game.phase !== 'over' ? this.seats[game.turn] : null;
     const cover = player ? this.coverFor(game.turn) : null;
     if (this.clockOffSeat !== game?.turn) this.clockOffSeat = null;
-    for (const [socketId, seat] of this.thanksHolds) if (seat !== game?.turn) this.thanksHolds.delete(socketId);
+    for (const [socketId, seat] of this.thanksHolds) if (seat !== game?.turn || game.phase === 'over') this.thanksHolds.delete(socketId);
     const held = this.thanksHolds.size > 0;
     const bit = game?.stunts?.[0];
     const key = player && [game.turn, game.phase, game.lastRoll?.t, game.lastMove?.t, player.id, player.isBot, player.connected, player.idle, player.away, cover?.id, this.clockOffSeat, held, this.paused, bit?.id, bit?.cutAt, game.stuntPrep?.id].join('|');

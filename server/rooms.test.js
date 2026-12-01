@@ -1251,4 +1251,8 @@ test('a thank-you holds only the recipient’s own turn clock, per device, and n
   room.pauseClock('u1');
   room.thanksClock(turnUser, false, turnSocket);
   assert.strictEqual(room.view().turnEndsIn, null, 'a dev pause survives');
+  room.thanksClock(turnUser, true, 'phone');
+  room.game.phase = 'over';
+  room.thanksClock(turnUser, false, 'phone');
+  assert.strictEqual(room.thanksHolds.size, 0, 'closing after game over still lets go');
 });
