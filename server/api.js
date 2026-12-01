@@ -347,7 +347,8 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     handle((req) => {
       if (!thanks) throw new ApiError('Gift not found');
       const { gift, result } = transaction(accounts.db, () => {
-        const { gift, id } = thanks.take(req.params.id, req.user.id, req.body?.pick);
+        const { gift, id } = thanks.take(req.params.id, req.user.id, req.body?.pick, req.body?.item);
+        if (gift.type === 'box') return { gift, result: { opened: Array.from({ length: gift.count || 1 }, () => economy.grantBox(req.user.id, gift.box)) } };
         return { gift, result: grantGift(req.user.id, gift, `thanks:${id}`) };
       });
       return { gift, result, profile: changed(req.user.id) };
@@ -484,8 +485,8 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     handle((req) => {
       if (!thanks) throw new ApiError('Thank-yous are off');
       const user = accounts.requireUser(String(req.params.id || ''));
-      const { coins, box, emotes } = req.body || {};
-      const sent = thanks.send(user.id, req.user.id, { coins, box, emotes: typeof emotes === 'string' && emotes ? emotes : null });
+      const { coins, box } = req.body || {};
+      const sent = thanks.send(user.id, req.user.id, { coins, box });
       onProfileChange(user.id);
       return { thanks: sent };
     })

@@ -22,3 +22,19 @@ test('the dev thank-you speaks the player language and claims the picked gift on
   expect(post).toHaveBeenCalledWith('/thanks/7/claim', { pick: 0 });
   expect(onClaim).toHaveBeenCalledWith({ id: 'u1', thanks: null });
 });
+
+test('picking the emote gift asks which pack and sends it with the claim', async () => {
+  post.mockReset();
+  post.mockResolvedValue({ gift: { type: 'item', item: 'emotes.cat' }, result: { item: 'emotes.cat' }, profile: { id: 'u1', thanks: null } });
+  const offers = { id: 9, offers: [{ type: 'coins', amount: 1350 }, { type: 'box', box: 'box.gold', count: 3 }, { type: 'emotes', max: 'epic' }] };
+  render(<ThanksModal thanks={offers} name="Ana" owned={[]} onClaim={() => {}} onLater={() => {}} />);
+  expect(screen.getByText('3× Golden Chest')).toBeVisible();
+  fireEvent.click(screen.getByRole('radio', { name: /Any emote pack/ }));
+  const claim = screen.getByRole('button', { name: 'Claim' });
+  expect(claim).toBeDisabled();
+  const pack = screen.getAllByRole('button').find((b) => b.classList.contains('item-card'));
+  fireEvent.click(pack);
+  fireEvent.click(claim);
+  expect(await screen.findByText('Enjoy, and thanks again for playing!')).toBeVisible();
+  expect(post).toHaveBeenCalledWith('/thanks/9/claim', { pick: 2, item: expect.stringMatching(/^emotes\./) });
+});

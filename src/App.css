@@ -12670,12 +12670,61 @@ body {
   background: rgba(245, 197, 66, 0.12);
 }
 .thanks-art {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 96px;
-  height: 96px;
+  height: 80px;
 }
-.thanks-art .item-thumb, .thanks-done .item-thumb { width: 96px; height: 96px; }
+.thanks-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 62px;
+}
+.thanks-box .box-art {
+  flex: none;
+  margin: 0;
+  transform: scale(0.6);
+}
+.thanks-count {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  font-weight: 800;
+  font-size: 0.85em;
+}
+.thanks-emotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  max-height: min(40dvh, 300px);
+  overflow-y: auto;
+}
+.thanks-won-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.thanks-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 110px;
+  text-align: center;
+  font-size: 0.9em;
+}
+.thanks-won span:not(.item-thumb) { font-weight: 700; font-size: 0.85em; }
+.thanks-art .item-thumb { width: 80px; height: 80px; }
+.thanks-won .item-thumb { width: 88px; height: 88px; }
 .thanks-name {
   display: flex;
   flex-direction: column;
@@ -12684,7 +12733,6 @@ body {
   gap: 2px;
 }
 .thanks-name span { font-size: 0.85em; opacity: 0.7; }
-.thanks-coin { display: grid; place-items: center; }
 .thanks-actions { margin-top: 14px; gap: 10px; }
 .thanks-error { color: #ff7b7b; }
 .thanks-done {
@@ -12696,7 +12744,6 @@ body {
   text-align: center;
 }
 .thanks-claimed { font-weight: 700; margin: 4px 0 0; }
-.thanks-rarity { font-weight: 700; text-transform: uppercase; font-size: 0.8em; letter-spacing: 0.05em; }
 .thank-tab { display: flex; flex-direction: column; gap: 10px; }
 .thank-players, .thank-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .thank-offers { display: flex; flex-direction: column; gap: 8px; }

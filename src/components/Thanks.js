@@ -2,42 +2,61 @@ import React, { useEffect, useRef, useState } from 'react';
 import { post } from '../net/api';
 import { BOXES, CURRENCY, DROPPABLE, ITEMS, RARITIES, SETS } from '../game/catalog';
 import { sfx } from '../game/sound';
-import { Coin, ItemThumb, TagBadge } from './Economy';
+import { Coin, ItemCard, ItemThumb, TagBadge } from './Economy';
 import { BoxArt } from './Shop';
 import { useT } from '../i18n';
 
-const EMOTE_PACKS = DROPPABLE.filter((item) => item.slot === 'emotes');
-const COIN_PRESETS = [500, 1000, 2500];
+const EMOTE_RARITIES = ['common', 'rare', 'epic'];
+const EMOTE_PACKS = DROPPABLE.filter((item) => item.slot === 'emotes' && EMOTE_RARITIES.includes(item.rarity));
+const COIN_PRESETS = [900, 1350, 2250];
+const boxOf = (id) => BOXES.find((b) => b.id === id) || BOXES[0];
 
-function GiftArt({ gift }) {
-  if (gift.type === 'coins') return <span className="thanks-coin"><Coin size={56} /></span>;
-  if (gift.type === 'box') return <BoxArt box={BOXES.find((b) => b.id === gift.box) || BOXES[0]} />;
+function GiftArt({ gift, fresh }) {
+  if (gift.type === 'coins') return <Coin size={56} />;
+  if (gift.type === 'box') return <span className="thanks-box"><BoxArt box={boxOf(gift.box)} />{gift.count > 1 && <span className="thanks-count">×{gift.count}</span>}</span>;
+  if (gift.type === 'emotes') return fresh[0] ? <ItemThumb itemId={fresh[0].id} /> : null;
   return <ItemThumb itemId={gift.item} />;
 }
 
 function GiftName({ gift }) {
   const t = useT();
   if (gift.type === 'coins') return <><b>{Number(gift.amount).toLocaleString()}</b><span>{t(CURRENCY)}</span></>;
-  if (gift.type === 'box') return <><b>{t(BOXES.find((b) => b.id === gift.box)?.name || 'Chest')}</b><span>{t('One free chest')}</span></>;
-  const item = ITEMS[gift.item];
-  return <><b>{item?.name}</b><span>{t('Emote pack')}</span></>;
+  if (gift.type === 'box') return <><b>{gift.count || 1}× {t(boxOf(gift.box).name)}</b><span>{t('Free chests')}</span></>;
+  return <><b>{t('Any emote pack')}</b><span>{t('Up to Epic')}</span></>;
+}
+
+function Won({ result }) {
+  const t = useT();
+  const itemId = result.set ? SETS[result.set]?.items.find((id) => ITEMS[id].slot === 'board') : result.item;
+  const rarity = RARITIES[ITEMS[itemId]?.rarity];
+  return (
+    <div className="thanks-won">
+      <ItemThumb itemId={itemId} />
+      <b>{result.set ? SETS[result.set]?.name : ITEMS[itemId]?.name}</b>
+      <span style={{ color: rarity?.color }}>{t(rarity?.label)}</span>
+      {result.duplicate && <span className="muted">+{result.refund} {t(CURRENCY)}</span>}
+    </div>
+  );
 }
 
 function claimedLine(t, gift, result) {
-  if (result?.set) return t('Claimed {gift}!', { gift: SETS[result.set]?.name });
+  if (result?.opened) return t('You opened {count} chests!', { count: result.opened.length });
   if (result?.duplicate) return t('You already had {item}, so here are {amount} {currency}.', { item: ITEMS[result.item]?.name, amount: result.refund, currency: t(CURRENCY) });
   if (result?.item) return t('Claimed {gift}!', { gift: ITEMS[result.item]?.name });
   return t('Claimed {gift}!', { gift: `${Number(gift.amount).toLocaleString()} ${t(CURRENCY)}` });
 }
 
 // The "thanks for playing" popup a Dev sends from the table: pick one gift, once
-export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, onLater }) {
+export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFail, onClaim, onLater }) {
   const t = useT();
   const [pick, setPick] = useState(null);
+  const [emote, setEmote] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [error, setError] = useState(null);
   const panel = useRef(null);
+  const [fresh] = useState(() => EMOTE_PACKS.filter((item) => !owned.includes(item.id)));
+  const picking = thanks.offers[pick]?.type === 'emotes';
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -46,12 +65,12 @@ export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, 
   }, []);
 
   const claim = async () => {
-    if (pick == null || busy) return;
+    if (pick == null || busy || (picking && !emote)) return;
     setBusy(true);
     setError(null);
     onClaimStart?.();
     try {
-      const res = await post(`/thanks/${thanks.id}/claim`, { pick });
+      const res = await post(`/thanks/${thanks.id}/claim`, { pick, item: picking ? emote : undefined });
       sfx.coins();
       setDone({ gift: res.gift, result: res.result });
       onClaim?.(res.profile);
@@ -63,7 +82,7 @@ export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, 
     }
   };
 
-  const won = done?.result?.set ? SETS[done.result.set]?.items.find((id) => ITEMS[id].slot === 'board') : done?.result?.item;
+  const results = done?.result?.opened || (done?.result?.item || done?.result?.set ? [done.result] : []);
   return (
     <div className="modal-backdrop">
       <section ref={panel} tabIndex={-1} className="panel modal thanks-modal" role="dialog" aria-modal="true" aria-label={t('A thank-you from the dev')}>
@@ -73,8 +92,7 @@ export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, 
         </div>
         {done ? (
           <div className="thanks-done">
-            {won ? <ItemThumb itemId={won} /> : <GiftArt gift={done.gift} />}
-            {won && <span className="thanks-rarity" style={{ color: RARITIES[ITEMS[won].rarity]?.color }}>{t(RARITIES[ITEMS[won].rarity]?.label)}</span>}
+            {results.length ? <div className="thanks-won-list">{results.map((r, i) => <Won key={i} result={r} />)}</div> : <GiftArt gift={done.gift} fresh={[]} />}
             <p className="thanks-claimed">{claimedLine(t, done.gift, done.result)}</p>
             <p className="muted">{t('Enjoy, and thanks again for playing!')}</p>
             <button className="btn primary block" onClick={onLater}>{t('Done')}</button>
@@ -83,21 +101,28 @@ export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, 
           <>
             <div className="thanks-letter">
               <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
-              <p>{t("I was poking around and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
+              <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
               <p className="thanks-sign">{t("Here's a little something from me, pick whichever you want :)")}</p>
             </div>
-            <div className={`thanks-gifts n${thanks.offers.length}`} role="radiogroup" aria-label={t('Pick your gift')}>
+            <div className="thanks-gifts" role="radiogroup" aria-label={t('Pick your gift')}>
               {thanks.offers.map((gift, i) => (
                 <button key={i} type="button" role="radio" aria-checked={pick === i} className={`thanks-gift${pick === i ? ' on' : ''}`} disabled={busy} onClick={() => setPick(i)}>
-                  <span className="thanks-art"><GiftArt gift={gift} /></span>
+                  <span className="thanks-art"><GiftArt gift={gift} fresh={fresh} /></span>
                   <span className="thanks-name"><GiftName gift={gift} /></span>
                 </button>
               ))}
             </div>
+            {picking && (
+              <div className="thanks-emotes" role="radiogroup" aria-label={t('Pick an emote pack')}>
+                {fresh.map((item) => (
+                  <ItemCard key={item.id} itemId={item.id} selected={emote === item.id} label={item.name} disabled={busy} onClick={() => setEmote(item.id)} />
+                ))}
+              </div>
+            )}
             {error && <p className="thanks-error">{error}</p>}
             <div className="row center thanks-actions">
               <button className="btn ghost" disabled={busy} onClick={onLater}>{t('Later')}</button>
-              <button className="btn primary" disabled={pick == null || busy} onClick={claim}>{busy ? t('Claiming…') : t('Claim')}</button>
+              <button className="btn primary" disabled={pick == null || busy || (picking && !emote)} onClick={claim}>{busy ? t('Claiming…') : t('Claim')}</button>
             </div>
           </>
         )}
@@ -109,9 +134,8 @@ export function ThanksModal({ thanks, name, onClaimStart, onClaimFail, onClaim, 
 // Dev tools tab: pick someone at the table and send them the thank-you popup
 export function ThankTab({ players }) {
   const [target, setTarget] = useState(players[0]?.userId || null);
-  const [coins, setCoins] = useState(1000);
+  const [coins, setCoins] = useState(1350);
   const [box, setBox] = useState('box.gold');
-  const [emotes, setEmotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const chosen = players.find((p) => p.userId === target) || null;
@@ -121,7 +145,7 @@ export function ThankTab({ players }) {
     setBusy(true);
     setStatus(null);
     try {
-      await post(`/admin/users/${chosen.userId}/thank`, { coins, box, emotes });
+      await post(`/admin/users/${chosen.userId}/thank`, { coins, box });
       setStatus({ ok: true, text: `Sent! ${chosen.name} sees it now` });
     } catch (err) {
       setStatus({ ok: false, text: err.message });
@@ -153,18 +177,11 @@ export function ThankTab({ players }) {
         <label>
           <span>Chest</span>
           <select className="admin-input" value={box} onChange={(e) => setBox(e.target.value)}>
-            {BOXES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        </label>
-        <label>
-          <span>Emote pack</span>
-          <select className="admin-input" value={emotes} onChange={(e) => setEmotes(e.target.value)}>
-            <option value="">Random one they don't own</option>
-            {EMOTE_PACKS.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.rarity})</option>)}
+            {BOXES.map((b) => <option key={b.id} value={b.id}>{Math.max(1, Math.floor(coins / b.price))}× {b.name}</option>)}
           </select>
         </label>
       </div>
-      <p className="muted small-text">They get a popup in their language and pick one of the three.</p>
+      <p className="muted small-text">They get a popup in their language and pick the coins, the same value in chests, or any emote pack up to epic.</p>
       <div className="row thank-send">
         <button className="btn primary" disabled={!chosen || busy} onClick={send}>{busy ? 'Sending…' : `Thank ${chosen?.name || ''}`}</button>
         {status && <span className={status.ok ? 'thank-ok' : 'thanks-error'}>{status.text}</span>}
