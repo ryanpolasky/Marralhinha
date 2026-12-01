@@ -16,7 +16,8 @@ const { createApi } = require('./api');
 const { RoomManager, UserError } = require('./rooms');
 const { legalRoutes } = require('./legal');
 const { saveRooms, loadRooms } = require('./restart');
-const { roomCode, renderRoomPng, roomMeta } = require('./og');
+const { roomCode, roomMeta } = require('./og');
+const { renderRoomPngQueued } = require('./ogqueue');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ROOMS_FILE = process.env.ROOMS_SNAPSHOT_PATH || path.join(path.dirname(path.resolve(DB_FILE)), 'rooms-snapshot.json');
@@ -231,12 +232,31 @@ const moveSockets = ({ fromId }) => {
 };
 
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size }));
-app.get('/og/room/:file', (req, res) => {
+const OG_RATE_WINDOW_MS = 60 * 1000;
+const OG_RATE_LIMIT = 30;
+const ogRate = new Map();
+const ogAllowed = (ip) => {
+  const now = Date.now();
+  if (ogRate.size > 1024) ogRate.clear();
+  const entry = ogRate.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    ogRate.set(ip, { count: 1, resetAt: now + OG_RATE_WINDOW_MS });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= OG_RATE_LIMIT;
+};
+
+app.get('/og/room/:file', async (req, res) => {
   const code = roomCode(String(req.params.file || '').replace(/\.png$/i, ''));
   if (!code || !req.params.file.toLowerCase().endsWith('.png')) return res.status(404).type('text').send('Not found');
-  return res
-    .set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' })
-    .send(renderRoomPng(code));
+  if (!ogAllowed(req.ip)) return res.status(429).type('text').send('Slow down');
+  try {
+    const png = await renderRoomPngQueued(code);
+    return res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(png);
+  } catch (err) {
+    return res.status(err.statusCode || 500).type('text').send(err.statusCode === 503 ? 'OG renderer busy' : 'Could not render image');
+  }
 });
 app.use('/api', createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange: pushProfile, onBan: kick, onMerge: moveSockets, syncPurchases, isAllowedOrigin }));
 legalRoutes(app);

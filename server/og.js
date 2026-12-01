@@ -85,6 +85,14 @@ const roomSvg = (code) => {
 </svg>`;
 };
 
+const renderRoomPngUncached = (code) =>
+  new Resvg(roomSvg(code), {
+    fitTo: { mode: 'width', value: WIDTH },
+    font: { fontFiles: [FONT_FILE], loadSystemFonts: false, defaultFontFamily: 'Fredoka' },
+  })
+    .render()
+    .asPng();
+
 const renderRoomPng = (value) => {
   const key = roomCode(value);
   if (!key) throw new Error('Invalid room code');
@@ -94,12 +102,7 @@ const renderRoomPng = (value) => {
     imageCache.set(key, hit);
     return hit;
   }
-  const png = new Resvg(roomSvg(key), {
-    fitTo: { mode: 'width', value: WIDTH },
-    font: { fontFiles: [FONT_FILE], loadSystemFonts: false, defaultFontFamily: 'Fredoka' },
-  })
-    .render()
-    .asPng();
+  const png = renderRoomPngUncached(key);
   imageCache.set(key, png);
   if (imageCache.size > CACHE_LIMIT) imageCache.delete(imageCache.keys().next().value);
   return png;
@@ -128,4 +131,4 @@ const roomMeta = (html, code, pageUrl, imageUrl) => {
   return out;
 };
 
-module.exports = { WIDTH, HEIGHT, roomCode, renderRoomPng, roomMeta };
+module.exports = { WIDTH, HEIGHT, roomCode, renderRoomPng, renderRoomPngUncached, roomMeta };
