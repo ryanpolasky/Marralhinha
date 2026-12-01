@@ -1444,7 +1444,9 @@ class RoomManager {
   reassignPlacedPlayer(fromId, intoId) {
     for (const room of this.rooms.values()) {
       if (room.game?.phase === 'over') continue;
-      for (const player of Object.values(room.placedPlayers)) {
+      const placed = Object.values(room.placedPlayers);
+      if (room.findByUser(intoId) || placed.some((player) => player.userId === intoId)) continue;
+      for (const player of placed) {
         if (player.userId === fromId) player.userId = intoId;
       }
     }
