@@ -35,7 +35,7 @@
     "halloween": { "label": "Haunted", "color": "#ff9a3c", "admin": false, "auto": true, "season": { "from": "10-01", "to": "10-31" }, "blurb": "Sat in on the séance.", "source": "Earned by purchasing the Halloween Pack.", "unlock": "The Halloween Pack is a one-time $3.99 purchase through Discord, sold only in October. Once it's yours, it's yours for good." },
     "christmas": { "label": "Jolly", "color": "#ee9582", "admin": false, "auto": true, "season": { "from": "12-01", "to": "12-31" }, "blurb": "Wore the sweater. Plugged it in.", "source": "Earned by purchasing the Christmas Pack.", "unlock": "The Christmas Pack is a one-time $3.99 purchase through Discord, sold only in December. Once it's yours, it's yours for good." },
     "painter": { "label": "Painter", "color": "#c9adff", "admin": false, "auto": true, "blurb": "Brought the paint.", "source": "Earned by purchasing the Painter Pack.", "unlock": "The Painter Pack is a one-time $2.99 purchase through Discord. While you're seated, everyone at the table can pick their own colour, and you can use any custom hex or take a colour someone else is using." },
-    "linked": { "label": "Linked", "color": "#7289da", "admin": false, "auto": true, "blurb": "Progress in their pocket.", "source": "Earned by linking a Discord account.", "unlock": "Link a Discord account to keep your progress across devices and unlock this die." }
+    "linked": { "label": "Linked", "color": "#7289da", "admin": false, "auto": true, "hidden": true, "unlock": "Link a Discord account to keep your progress across devices and unlock this die." }
   },
   "slots": {
     "marble": { "label": "Marbles", "default": "marble.classic" },

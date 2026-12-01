@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ITEMS, CURRENCY, TAGS, skinKey, rarityOf } from '../game/catalog';
 import { SEAT_COLORS } from '../game/geometry';
 import WellspringName from './WellspringName';
-import { DiscordMark } from './Icons';
 import { useT } from '../i18n';
 
 const ItemPreview = lazy(() => import('../three/Preview'));
@@ -88,7 +87,6 @@ export function TagBadge({ tag, small = false, icon = false, title }) {
       {tag === 'halloween' && <svg className="tag-halloween-icon" viewBox={viewBox} fill="currentColor" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v11l2.7-2 2.6 2 2.7-2 2.7 2 2.6-2 2.7 2V10a8 8 0 0 0-8-8Z" /><circle cx="9" cy="10" r="1.7" fill="#2b1100" /><circle cx="15" cy="10" r="1.7" fill="#2b1100" /></svg>}
       {tag === 'christmas' && <svg className="tag-christmas-icon" viewBox={viewBox} aria-hidden="true"><path fill="#9ae2a5" d="M12 15C7 15 3 12 2 5c5 2 7 0 10 6 3-6 5-4 10-6-1 7-5 10-10 10Z" /><path fill="#ffb5a7" className="tag-holly-berries" d="M8 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm8 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" /></svg>}
       {tag === 'painter' && <svg className="tag-painter-icon" viewBox={viewBox} fill="currentColor" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8l-8.1 8.1-2.8-2.8Z" /><path d="M9.3 11.7l3 3c-.6 2.6-2.6 4.6-5.8 5.3-1.4.3-3 .3-4.5 0 1.2-1 1.5-2.2 1.8-3.6.5-2.6 2.6-4.5 5.5-4.7Z" /></svg>}
-      {tag === 'linked' && <DiscordMark size={12} className="tag-linked-icon" />}
       {tag === 'lucky' && (
         <svg className="tag-lucky-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
@@ -109,7 +107,7 @@ export function TagBadge({ tag, small = false, icon = false, title }) {
   );
 }
 
-export const visibleTags = (tags) => (tags || []).filter((tag) => TAGS[tag] && !(tag === 'beta' && tags.includes('dev')));
+export const visibleTags = (tags) => (tags || []).filter((tag) => TAGS[tag] && !TAGS[tag].hidden && !(tag === 'beta' && tags.includes('dev')));
 
 export const SHOWN_TAGS = 3;
 

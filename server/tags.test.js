@@ -57,6 +57,8 @@ test('Discord-linked accounts unlock the Ping die through the Linked tag', () =>
   const linked = accounts.loginDiscord({ id: '555', username: 'linked' }, guest.id);
   assert.equal(linked.id, guest.id);
   assert.deepEqual(accounts.tags(linked), ['linked']);
+  assert.deepEqual(accounts.badges(linked), [], 'linked is only an eligibility tag');
+  assert.throws(() => accounts.setTagLoadout(linked.id, 'linked', []), /don't have that tag/);
   assert.equal(accounts.owns(linked.id, 'dice.ping'), true);
   accounts.equip(linked.id, 'dice', 'dice.ping');
   assert.equal(accounts.equipped(accounts.getUser(linked.id)).dice, 'dice.ping');
@@ -885,7 +887,7 @@ test('linking a guest preserves an active reign, its recorded games and unclaime
   assert.deepEqual(accounts.profile(account.id).lucky.pending.map((p) => p.month), ['2026-04']);
   assert.deepEqual(accounts.profile(account.id).unlucky.pending.map((p) => p.month), ['2026-04', 'pick']);
   assert.equal(accounts.unluckyHolder(), account.id);
-  assert.deepEqual(accounts.tags(accounts.getUser(account.id)), ['linked', 'lucky', 'unlucky']);
+  assert.deepEqual(accounts.tags(accounts.getUser(account.id)), ['lucky', 'unlucky', 'linked']);
 });
 
 test('daily SQLite backups include committed WAL data and never overwrite earlier snapshots', (t) => {

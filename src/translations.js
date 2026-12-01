@@ -1082,20 +1082,6 @@ const messages = {
     'Guarda tu progreso en tu cuenta de Discord y desbloquea el dado Ping',
     'Enregistrez votre progression sur votre compte Discord et débloquez le dé Ping',
   ],
-  'Progress in their pocket.': [
-    'İlerlemesi cebinde.',
-    'O progresso no bolso.',
-    'O progresso no bolso.',
-    'El progreso en el bolsillo.',
-    'La progression dans la poche.',
-  ],
-  'Earned by linking a Discord account.': [
-    'Bir Discord hesabı bağlayarak kazanılır.',
-    'Obtido ao vincular uma conta do Discord.',
-    'Obtido ao associar uma conta do Discord.',
-    'Se consigue al vincular una cuenta de Discord.',
-    'Obtenu en liant un compte Discord.',
-  ],
   'Link a Discord account to keep your progress across devices and unlock this die.': [
     'İlerlemeni cihazların arasında taşımak ve bu zarı açmak için bir Discord hesabı bağla.',
     'Vincule uma conta do Discord para manter seu progresso em todos os dispositivos e desbloquear este dado.',

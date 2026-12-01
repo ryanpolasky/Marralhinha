@@ -38,7 +38,7 @@ test('all Christmas catalog descriptions and tag instructions have their own tra
 
 test('the Linked tag and Ping die copy have their own translation in each locale', () => {
   const keys = [
-    catalog.tags.linked.blurb, catalog.tags.linked.source, catalog.tags.linked.unlock,
+    catalog.tags.linked.unlock,
     catalog.items.find((item) => item.id === 'dice.ping').desc,
     'Save your progress to your Discord account and unlock the Ping die',
   ];

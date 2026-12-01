@@ -6,6 +6,7 @@ export const CURRENCY = catalog.currency;
 export const RARITIES = catalog.rarities;
 export const TAGS = catalog.tags;
 export const TAG_KEYS = Object.keys(catalog.tags);
+export const VISIBLE_TAG_KEYS = TAG_KEYS.filter((key) => !catalog.tags[key].hidden);
 export const SLOTS = catalog.slots;
 export const SLOT_KEYS = Object.keys(catalog.slots);
 export const ITEMS = Object.fromEntries(catalog.items.map((item) => [item.id, item]));

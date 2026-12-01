@@ -6550,8 +6550,6 @@ img.emote-glyph {
   border-color: #8fd3ff;
 }
 
-.tag-linked-icon { display: block; width: 1em; height: 1em; flex: none; }
-
 .account-name-row {
   display: flex;
   align-items: center;
