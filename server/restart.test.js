@@ -103,6 +103,31 @@ test('activity lobby seats whose players never come back free up after the recon
   assert.ok(!back.seats.some((p) => p?.userId === 'u2'));
 });
 
+test('releasing two missing players from a finished activity game survives the rematch firing in between', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+  const before = new RoomManager(hooks());
+  const room = before.forInstance('inst-3');
+  ['u1', 'u2', 'u3', 'u4'].forEach((id, i) => {
+    room.join({ userId: id, name: id });
+    room.attach(id, `s${i}`);
+  });
+  room.start('u1');
+  room.game.phase = 'over';
+  room.game.rewards = {};
+  room.rematch(room.seats.find((p) => p.userId !== 'u1' && p.userId !== 'u3' && p.userId !== 'u4').userId);
+  const after = new RoomManager(hooks());
+  after.restore(before.snapshot());
+  before.rooms.forEach((r) => r.dispose());
+  const back = after.forInstance('inst-3');
+  t.after(() => back.dispose());
+  ['u1', 'u2'].forEach((id) => {
+    back.join({ userId: id, name: id });
+    back.attach(id, `n${id}`);
+  });
+  assert.doesNotThrow(() => t.mock.timers.tick(20000));
+  assert.ok(!back.seats.some((p) => p && ['u3', 'u4'].includes(p.userId)));
+});
+
 test('stale or broken snapshots are ignored and cleaned up', () => {
   const file = tmpFile();
   fs.writeFileSync(file, JSON.stringify({ savedAt: Date.now() - MAX_AGE_MS - 1, rooms: [{ code: 'OLD1', seats: [] }] }));

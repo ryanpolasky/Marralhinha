@@ -1296,7 +1296,7 @@ class Room {
 
   releaseMissing() {
     this.restoreTimer = null;
-    [...this.seats].forEach((p) => p && !p.isBot && !p.connected && !this.inLiveGame(p.userId) && this.leave(p.userId));
+    [...this.seats].forEach((p) => p && !p.isBot && !p.connected && this.seats.includes(p) && !this.inLiveGame(p.userId) && this.leave(p.userId));
   }
 
   view() {
