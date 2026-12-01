@@ -1061,7 +1061,7 @@ class Room {
       for (const [rank, seat] of (this.game.placements || []).entries()) {
         const player = this.seats[seat];
         if (!player?.userId || player.isBot || this.placedPlayers[seat]) continue;
-        const placed = { seat, userId: player.userId, name: player.name };
+        const placed = { seat, userId: player.userId, name: player.name, away: !!player.away || !!player.idle || player.connected === false };
         this.placedPlayers[seat] = placed;
         const reward = this.hooks.onPlacement?.(this, { player: placed, won: rank === 0, botGame });
         if (reward) (this.game.placementRewards ??= {})[seat] = reward;

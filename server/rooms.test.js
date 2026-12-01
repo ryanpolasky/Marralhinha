@@ -34,6 +34,29 @@ test('placements fast-finishes bots only after disconnected humans get their gra
   assert.ok(game.played[other].botRolls > 0);
 });
 
+test('placement snapshots preserve whether the finisher was away', (t) => {
+  const { room } = startedRoom();
+  t.after(() => room.dispose());
+  room.houseRules = { placements: true };
+  room.beginGame();
+  const { game } = room;
+  const finisher = room.seats.findIndex((p) => p?.userId === 'u1');
+  const third = room.seats.findIndex((p) => !p);
+  room.seats[third] = { name: 'Bot', isBot: true, connected: true };
+  game.active = [finisher, room.seats.findIndex((p) => p?.userId === 'u2'), third];
+  room.stepAway('u1', true);
+  const spec = rules.specOf(game);
+  game.turn = finisher;
+  game.marbles[finisher] = [
+    { zone: 'track', idx: rules.idxOf(finisher, spec.lastTrack, spec) },
+    ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+  ];
+  rules.roll(game, () => 1);
+  rules.move(game, game.legalMoves[0].id);
+  room.afterMove();
+  assert.strictEqual(room.placedPlayers[finisher].away, true);
+});
+
 function startedRoom() {
   const reactions = [];
   const room = new Room('TEST', { onChange: () => {}, onReaction: (_, r) => reactions.push(r) });
