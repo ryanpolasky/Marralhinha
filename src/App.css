@@ -6436,10 +6436,13 @@ img.emote-glyph {
   flex: none;
   width: 1.5em;
   height: 1em;
+}
+
+.tag-badge:not(.icon-only) .tag-code-icon {
   transform: translateY(-0.5px);
 }
 
-.tag-badge.small .tag-code-icon {
+.tag-badge.small:not(.icon-only) .tag-code-icon {
   transform: translateY(-0.25px);
 }
 

@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PlacementNotice, PlayerChip, StartWheel } from './Game';
 import { fitChipTags } from './ChipName';
+import { TagBadge } from './Economy';
 import { ITEMS } from '../game/catalog';
 import { LocaleContext } from '../i18n';
 
@@ -78,13 +79,14 @@ test('placed player chips show the rank on the avatar without replacing the name
   expect(Array.from(stack.children, row => row.className)).toEqual(['chip-name chip-name-fit', 'pips']);
 });
 
-test('the primary tag stays visible even when the name must truncate; other tags fit or collapse', () => {
-  const fit = (width) => fitChipTags(width, 100, [25], 35, [15, 15, 15], [20, 20, 20]);
+test('the primary label takes priority; only extreme phone widths may use its icon', () => {
+  const fit = (width, phoneName) => fitChipTags(width, 100, [25], 35, [15, 15, 15], [20, 20, 20], phoneName);
   expect(fit(210)).toEqual({ shown: 3, firstIcon: false });
-  expect(fit(186)).toEqual({ shown: 3, firstIcon: true });
-  expect(fit(178)).toEqual({ shown: 1, firstIcon: true });
-  expect(fit(161)).toEqual({ shown: 1, firstIcon: true });
-  expect(fitChipTags(60, 100, [], 35, [15], [])).toEqual({ shown: 1, firstIcon: true });
+  expect(fit(186)).toEqual({ shown: 1, firstIcon: false });
+  expect(fit(178)).toEqual({ shown: 1, firstIcon: false });
+  expect(fit(100, 13)).toEqual({ shown: 1, firstIcon: true });
+  expect(fit(105, 13)).toEqual({ shown: 1, firstIcon: false });
+  expect(fitChipTags(60, 100, [], 35, [15], [])).toEqual({ shown: 1, firstIcon: false });
   expect(fitChipTags(60, 100, [], 0, [], [])).toEqual({ shown: 0, firstIcon: false });
 });
 
@@ -100,7 +102,15 @@ test('only BOT shows on bot chips and untagged humans have no badge rack', () =>
   expect(plate.querySelector('.chip-name-fit > .chip-tag-rack')).not.toBeInTheDocument();
 });
 
-test('all cosmetics render long human names in one plain name element beside tags', () => {
+test('only the condensed Jolly art uses the centered viewBox', () => {
+  const { container, rerender } = render(<TagBadge tag="christmas" small icon />);
+  expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 1.5 24 24');
+  rerender(<TagBadge tag="christmas" small />);
+  expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 24 24');
+  expect(screen.getByText('Jolly')).toBeVisible();
+});
+
+test('all cosmetics render long human names in a marquee separate from tags', () => {
   const plates = Object.values(ITEMS).filter(item => item.slot === 'nameplate');
   const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
   const name = 'Conceição Dourada';
@@ -116,7 +126,9 @@ test('all cosmetics render long human names in one plain name element beside tag
   for (const chip of chips) {
     const row = chip.querySelector('.chip-name-fit');
     expect(row.querySelectorAll(':scope > .chip-name-text')).toHaveLength(1);
-    expect(row.querySelector('.marquee')).not.toBeInTheDocument();
+    const marquee = row.querySelector(':scope > .marquee');
+    expect(marquee.querySelector('.marquee-inner')).toBeInTheDocument();
+    expect(marquee.querySelector('.chip-tag-rack')).not.toBeInTheDocument();
     expect(row.querySelector(':scope > .chip-tag-rack .tag-badge')).toHaveTextContent(/supporter/i);
     expect(chip.querySelector('.chip-placement')).toHaveTextContent('#2');
   }

@@ -427,7 +427,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
           {staticName ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
         </div>
         <div className="chip-content">
-          <ChipName name={nameText} label={name} status={status} tags={tags} />
+          <ChipName name={nameText} label={name} status={status} tags={tags} compactName={cosmetic === 'wellspring'} />
           {pips}
         </div>
       </div>
