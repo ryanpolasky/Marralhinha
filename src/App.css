@@ -10944,9 +10944,20 @@ body {
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
-  .screen > .lobby ~ .screen-foot .credit,
-  .screen > .lobby ~ .feed .feed-toggle {
+  .screen > .lobby ~ .screen-foot .credit {
     display: none;
+  }
+
+  .lobby-chat-button {
+    position: relative;
+    flex-shrink: 0;
+    margin-top: 14px;
+  }
+
+  .lobby-chat-button .unread {
+    position: absolute;
+    top: -5px;
+    right: -4px;
   }
 
   .lobby .seat-name {

@@ -279,7 +279,8 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const [chatOpen, setChatOpen] = useState(false);
   const [chatSeenAt, setChatSeenAt] = useState(() => initialChatSeenAt ?? Date.now());
   const shortLandscape = useMedia(SHORT_LOBBY);
-  const compactChat = shortLandscape && !room.activity;
+  const phonePortrait = useMedia('(max-width: 620px) and (orientation: portrait)');
+  const compactChat = phonePortrait || (shortLandscape && !room.activity);
   const closeChat = useCallback(() => {
     setChatOpen(false);
     setChatSeenAt(Date.now());

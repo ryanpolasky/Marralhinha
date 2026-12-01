@@ -15,9 +15,12 @@ test('lobby localizes the seat swap button before and after offering', () => {
   expect(screen.getByRole('button', { name: 'Propuesta enviada' })).toBeDisabled();
 });
 
-test('short landscape lobby chat shows unread messages and focuses the composer', async () => {
+test.each([
+  ['short landscape', 'max-height: 600px'],
+  ['phone portrait', 'max-width: 620px) and (orientation: portrait'],
+])('%s lobby chat shows unread messages and focuses the composer', async (_, media) => {
   const matchMedia = window.matchMedia;
-  window.matchMedia = (query) => ({ matches: query.includes('max-height: 600px') });
+  window.matchMedia = (query) => ({ matches: query.includes(media) });
   const proto = HTMLDialogElement.prototype;
   const { showModal, close } = proto;
   proto.showModal = function () { this.setAttribute('open', ''); };
