@@ -3,7 +3,7 @@ const { COLOR_BY_ID, normalizeHex } = require('../src/shared/colors');
 const { transaction } = require('./db');
 const discord = require('./discord');
 const { nameBlocked } = require('./namefilter');
-const { ITEMS, SLOTS, DEFAULTS, REWARDS, TAGS, TAG_KEYS, ADMIN_TAGS, AUTO_TAGS } = require('./catalog');
+const { ITEMS, SLOTS, DEFAULTS, REWARDS, TAGS, TAG_KEYS, ADMIN_TAGS, AUTO_TAGS, HIDDEN_TAGS } = require('./catalog');
 
 const LUCKY_ITEM = 'dice.lucky';
 const RACES = {
@@ -56,7 +56,7 @@ const PACKS = Object.keys(discord.PACKS);
 const ENTITLEMENT_COLUMNS = PACKS.map((pack) => `${pack}_entitlement_id`);
 const MAX_SHORTHANDS = 2;
 const normalizeTags = (tags) => TAG_KEYS.filter((key) => Array.isArray(tags) && tags.includes(key));
-const pickableTags = (held) => (held.includes('dev') ? TAG_KEYS : held);
+const pickableTags = (held) => (held.includes('dev') ? TAG_KEYS : held).filter((tag) => !HIDDEN_TAGS.includes(tag));
 const storableTags = (tags) => normalizeTags(tags).filter((tag) => !AUTO_TAGS.includes(tag));
 // Guest accounts every fresh browser creates that never played, linked Discord or got a tag
 const THROWAWAY = "(discord_id IS NULL AND games = 0 AND boxes_opened = 0 AND tags = '[]' AND granted_packs = '[]' AND banned_at IS NULL)";
@@ -233,7 +233,7 @@ class Accounts {
   heldTags(user) {
     const stored = storableTags(parse(user.tags, []));
     const entitlements = PACKS.filter((pack) => user[`${pack}_entitlement_id`] && discord.packConfigured(pack));
-    return normalizeTags([...stored, ...this.grantedPacks(user), ...entitlements, ...(this.luckyHolder() === user.id ? ['lucky'] : []), ...(this.unluckyHolder() === user.id ? ['unlucky'] : [])]);
+    return normalizeTags([...stored, ...this.grantedPacks(user), ...entitlements, ...(user.discord_id ? ['linked'] : []), ...(this.luckyHolder() === user.id ? ['lucky'] : []), ...(this.unluckyHolder() === user.id ? ['unlucky'] : [])]);
   }
 
   tags(user) {
@@ -247,7 +247,7 @@ class Accounts {
   tagLoadout(user, held = this.heldTags(user)) {
     const pick = pickableTags(held);
     if (!user.tag_loadout_set && !user.featured_tag && parse(user.shorthand_tags, []).length === 0) {
-      const auto = held.includes('dev') ? ['dev'] : held.filter((t) => !['lucky', 'unlucky'].includes(t));
+      const auto = held.includes('dev') ? ['dev'] : pickableTags(held).filter((t) => !['lucky', 'unlucky'].includes(t));
       return { main: auto[0] || null, shorthands: auto.slice(1, 1 + MAX_SHORTHANDS) };
     }
     const main = pick.includes(user.featured_tag) ? user.featured_tag : null;

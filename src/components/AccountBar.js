@@ -129,7 +129,7 @@ export default function AccountBar({ account, discordEnabled, onShop, onLocker, 
       </Nameplate>
 
       {!IS_ACTIVITY && discordEnabled && !account.discordLinked && (
-        <button className="discord-signin" onClick={onDiscord} title={t('Save your progress to your Discord account')}>
+        <button className="discord-signin" onClick={onDiscord} title={t('Save your progress to your Discord account and unlock the Ping die')}>
           <DiscordLogo />
           <span>{t('Sign in with Discord')}</span>
         </button>

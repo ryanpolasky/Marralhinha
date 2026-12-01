@@ -34,7 +34,8 @@
     },
     "halloween": { "label": "Haunted", "color": "#ff9a3c", "admin": false, "auto": true, "season": { "from": "10-01", "to": "10-31" }, "blurb": "Sat in on the séance.", "source": "Earned by purchasing the Halloween Pack.", "unlock": "The Halloween Pack is a one-time $3.99 purchase through Discord, sold only in October. Once it's yours, it's yours for good." },
     "christmas": { "label": "Jolly", "color": "#ee9582", "admin": false, "auto": true, "season": { "from": "12-01", "to": "12-31" }, "blurb": "Wore the sweater. Plugged it in.", "source": "Earned by purchasing the Christmas Pack.", "unlock": "The Christmas Pack is a one-time $3.99 purchase through Discord, sold only in December. Once it's yours, it's yours for good." },
-    "painter": { "label": "Painter", "color": "#c9adff", "admin": false, "auto": true, "blurb": "Brought the paint.", "source": "Earned by purchasing the Painter Pack.", "unlock": "The Painter Pack is a one-time $2.99 purchase through Discord. While you're seated, everyone at the table can pick their own colour, and you can use any custom hex or take a colour someone else is using." }
+    "painter": { "label": "Painter", "color": "#c9adff", "admin": false, "auto": true, "blurb": "Brought the paint.", "source": "Earned by purchasing the Painter Pack.", "unlock": "The Painter Pack is a one-time $2.99 purchase through Discord. While you're seated, everyone at the table can pick their own colour, and you can use any custom hex or take a colour someone else is using." },
+    "linked": { "label": "Linked", "color": "#7289da", "admin": false, "auto": true, "hidden": true, "unlock": "Link a Discord account to keep your progress across devices and unlock this die." }
   },
   "slots": {
     "marble": { "label": "Marbles", "default": "marble.classic" },
@@ -159,6 +160,7 @@
     {"id": "dice.wild", "slot": "dice", "name": "Critical Hit", "rarity": "mythic", "set": "wild", "desc": "Scans every roll. Still no idea what's in the tall grass."},
     {"id": "dice.train", "slot": "dice", "name": "Wig-Wag", "rarity": "mythic", "set": "train", "desc": "Two lamps, one rule: stop. Just as fair as every other die."},
     {"id": "dice.wellspring", "slot": "dice", "name": "Gem Count", "rarity": "mythic", "set": "wellspring", "desc": "Count them on the way down. Just as fair as every other die."},
+    {"id": "dice.ping", "slot": "dice", "name": "Ping", "rarity": "exclusive", "tag": "linked", "desc": "Pinged for crimes against probability."},
 
     { "id": "plate.basic", "slot": "nameplate", "name": "Basic", "rarity": "default", "desc": "Clean and simple." },
     { "id": "plate.sunset", "slot": "nameplate", "name": "Sunset", "rarity": "common", "desc": "Evening over Angra." },

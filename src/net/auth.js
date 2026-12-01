@@ -31,7 +31,7 @@ async function webLogin(preferredName) {
   if (loginCode) {
     const { token, profile } = await post('/auth/redeem', { code: loginCode, locale: navigator.language });
     setToken(token);
-    return { profile, notice: 'Logged in with Discord! Your progress is saved to your account.' };
+    return { profile, notice: 'Logged in with Discord — your progress is saved, and the Ping die is in your locker.' };
   }
   if (getToken()) {
     try {
