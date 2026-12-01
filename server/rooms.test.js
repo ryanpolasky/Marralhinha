@@ -1283,7 +1283,7 @@ test('emotes only fire from the pack a player has equipped', (t) => {
   assert.throws(() => room.react('u2', 'salt'), UserError, 'hype pack cannot borrow from the salt pack');
 });
 
-test('beta and dev spectators can fire emotes from their own pack; other spectators cannot', (t) => {
+test('beta and dev spectators can fire emotes; devs can borrow any pack', (t) => {
   const { room, reactions } = startedRoom();
   t.after(() => room.dispose());
   room.join({ userId: 'w1', name: 'Watcher', tags: ['beta'], cosmetics: { emotes: 'emotes.hype' } });
@@ -1291,8 +1291,22 @@ test('beta and dev spectators can fire emotes from their own pack; other spectat
   room.react('w1', 'fire');
   assert.deepStrictEqual(reactions.at(-1), { spectator: true, from: room.spectators.get('w1').id, name: 'Watcher', pack: 'emotes.hype', key: 'fire', t: reactions.at(-1).t });
   assert.throws(() => room.react('w1', 'gg'), UserError, 'spectators only get emotes, not quick chat');
+  assert.throws(() => room.react('w1', 'salt', { pack: 'emotes.salty' }), UserError, 'beta spectators cannot borrow another pack');
   assert.throws(() => room.react('w2', 'fire'), /Only players/);
   assert.deepStrictEqual(room.view().spectators.find((p) => p.name === 'Watcher').tags, ['beta']);
+
+  room.join({ userId: 'd1', name: 'Dev', tags: ['dev'], cosmetics: { emotes: 'emotes.hype' } });
+  room.react('d1', 'salt', { pack: 'emotes.salty' });
+  assert.deepStrictEqual(reactions.at(-1), { spectator: true, from: room.spectators.get('d1').id, name: 'Dev', pack: 'emotes.salty', key: 'salt', t: reactions.at(-1).t });
+  room.spectators.get('d1').lastReaction = 0;
+  room.react('d1', 'jam', { pack: 'emotes.cat' });
+  assert.strictEqual(reactions.at(-1).pack, 'emotes.cat');
+  assert.throws(() => room.react('d1', 'fire', { pack: 'emotes.salty' }), UserError, 'the borrowed pack still has to contain the emote');
+  assert.throws(() => room.react('d1', 'fire', { pack: 'emotes.nope' }), UserError);
+
+  room.join({ userId: 'a1', name: 'Admin', cosmetics: { emotes: 'emotes.hype' } });
+  room.react('a1', 'salt', { pack: 'emotes.salty', admin: true });
+  assert.strictEqual(reactions.at(-1).pack, 'emotes.salty');
 });
 
 test('seat colours can be set in lobby or mid-game with unrestricted hexes and reset', (t) => {

@@ -1079,15 +1079,17 @@ class Room {
     }
   }
 
-  react(userId, key) {
+  react(userId, key, { pack: requestedPack = null, admin = false } = {}) {
     const found = this.findByUser(userId);
     const spectator = !found && this.spectators.get(userId);
     const player = found?.player || spectator;
     if (!player) throw new UserError('You are not in this room');
-    const tester = (player.tags || []).some((tag) => TESTER_TAGS.includes(tag));
+    const dev = admin || (player.tags || []).includes('dev');
+    const tester = dev || (player.tags || []).some((tag) => TESTER_TAGS.includes(tag));
     if (spectator && !tester) throw new UserError('Only players can react');
     if (spectator && !this.game) throw new UserError('Emotes open once the game starts');
-    const packId = player.cosmetics?.emotes || DEFAULTS.emotes;
+    let packId = player.cosmetics?.emotes || DEFAULTS.emotes;
+    if (spectator && dev && requestedPack) packId = requestedPack;
     const pack = ITEMS.get(packId);
     const emote = pack?.slot === 'emotes' && (pack.emotes || []).some((e) => e.key === key);
     if (!emote && (spectator || !REACTION_KEYS.includes(key))) throw new UserError('Unknown reaction');

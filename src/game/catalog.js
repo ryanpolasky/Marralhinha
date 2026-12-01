@@ -53,3 +53,4 @@ export const cosmeticsOf = (seat) => ({ ...DEFAULT_COSMETICS, ...(seat?.cosmetic
 
 export const emotesOf = (player) => ITEMS[cosmeticsOf(player).emotes]?.emotes || [];
 export const emoteFor = (player, key) => emotesOf(player).find((e) => e.key === key);
+export const ALL_EMOTES = itemsForSlot('emotes').flatMap((item) => (item.emotes || []).map((emote) => ({ ...emote, pack: item.id, packName: item.name })));

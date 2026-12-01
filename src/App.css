@@ -3228,6 +3228,13 @@ body.stunt-flashed .scene-layer {
   transform-origin: bottom right;
 }
 
+.stickers.emote-stickers.catalog {
+  grid-template-columns: repeat(6, auto);
+  max-height: min(58vh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .sticker.emote {
   --tilt: 0deg;
   font-size: 26px;
@@ -11811,6 +11818,13 @@ body {
   background: none;
   backdrop-filter: none;
   animation: none;
+}
+
+.sheet .reactions.inline .stickers.emote-stickers.catalog {
+  width: 100%;
+  max-height: 38vh;
+  overflow-y: auto;
+  align-content: flex-start;
 }
 
 .sheet .feed.docked {
