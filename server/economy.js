@@ -96,11 +96,16 @@ class Economy {
     });
   }
 
+  awardPlacement({ game, player, won, botGame }) {
+    return this.awardGame({ game: { ...game, winners: won ? [player.seat] : [] }, players: [player], botGame })[player.seat];
+  }
+
   awardGame({ game, players, botGame, now = Date.now() }) {
     const today = utcDay(now);
-    const results = {};
+    const results = { ...game.placementRewards };
     transaction(this.db, () => {
       for (const { seat, userId } of players) {
+        if (results[seat]) continue;
         const user = this.accounts.getUser(userId);
         if (!user) continue;
         const fresh = user.counter_day === today;

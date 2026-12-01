@@ -1,0 +1,293 @@
+.house-rule-section {
+  margin: 0;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-edge, #ffffff29);
+  border-radius: 12px;
+  background: #ffffff07;
+}
+
+.house-rule-section h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.house-rule-notice {
+  margin: 6px 0 0;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid #e6bc68;
+  color: #f3d69b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.house-rule-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.house-rule-summary {
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--glass-line);
+  border-radius: 0;
+  background: none;
+}
+
+.portrait-rules-summary {
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.portrait-rules-summary .house-rule-summary-head {
+  gap: 6px;
+}
+
+.portrait-rules-settings,
+.portrait-rules-count {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.portrait-rules-settings > span,
+.portrait-rules-count {
+  white-space: nowrap;
+}
+
+.portrait-rules-summary .house-rule-summary-head > button {
+  flex-shrink: 0;
+}
+
+.house-rule-summary > p:not(.house-rule-notice) {
+  color: #d5dbe4;
+  margin: 7px 0 0;
+  font-size: 13px;
+  text-wrap: pretty;
+}
+
+.house-rule-short-summary {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .house-rule-summary > p,
+  .house-rule-summary .house-rule-summary-head > h2 {
+    display: none;
+  }
+
+  .house-rule-short-summary {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+    text-wrap: pretty;
+  }
+
+  .house-rule-summary-head > button {
+    flex-shrink: 0;
+  }
+}
+
+.house-rule-backdrop.modal-backdrop {
+  --rules-gutter: 20px;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: hidden;
+  padding: max(var(--rules-gutter), env(safe-area-inset-top))
+    max(var(--rules-gutter), env(safe-area-inset-right))
+    max(var(--rules-gutter), env(safe-area-inset-bottom))
+    max(var(--rules-gutter), env(safe-area-inset-left));
+}
+
+.house-rule-backdrop:not([open]) {
+  display: none;
+}
+
+.house-rule-backdrop::backdrop {
+  background: transparent;
+}
+
+.house-rule-backdrop:not(.house-rule-backdrop-game) > .house-rule-dialog {
+  --panel-fit: scroll;
+  display: flex;
+  flex-direction: column;
+  max-height: min(var(--rules-height, 88vh), calc(100dvh
+    - max(var(--rules-gutter), env(safe-area-inset-top))
+    - max(var(--rules-gutter), env(safe-area-inset-bottom))));
+  overflow: hidden;
+}
+
+.portrait-rules-backdrop.modal-backdrop {
+  --rules-gutter: 12px;
+}
+
+@media (min-width: 621px) and (min-height: 701px) {
+  .house-rule-backdrop.modal-backdrop {
+    --rules-height: 94dvh;
+  }
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  .portrait-rules-backdrop.modal-backdrop {
+    --rules-height: max(74dvh, 590px);
+  }
+}
+
+.house-rule-backdrop:not(.house-rule-backdrop-game) .house-rule-dialog > :not(.house-rule-scroll-frame) {
+  flex: none;
+}
+
+.house-rule-scroll-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.house-rule-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.house-rule-scroll-frame:is([data-more-above='true'], [data-more-below='true']) .house-rule-scroll {
+  padding-inline-end: 14px;
+  mask-image: linear-gradient(transparent, #000 var(--rules-fade-top, 0px), #000 calc(100% - var(--rules-fade-bottom, 0px)), transparent);
+}
+
+.house-rule-scroll-frame[data-more-above='true'] {
+  --rules-fade-top: 16px;
+}
+
+.house-rule-scroll-frame[data-more-below='true'] {
+  --rules-fade-bottom: 28px;
+}
+
+.house-rule-scroll-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 5px;
+  border-radius: 4px;
+  background: var(--glass-line);
+  pointer-events: none;
+}
+
+.house-rule-scroll-rail::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--rules-thumb-offset);
+  height: var(--rules-thumb-size);
+  border-radius: inherit;
+  background: var(--gold);
+  opacity: 0.65;
+}
+
+.house-rule-switches.settings-group {
+  margin-top: 0;
+}
+
+.house-rule-switches .switch-row {
+  position: relative;
+}
+
+.house-rule-switches .switch-row input {
+  inset: 12px auto auto 14px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.house-rule-switches input:disabled + .switch {
+  opacity: 0.65;
+}
+
+.house-rule-switches .switch-row:has(input:disabled) {
+  cursor: default;
+}
+
+.portrait-rules-controls + .settings-group {
+  margin-bottom: 12px;
+}
+
+.portrait-rules-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.portrait-rules-controls .turn-timer {
+  margin: 0;
+}
+
+.portrait-rules-controls .lobby-mode {
+  text-align: start;
+  font-size: 13px;
+}
+
+@media (max-width: 375px) and (orientation: portrait) {
+  .portrait-rules-settings,
+  .portrait-rules-controls .mode-option {
+    font-size: 13px;
+  }
+
+  .portrait-rules-controls .mode-option {
+    padding-inline: 4px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .portrait-rules-backdrop.modal-backdrop {
+    --rules-height: max(74dvh, 610px);
+  }
+
+  .portrait-rules-controls {
+    gap: 4px;
+  }
+
+  .portrait-rules-controls + .settings-group {
+    margin-block: 10px 8px;
+  }
+}
+
+.active-house-rule-list {
+  margin: 0;
+}
+
+.active-house-rule-list dt {
+  margin-top: 10px;
+  font-weight: 700;
+}
+
+.active-house-rule-list dd {
+  margin: 2px 0 0;
+  color: #ced6e2;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .house-rule-backdrop:not(.house-rule-backdrop-game) {
+    --rules-gutter: 12px;
+    --rules-height: 82dvh;
+  }
+
+  .house-rule-backdrop:not(.house-rule-backdrop-game) .house-rule-dialog {
+    width: min(680px, 100%);
+    max-width: 100%;
+  }
+
+  .house-rule-switches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

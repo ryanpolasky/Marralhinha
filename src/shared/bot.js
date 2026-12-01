@@ -1,4 +1,4 @@
-const { specOf, progressOf, entryIdx, exitCorner, isFinished, partnerOf } = require('./rules');
+const { specOf, progressOf, entryIdx, exitCorner, entryCorners, isFinished, partnerOf, roll, move } = require('./rules');
 
 function effectiveProgress(seat, pos, spec) {
   if (pos.zone === 'base') return -Math.round(spec.arm / 2);
@@ -22,7 +22,7 @@ function threatAt(state, owner, pos, spec) {
         const oppProgress = progressOf(seat, opp.idx, spec);
         if (dist >= 1 && dist <= 6 && oppProgress + dist <= spec.lastTrack) threats += 1;
       } else if (opp.zone === 'base' && pos.idx === entryIdx(seat, spec)) threats += 0.7;
-      else if (opp.zone === 'center' && pos.idx === exitCorner(seat, spec)) threats += 0.6;
+      else if (opp.zone === 'center' && (pos.idx === exitCorner(seat, spec) || (state.houseRules?.wildCenter && entryCorners(seat, spec).includes(pos.idx)))) threats += 0.6;
     });
   });
   return threats;
@@ -53,4 +53,15 @@ function chooseMove(state) {
   return best;
 }
 
-module.exports = { chooseMove };
+function finishPlacements(game, rng, onAction) {
+  const { lastRoll, lastMove } = game;
+  for (let i = 0; i < 12000 && game.phase !== 'over'; i++) {
+    const { turn, phase, lastMove: previousMove } = game;
+    if (phase === 'roll') roll(game, rng);
+    else move(game, chooseMove(game).id);
+    onAction?.(turn, phase === 'roll', game.lastMove !== previousMove);
+  }
+  if (game.phase === 'over') Object.assign(game, { lastRoll, lastMove });
+}
+
+module.exports = { chooseMove, finishPlacements };

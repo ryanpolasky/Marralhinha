@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useFitPanel from './useFitPanel';
 import { SEATS, SEAT_COLORS } from '../game/geometry';
@@ -8,13 +8,15 @@ import { useRainbow } from '../game/rainbow';
 import { TURN_SECONDS } from '../game/moves';
 import { sfx } from '../game/sound';
 import RulesButton from './Rules';
-import { Bug, Copy, Crown, Lock } from './Icons';
+import { Bug, Chat, Close, Copy, Crown, Lock } from './Icons';
 import { Nameplate, TagBadges } from './Economy';
 import { Credit } from './About';
 import { ask } from './Dialog';
 import Marquee from './Marquee';
 import Feed from './Feed';
 import HexInput from './HexInput';
+import useMedia from './useMedia';
+import { SHORT_LOBBY } from '../fitPanels';
 import BOARDS from '../shared/boards.json';
 import { useT } from '../i18n';
 
@@ -40,13 +42,14 @@ function useSeatEvents(room, playerId) {
 }
 
 // Host-only slider: 15-45 seconds per turn, with "no limit" at the far right. Sends once the thumb settles
-function TurnTimer({ seconds, isHost, onChange }) {
+function TurnTimer({ seconds, isHost, onChange, commitOnRelease = false }) {
   const t = useT();
+  const dragging = useRef(false);
   const serverIndex = Math.max(0, TURN_SECONDS.indexOf(seconds));
   const [index, setIndex] = useState(serverIndex);
   useEffect(() => setIndex(serverIndex), [serverIndex]);
   useEffect(() => {
-    if (index === serverIndex) return undefined;
+    if (commitOnRelease || index === serverIndex) return undefined;
     const t = setTimeout(() => onChange(TURN_SECONDS[index]), 250);
     return () => clearTimeout(t);
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,18 +61,35 @@ function TurnTimer({ seconds, isHost, onChange }) {
         <span>{t('Turn timer')}</span>
         <b>{label}</b>
       </div>
-      <input
-        type="range"
-        min="0"
-        max={TURN_SECONDS.length - 1}
-        step="1"
-        value={index}
-        disabled={!isHost}
-        onChange={(e) => setIndex(Number(e.target.value))}
-        aria-label={t('Turn timer')}
-        aria-valuetext={label}
-        title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
-      />
+      <div className="turn-timer-slider">
+        <span className="turn-timer-track" aria-hidden="true" />
+        <input
+          type="range"
+          min="0"
+          max={TURN_SECONDS.length - 1}
+          step="1"
+          value={index}
+          disabled={!isHost}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setIndex(next);
+            if (commitOnRelease && !dragging.current && next !== serverIndex) onChange(TURN_SECONDS[next]);
+          }}
+          onPointerDown={commitOnRelease ? () => { dragging.current = true; } : undefined}
+          onPointerUp={commitOnRelease ? (event) => {
+            dragging.current = false;
+            const next = Number(event.currentTarget.value);
+            if (next !== serverIndex) onChange(TURN_SECONDS[next]);
+          } : undefined}
+          onPointerCancel={commitOnRelease ? () => {
+            dragging.current = false;
+            setIndex(serverIndex);
+          } : undefined}
+          aria-label={t('Turn timer')}
+          aria-valuetext={label}
+          title={isHost ? t('How long each player gets to roll or move before the game plays for them') : t('The host picks the turn timer')}
+        />
+      </div>
       <div className="turn-timer-scale" aria-hidden="true">
         <span>15s</span>
         <span>45s</span>
@@ -209,7 +229,46 @@ export function SeatColorPopover({ seat, room, anchor, owner, dev, onPick, onClo
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats }) {
+function LobbyChat({ open, onOpen, onClose, entries, unread, isMine, onSend }) {
+  const t = useT();
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const dialog = dialogRef.current;
+    const trigger = triggerRef.current;
+    dialog.showModal();
+    dialog.querySelector('input').focus();
+    return () => {
+      dialog.close();
+      trigger.focus();
+    };
+  }, [open]);
+  const label = unread ? `${t('Chat')} · ${t(unread === 1 ? '{count} unread message' : '{count} unread messages', { count: unread })}` : t('Chat');
+  return (
+    <>
+      <button ref={triggerRef} type="button" className="icon-btn lobby-chat-button" aria-label={label} aria-haspopup="dialog" title={t('Chat')} onClick={onOpen}>
+        <Chat />
+        {unread > 0 && <span className="unread" aria-hidden="true">{unread}</span>}
+      </button>
+      {createPortal(
+        <dialog ref={dialogRef} className="modal-backdrop lobby-chat-backdrop" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+          <div className="panel modal lobby-chat-panel" data-fit-self>
+            <div className="modal-head">
+              <h2 id={titleId}>{t('Chat')}</h2>
+              <button type="button" className="icon-close" aria-label={t('Close')} onClick={onClose}><Close /></button>
+            </div>
+            <Feed entries={entries} isMine={isMine} onSend={onSend} docked />
+          </div>
+        </dialog>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -217,7 +276,18 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const closePaint = useCallback(() => setPaint(null), []);
   const [busy, setBusy] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
-  const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSeenAt, setChatSeenAt] = useState(() => initialChatSeenAt ?? Date.now());
+  const shortLandscape = useMedia(SHORT_LOBBY);
+  const phonePortrait = useMedia('(max-width: 620px) and (orientation: portrait)');
+  const compactChat = phonePortrait || (shortLandscape && !room.activity);
+  const closeChat = useCallback(() => {
+    setChatOpen(false);
+    setChatSeenAt(Date.now());
+  }, []);
+  useEffect(() => {
+    if (!compactChat && chatOpen) closeChat();
+  }, [compactChat, chatOpen, closeChat]);
   const [screenRef, panelRef] = useFitPanel(room.activity, room, { reserveBar: true, bottom: 100 });
   const events = useSeatEvents(room, playerId);
   const liveColors = useRainbow(SEATS.map((s) => room.colors?.[s] || room.seats[s]?.color || SEAT_COLORS[s]));
@@ -239,7 +309,8 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
   const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${room.code}`;
   const chatEntries = [...(room.chat || [])].reverse();
   const isMine = (entry) => (entry.from ? entry.from === playerId : entry.seat === mySeat);
-  const unread = feedOpen ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;
+  const unread = (compactChat ? chatOpen : feedOpen) ? 0 : chatEntries.filter((entry) => entry.chat && !isMine(entry) && entry.t > chatSeenAt).length;
+  const sendChat = (text, channel) => onAction('game:chat', { text, channel });
 
   const copy = async () => {
     try {
@@ -255,6 +326,58 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
       });
     }
   };
+
+  const rulesControls = (
+    <>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
+        {Object.values(BOARDS).map((spec) => (
+          <button
+            key={spec.id}
+            role="radio"
+            aria-checked={(room.variant || 'classic') === spec.id}
+            className={`mode-option${(room.variant || 'classic') === spec.id ? ' on' : ''}`}
+            disabled={!isHost}
+            onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
+          >
+            {t(spec.label)}
+          </button>
+        ))}
+      </div>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
+        {[
+          [false, 'Free-for-all'],
+          [true, 'Teams 2v2'],
+        ].map(([value, label]) => (
+          <button
+            key={label}
+            role="radio"
+            aria-checked={room.teams === value}
+            className={`mode-option${room.teams === value ? ' on' : ''}`}
+            disabled={!isHost}
+            onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} commitOnRelease={!!renderRules} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
+      <p className="lobby-mode">
+        {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
+      </p>
+      <p className="lobby-mode">
+        {seated < 2
+          ? t('You need at least 2 players. Invite a friend or add a bot.')
+          : !room.teams
+            ? t('Every player for themselves.')
+            : seated === 4
+              ? (() => {
+                  const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
+                  return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
+                })()
+              : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
+      </p>
+    </>
+  );
 
   return (
     <div ref={screenRef} className={`screen${room.activity ? ' activity-lobby-screen' : ''}`}>
@@ -385,7 +508,7 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
                   )}
                   {p && !mine && mySeat >= 0 && (isAdmin || !p.isBot) && (
                     <button className="btn tiny secondary" onClick={() => onAction(isAdmin ? 'lobby:forceSwap' : 'lobby:offerSwap', { seat: s })} disabled={!isAdmin && offered?.to === s}>
-                      {isAdmin ? t('Take seat') : offered?.to === s ? 'Offered' : 'Offer swap'}
+                      {isAdmin ? t('Take seat') : t(offered?.to === s ? 'Offered' : 'Offer swap')}
                     </button>
                   )}
                   {p && isHost && p.isBot && (
@@ -422,56 +545,11 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           })}
         </div>
 
+        {renderRules ? renderRules(rulesControls) : underSeats}
         {!!room.spectators?.length && <p className="lobby-spectators">{t('Spectating: {names}', { names: room.spectators.map((p) => p.name).join(', ') })}</p>}
         </div>
         <div className="lobby-controls">
-        <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
-          {Object.values(BOARDS).map((spec) => (
-            <button
-              key={spec.id}
-              role="radio"
-              aria-checked={(room.variant || 'classic') === spec.id}
-              className={`mode-option${(room.variant || 'classic') === spec.id ? ' on' : ''}`}
-              disabled={!isHost}
-              onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
-            >
-              {t(spec.label)}
-            </button>
-          ))}
-        </div>
-        <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
-          {[
-            [false, 'Free-for-all'],
-            [true, 'Teams 2v2'],
-          ].map(([value, label]) => (
-            <button
-              key={label}
-              role="radio"
-              aria-checked={room.teams === value}
-              className={`mode-option${room.teams === value ? ' on' : ''}`}
-              disabled={!isHost}
-              onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
-        <p className="lobby-mode">
-          {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
-        </p>
-        <p className="lobby-mode">
-          {seated < 2
-            ? t('You need at least 2 players. Invite a friend or add a bot.')
-            : !room.teams
-              ? t('Every player for themselves.')
-              : seated === 4
-                ? (() => {
-                    const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
-                    return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
-                  })()
-                : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
-        </p>
+        {!renderRules && rulesControls}
 
         {isHost && seated < 4 && (
           <button
@@ -510,21 +588,25 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         </div>
         </div>
       </div>
-      <Feed
-        entries={chatEntries}
-        open={feedOpen}
-        onToggle={() => {
-          setFeedOpen((o) => !o);
-          setChatSeenAt(Date.now());
-        }}
-        unread={unread}
-        isMine={isMine}
-        onSend={(text, channel) => onAction('game:chat', { text, channel })}
-        lifted
-      />
+      {compactChat ? (
+        <LobbyChat entries={chatEntries} open={chatOpen} onOpen={() => setChatOpen(true)} onClose={closeChat} unread={unread} isMine={isMine} onSend={sendChat} />
+      ) : (
+        <Feed
+          entries={chatEntries}
+          open={feedOpen}
+          onToggle={() => {
+            setFeedOpen((o) => !o);
+            setChatSeenAt(Date.now());
+          }}
+          unread={unread}
+          isMine={isMine}
+          onSend={sendChat}
+          lifted
+        />
+      )}
       <div className="screen-foot">
-        <button type="button" className="home-report" onClick={onReport} title={t('Report a bug or suggest a feature')}>
-          <Bug /> {t('Report & ideas')}
+        <button type="button" className="home-report" onClick={onReport} aria-label={t('Report & ideas')} title={t('Report a bug or suggest a feature')}>
+          <Bug /> <span>{t('Report & ideas')}</span>
         </button>
         <Credit className="corner" />
       </div>

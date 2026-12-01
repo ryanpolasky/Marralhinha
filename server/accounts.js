@@ -82,8 +82,9 @@ function levelInfo(xp) {
 }
 
 class Accounts {
-  constructor(db) {
+  constructor(db, { onMerge = () => {} } = {}) {
     this.db = db;
+    this.onMerge = onMerge;
     this.q = {
       insertUser: db.prepare(
         'INSERT INTO users (id, discord_id, name, avatar, coins, created_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -629,13 +630,17 @@ class Accounts {
     const discordId = String(discordUser.id);
     const avatar = discordUser.avatar || null;
     const displayName = safeName(discordUser.global_name || discordUser.username);
-    return transaction(this.db, () => {
+    let mergedFrom;
+    const user = transaction(this.db, () => {
       const existing = this.q.userByDiscord.get(discordId);
       const guest = guestId ? this.getUser(guestId) : null;
       let user;
       if (existing) {
         this.q.updateAvatar.run(avatar, existing.id);
-        if (guest && guest.id !== existing.id && !guest.discord_id) this.mergeGuest(guest, existing.id);
+        if (guest && guest.id !== existing.id && !guest.discord_id) {
+          this.mergeGuest(guest, existing.id);
+          mergedFrom = guest.id;
+        }
         user = this.getUser(existing.id);
       } else if (guest && !guest.discord_id) {
         this.q.linkDiscord.run(discordId, avatar, guest.id);
@@ -647,6 +652,8 @@ class Accounts {
       }
       return user;
     });
+    if (mergedFrom) this.onMerge(mergedFrom, user.id);
+    return user;
   }
 
   mergeGuest(guest, intoId) {
@@ -679,6 +686,7 @@ class Accounts {
     if (from.discord_id) throw new AccountError("Discord accounts can't be merged away, keep that one instead");
     if (from.banned_at || into.banned_at) throw new AccountError('Unban both accounts first');
     transaction(this.db, () => this.mergeGuest(from, into.id));
+    this.onMerge(from.id, into.id);
     return this.getUser(into.id);
   }
 

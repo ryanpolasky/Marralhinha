@@ -15,6 +15,17 @@ const MARBLES = CLASSIC.marbles;
 const HOME_LEN = CLASSIC.home;
 const LAST_TRACK = CLASSIC.lastTrack;
 const LOG_LIMIT = 100;
+const HOUSE_RULE_KEYS = Object.freeze(['speeding', 'mustCapture', 'wildCenter', 'pitySpawn', 'exactFinish', 'placements']);
+
+function normalizeHouseRules(options = {}, teams = false) {
+  if (!options || typeof options !== 'object' || Array.isArray(options) ||
+      Object.entries(options).some(([key, enabled]) => !HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean')) {
+    throw new Error('Invalid house rules');
+  }
+  return Object.fromEntries(HOUSE_RULE_KEYS.filter((key) => options[key] === true && (key !== 'placements' || !teams)).map((key) => [key, true]));
+}
+
+const countsForLuck = (options) => !options?.speeding && !options?.pitySpawn;
 
 const entryIdx = (seat, spec = CLASSIC) => (seat * spec.arm + spec.entry) % spec.trackLen;
 const exitCorner = (seat, spec = CLASSIC) => (seat * spec.arm + spec.exit) % spec.trackLen;
@@ -38,16 +49,17 @@ const cellKey = (seat, pos) => {
 };
 
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
+const effectiveTeams = (seats, teams) => !!teams && [0, 1, 2, 3].every((seat) => seats[seat]);
 
 // `starter` skips the dice roll-off: { seat, reason: 'wheel' | 'winner' }. The starter also lends their board to the table.
-function createGame(seats, { rng = rollDie, teams = false, starter = null, boardSeat = null, variant = 'classic' } = {}) {
+function createGame(seats, { rng = rollDie, teams = false, starter = null, boardSeat = null, variant = 'classic', houseRules } = {}) {
   const spec = boardSpec(variant);
   const active = [0, 1, 2, 3].filter((s) => seats[s]);
   if (active.length < 2) throw new Error('Need at least 2 players');
   const state = {
     variant: spec.id,
     spec,
-    mode: teams && active.length === 4 ? 'teams' : 'solo',
+    mode: effectiveTeams(seats, teams) ? 'teams' : 'solo',
     active,
     names: seats.map((p) => (p ? p.name : null)),
     marbles: [0, 1, 2, 3].map((s) => (seats[s] ? Array.from({ length: spec.marbles }, () => ({ zone: 'base' })) : [])),
@@ -79,6 +91,11 @@ function createGame(seats, { rng = rollDie, teams = false, starter = null, board
     pick: null,
     boardSeat: null,
   };
+  const enabled = normalizeHouseRules(houseRules, state.mode === 'teams');
+  if (Object.keys(enabled).length) state.houseRules = enabled;
+  if (enabled.speeding) state.turnSixes = 0;
+  if (enabled.pitySpawn) state.deadRolls = [0, 0, 0, 0];
+  if (enabled.placements) state.placements = [];
   if (starter && active.includes(starter.seat)) {
     state.turn = starter.seat;
     state.pick = { seat: starter.seat, reason: starter.reason, t: Date.now() };
@@ -161,6 +178,9 @@ function computeLegalMoves(state) {
   const occ = occupancy(state);
   const oneOrSix = die === 1 || die === 6;
   const moves = [];
+  const deepest = state.houseRules?.exactFinish
+    ? Array.from({ length: spec.home }, (_, i) => spec.home - i - 1).find((slot) => !occ.has(cellKey(owner, { zone: 'home', slot })))
+    : null;
 
   const tryLand = (marble, kind, to, from, path = [to]) => {
     const hit = occ.get(cellKey(owner, to));
@@ -175,23 +195,31 @@ function computeLegalMoves(state) {
       baseOffered = true;
       tryLand(marble, 'enter', { zone: 'track', idx: entryIdx(owner, spec) }, pos);
     } else if (pos.zone === 'center') {
-      if (oneOrSix) tryLand(marble, 'exitCenter', { zone: 'track', idx: exitCorner(owner, spec) }, pos);
+      if (oneOrSix) {
+        const exit = exitCorner(owner, spec);
+        const targets = state.houseRules?.wildCenter ? [exit, ...entryCorners(owner, spec)] : [exit];
+        targets.forEach((idx) => tryLand(marble, 'exitCenter', { zone: 'track', idx }, pos));
+      }
     } else {
       const path = stepPath(owner, pos, die, spec);
       const blocked = !path || path.slice(0, -1).some((cell) => occ.get(cellKey(owner, cell))?.seat === owner);
-      if (!blocked) tryLand(marble, 'step', path[path.length - 1], pos, path);
+      if (!blocked) {
+        const to = path[path.length - 1];
+        if (deepest === null || to.zone !== 'home' || to.slot === deepest) tryLand(marble, 'step', to, pos, path);
+      }
       if (oneOrSix && pos.zone === 'track' && entryCorners(owner, spec).includes(pos.idx)) {
         tryLand(marble, 'enterCenter', { zone: 'center' }, pos);
       }
     }
   });
-  return moves.map((m, id) => ({ ...m, id }));
+  const legal = state.houseRules?.mustCapture && moves.some((m) => m.capture) ? moves.filter((m) => m.capture) : moves;
+  return legal.map((m, id) => ({ ...m, id }));
 }
 
 function nextSeat(state, from) {
   for (let i = 1; i <= 4; i++) {
     const seat = (from + i) % 4;
-    if (state.active.includes(seat)) return seat;
+    if (state.active.includes(seat) && !state.placements?.includes(seat)) return seat;
   }
   return from;
 }
@@ -199,7 +227,20 @@ function nextSeat(state, from) {
 function endTurn(state, rollAgain) {
   state.phase = 'roll';
   state.legalMoves = [];
-  if (!rollAgain) state.turn = nextSeat(state, state.turn);
+  if (!rollAgain) {
+    state.turn = nextSeat(state, state.turn);
+    if (state.houseRules?.speeding) state.turnSixes = 0;
+  }
+}
+
+function pityMove(state, owner) {
+  const row = state.marbles[owner];
+  const marble = row.findIndex((pos) => pos.zone === 'base');
+  if (marble === -1 || row.some((pos) => pos.zone !== 'base' && pos.zone !== 'home')) return null;
+  const to = { zone: 'track', idx: entryIdx(owner, specOf(state)) };
+  const hit = occupancy(state).get(cellKey(owner, to));
+  if (hit && isFriendly(state, owner, hit.seat)) return null;
+  return { id: 0, seat: owner, marble, kind: 'enter', from: row[marble], to, path: [to], capture: hit || null };
 }
 
 function roll(state, rng = rollDie) {
@@ -225,18 +266,35 @@ function roll(state, rng = rollDie) {
       st.centerCur = 0;
     }
   });
+  const seat = state.turn;
+  const owner = controlledSeat(state);
+  if (state.houseRules?.speeding) state.turnSixes = die === 6 ? (state.turnSixes || 0) + 1 : 0;
+  const speeding = state.houseRules?.speeding && state.turnSixes >= 3;
   state.phase = 'move';
-  state.legalMoves = computeLegalMoves(state);
-  const noMoves = state.legalMoves.length === 0;
-  if (noMoves) stats.noMoves = (stats.noMoves || 0) + 1;
-  state.lastRoll = { seat: state.turn, die, noMoves, t: Date.now() };
-  const helping = controlledSeat(state) !== state.turn ? ` (for ${state.names[controlledSeat(state)]})` : '';
-  addLog(state, `${state.names[state.turn]} rolled a ${die}${helping}${noMoves ? ', no moves' : ''}`, state.turn);
-  if (noMoves) endTurn(state, die === 6);
+  state.legalMoves = speeding ? [] : computeLegalMoves(state);
+  const dead = state.legalMoves.length === 0 && !speeding;
+  let spawn = null;
+  if (state.houseRules?.pitySpawn) {
+    state.deadRolls[seat] = dead && state.marbles[owner].every((pos) => pos.zone === 'base' || pos.zone === 'home') ? state.deadRolls[seat] + 1 : 0;
+    if (state.deadRolls[seat] >= 3) {
+      spawn = pityMove(state, owner);
+      if (spawn) state.deadRolls[seat] = 0;
+    }
+  }
+  if (dead) stats.noMoves = (stats.noMoves || 0) + 1;
+  const noMoves = !spawn && (dead || speeding === true);
+  state.lastRoll = { seat, die, noMoves, t: Date.now(), ...(speeding ? { rule: 'speeding' } : spawn ? { rule: 'pitySpawn' } : {}) };
+  const helping = owner !== seat ? ` (for ${state.names[owner]})` : '';
+  addLog(state, `${state.names[seat]} rolled a ${die}${helping}${speeding ? ', speeding ends the turn' : spawn ? ', pity spawn' : noMoves ? ', no moves' : ''}`, seat);
+  if (spawn) {
+    state.legalMoves = [spawn];
+    return move(state, spawn.id, false);
+  }
+  if (noMoves) endTurn(state, die === 6 && !speeding);
   return state;
 }
 
-function move(state, moveId) {
+function move(state, moveId, rollAgain = state.die === 6) {
   if (state.phase !== 'move') throw new Error('Not time to move');
   const mv = state.legalMoves.find((m) => m.id === moveId);
   if (!mv) throw new Error('Illegal move');
@@ -267,6 +325,10 @@ function move(state, moveId) {
 
   if (isFinished(state, seat) && mv.from.zone !== 'home') addLog(state, `${who} has all ${specOf(state).marbles} marbles home!`, seat);
 
+  if (state.placements && isFinished(state, seat) && !state.placements.includes(seat)) {
+    state.placements.push(seat);
+    rollAgain = false;
+  }
   const winners = findWinners(state);
   if (winners) {
     state.winners = winners;
@@ -275,7 +337,7 @@ function move(state, moveId) {
     addLog(state, `${winners.map((s) => state.names[s]).join(' & ')} win${winners.length === 1 ? 's' : ''}!`, winners[0]);
     return state;
   }
-  endTurn(state, state.die === 6);
+  endTurn(state, rollAgain);
   return state;
 }
 
@@ -285,6 +347,11 @@ function findWinners(state) {
       if (isFinished(state, seat) && isFinished(state, partnerOf(seat))) return [seat, partnerOf(seat)];
     }
     return null;
+  }
+  if (state.placements) {
+    if (state.placements.length !== state.active.length - 1) return null;
+    state.placements.push(state.active.find((seat) => !state.placements.includes(seat)));
+    return [state.placements[0]];
   }
   const done = state.active.find((s) => isFinished(state, s));
   return done === undefined ? null : [done];
@@ -300,6 +367,10 @@ module.exports = {
   MARBLES,
   HOME_LEN,
   LAST_TRACK,
+  HOUSE_RULE_KEYS,
+  effectiveTeams,
+  normalizeHouseRules,
+  countsForLuck,
   entryIdx,
   exitCorner,
   entryCorners,

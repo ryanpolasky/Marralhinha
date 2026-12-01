@@ -1,6 +1,6 @@
 const { randomBytes, randomInt } = require('crypto');
 const rules = require('../src/shared/rules');
-const { chooseMove } = require('../src/shared/bot');
+const { chooseMove, finishPlacements } = require('../src/shared/bot');
 const { animationMs, TURN_SECONDS, TURN_SECONDS_DEFAULT } = require('../src/shared/timing');
 const { REACTION_KEYS } = require('../src/shared/reactions');
 const { STUNT_KINDS, rockyPath, rollStuntDice, nudgeStuntDice, stuntSeconds, stuntHoldMs } = require('../src/shared/stunts');
@@ -84,7 +84,9 @@ class Room {
     this.teams = false;
     this.variant = variant;
     this.turnSeconds = TURN_SECONDS_DEFAULT;
+    this.houseRules = {};
     this.humansAtStart = 0;
+    this.placedPlayers = {};
     // Player ids of the last round's winners: one of them starts the rematch on their board
     this.lastWinners = [];
     // Team chat never enters the shared game log; each team's history only goes to that team's devices
@@ -378,8 +380,9 @@ class Room {
     // Hand the host off before the seat becomes a stand-in
     this.passHostFrom(player);
     if (this.game && this.game.phase !== 'over') {
-      this.seats[seat] = { id: player.id, name: `${player.name} (bot)`, isBot: true, connected: true, cosmetics: player.cosmetics, level: player.level, standIn: true };
-      rules.addLog(this.game, `${player.name} left, a bot takes over`, seat);
+      const placed = this.game.placements?.includes(seat);
+      this.seats[seat] = { id: player.id, name: placed ? player.name : `${player.name} (bot)`, isBot: true, connected: true, cosmetics: player.cosmetics, level: player.level, standIn: true };
+      rules.addLog(this.game, placed ? `${player.name} left` : `${player.name} left, a bot takes over`, seat);
     } else this.seats[seat] = null;
     if (!this.anyoneConnected()) this.emptyAt = Date.now();
     this.maybeRematch();
@@ -770,6 +773,8 @@ class Room {
       lastMove: game.lastMove ? { ...game.lastMove, from: { ...game.lastMove.from }, to: { ...game.lastMove.to }, path: game.lastMove.path?.map((c) => ({ ...c })), capture: game.lastMove.capture ? { ...game.lastMove.capture } : null } : null,
       legalMoves: game.legalMoves.map((m) => ({ ...m, from: { ...m.from }, to: { ...m.to }, path: m.path?.map((c) => ({ ...c })), capture: m.capture ? { ...m.capture } : null })),
       winners: game.winners ? [...game.winners] : null,
+      ...(game.placements ? { placements: [...game.placements] } : {}),
+      ...(game.houseRules?.speeding ? { turnSixes: game.turnSixes } : {}),
       log: game.log.map((e) => ({ ...e })),
       stats: game.stats.map((s) => ({ ...s })),
       played: game.played ? game.played.map((p) => ({ ...p })) : undefined,
@@ -813,6 +818,15 @@ class Room {
     this.requireHost(userId);
     this.requireLobby();
     this.teams = !!teams;
+    this.changed();
+  }
+
+  setHouseRule(userId, key, enabled) {
+    this.requireHost(userId);
+    this.requireLobby();
+    if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new UserError('Invalid house rule');
+    if (key === 'placements' && rules.effectiveTeams(this.seats, this.teams)) throw new UserError('Not available in Teams 2v2.');
+    this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
     this.changed();
   }
 
@@ -861,7 +875,8 @@ class Room {
     this.teamLogs = [[], []];
     this.rematchVotes.clear();
     this.diceSnapshot = null;
-    this.game = rules.createGame(this.seats, { rng: secureDie, teams: this.teams, starter: this.pickStarter(), boardSeat: humans.length === 1 ? humans[0] : null, variant: this.variant });
+    this.placedPlayers = {};
+    this.game = rules.createGame(this.seats, { rng: secureDie, teams: this.teams, starter: this.pickStarter(), boardSeat: humans.length === 1 ? humans[0] : null, variant: this.variant, houseRules: this.houseRules });
     if (colors) this.game.colors = colors.map((color, seat) => color || SEAT_COLORS[seat]);
     // Who actually took each seat's turns: rolls = all turns, botRolls = the bot played them (timeouts, away,
     // disconnected), plus rolls/sixes/captures someone else made for this seat, which never count towards its stats
@@ -967,10 +982,18 @@ class Room {
   roll(userId) {
     const kind = this.requireTurn(userId);
     if (this.game.phase !== 'roll') throw new UserError('Pick a marble to move first');
+    this.playRoll(kind);
+    this.changed();
+  }
+
+  playRoll(kind, record = true) {
     const seat = this.game.turn;
     rules.roll(this.game, secureDie);
-    this.recordRoll(seat, kind);
-    this.changed();
+    if (record) this.recordRoll(seat, kind);
+    if (this.game.lastRoll.rule === 'pitySpawn') {
+      if (record) this.recordMove(seat, kind);
+      this.afterMove();
+    }
   }
 
   move(userId, moveId) {
@@ -981,7 +1004,9 @@ class Room {
       if (this.game.phase !== 'move') throw new UserError('Roll the dice first');
       const mv = this.game.legalMoves.find((m) => m.id === moveId);
       if (!mv) throw new UserError("That move isn't allowed");
+      const placements = this.game.placements?.slice();
       rules.move(this.game, moveId);
+      if (placements) this.game.placements = placements;
       if (this.game.phase === 'over') {
         this.game.winners = null;
         this.game.phase = 'move';
@@ -1031,9 +1056,20 @@ class Room {
 
   afterMove() {
     this.botBanter();
+    const botGame = this.humansAtStart < 2;
+    if (this.game.phase !== 'over') {
+      for (const [rank, seat] of (this.game.placements || []).entries()) {
+        const player = this.seats[seat];
+        if (!player?.userId || player.isBot || this.placedPlayers[seat]) continue;
+        const placed = { seat, userId: player.userId, name: player.name };
+        this.placedPlayers[seat] = placed;
+        const reward = this.hooks.onPlacement?.(this, { player: placed, won: rank === 0, botGame });
+        if (reward) (this.game.placementRewards ??= {})[seat] = reward;
+      }
+    }
     if (this.game.phase === 'over' && !this.game.rewards) {
-      const players = this.seats.map((p, seat) => p && !p.isBot && p.userId && { seat, userId: p.userId }).filter(Boolean);
-      this.game.rewards = this.hooks.onGameOver?.(this, { players, botGame: this.humansAtStart < 2 }) || {};
+      const players = this.seats.map((p, seat) => this.placedPlayers[seat] || (p && !p.isBot && p.userId && { seat, userId: p.userId })).filter(Boolean);
+      this.game.rewards = this.hooks.onGameOver?.(this, { players, botGame }) || {};
     }
   }
 
@@ -1161,12 +1197,31 @@ class Room {
     this.touch();
     this.maybeFireDiceStorm();
     this.updatePause();
+    this.fastFinish();
     this.scheduleAutoplay();
     this.hooks.onChange(this);
   }
 
   get paused() {
     return this.pausedAt !== null;
+  }
+
+  fastFinish() {
+    const { game } = this;
+    if (!game?.placements || game.phase === 'over' || this.paused || this.liveDiceStunt() || game.stuntPrep) return false;
+    const now = Date.now();
+    if (!game.active.every((seat) => {
+      const player = this.seats[seat];
+      return game.placements.includes(seat) || player.isBot ||
+        (!player.connected && player.goneAt != null && now - player.goneAt >= AWAY_GRACE_MS);
+    })) return false;
+    finishPlacements(game, secureDie, (seat, rolled, moved) => {
+      if (this.seats[seat].isBot) return;
+      if (rolled) this.recordRoll(seat, 'bot');
+      if (moved) this.recordMove(seat, 'bot');
+    });
+    this.afterMove();
+    return game.phase === 'over';
   }
 
   // Every connected player stepped away: nothing moves until someone's back
@@ -1232,8 +1287,7 @@ class Room {
       }
       const seat = game.turn;
       if (game.phase === 'roll') {
-        rules.roll(game, secureDie);
-        if (human) this.recordRoll(seat, 'bot');
+        this.playRoll('bot', human);
       } else {
         rules.move(game, chooseMove(game).id);
         if (human) this.recordMove(seat, 'bot');
@@ -1302,6 +1356,7 @@ class Room {
       teams: this.teams,
       variant: this.game?.variant || this.variant,
       turnSeconds: this.turnSeconds,
+      houseRules: { ...this.houseRules },
       ...(colors ? { colors } : {}),
       painter: {
         on: this.painterOn(),
@@ -1400,6 +1455,17 @@ class RoomManager {
 
   roomsWithUser(userId) {
     return [...this.rooms.values()].filter((room) => room.findViewer(userId));
+  }
+
+  reassignPlacedPlayer(fromId, intoId) {
+    for (const room of this.rooms.values()) {
+      if (room.game?.phase === 'over') continue;
+      const placed = Object.values(room.placedPlayers);
+      if (room.findByUser(intoId) || placed.some((player) => player.userId === intoId)) continue;
+      for (const player of placed) {
+        if (player.userId === fromId) player.userId = intoId;
+      }
+    }
   }
 
   close(room) {

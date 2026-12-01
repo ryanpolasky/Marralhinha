@@ -7,6 +7,7 @@ import { Credit } from './About';
 import ResumeSaved from './ResumeSaved';
 import BOARDS from '../shared/boards.json';
 import { useT } from '../i18n';
+import { useLobbyRules } from './HouseRules';
 
 const KINDS = [
   ['human', 'Player'],
@@ -26,6 +27,7 @@ export default function LocalLobby({ room, onAction, onBack, onResume, onDiscard
   const seated = room.seats.filter(Boolean).length;
   const humans = room.seats.filter((p) => p && !p.isBot).length;
   const variant = room.variant || 'classic';
+  const { underSeats, renderRules } = useLobbyRules(room, true, onAction);
   // Round the table needs a tablet-sized screen lying flat; phones only get pass the device
   const phone = useMedia(PHONE_QUERY);
   useEffect(() => {
@@ -40,6 +42,27 @@ export default function LocalLobby({ room, onAction, onBack, onResume, onDiscard
       setError(err.message);
     }
   };
+  const gameControls = (
+    <>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
+        {Object.values(BOARDS).map((spec) => (
+          <button key={spec.id} role="radio" aria-checked={variant === spec.id} className={`mode-option${variant === spec.id ? ' on' : ''}`} onClick={() => variant !== spec.id && onAction('lobby:variant', { variant: spec.id })}>
+            {t(spec.label)}
+          </button>
+        ))}
+      </div>
+      <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
+        {[
+          [false, 'Free-for-all'],
+          [true, 'Teams 2v2'],
+        ].map(([value, label]) => (
+          <button key={label} role="radio" aria-checked={room.teams === value} className={`mode-option${room.teams === value ? ' on' : ''}`} onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+    </>
+  );
 
   return (
     <div ref={screenRef} className="screen">
@@ -83,26 +106,11 @@ export default function LocalLobby({ room, onAction, onBack, onResume, onDiscard
               );
             })}
           </div>
+          {renderRules ? renderRules(gameControls) : underSeats}
         </div>
 
         <div className="lobby-controls">
-          <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
-            {Object.values(BOARDS).map((spec) => (
-              <button key={spec.id} role="radio" aria-checked={variant === spec.id} className={`mode-option${variant === spec.id ? ' on' : ''}`} onClick={() => variant !== spec.id && onAction('lobby:variant', { variant: spec.id })}>
-                {t(spec.label)}
-              </button>
-            ))}
-          </div>
-          <div className="mode-picker" role="radiogroup" aria-label={t('Game mode')}>
-            {[
-              [false, 'Free-for-all'],
-              [true, 'Teams 2v2'],
-            ].map(([value, label]) => (
-              <button key={label} role="radio" aria-checked={room.teams === value} className={`mode-option${room.teams === value ? ' on' : ''}`} onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}>
-                {t(label)}
-              </button>
-            ))}
-          </div>
+          {!renderRules && gameControls}
           {!phone && (
             <div className="mode-picker" role="radiogroup" aria-label={t('Seating')}>
               {[

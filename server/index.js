@@ -32,7 +32,7 @@ const runBackup = () => {
 };
 setTimeout(runBackup, 5000).unref();
 setInterval(runBackup, 60 * 60 * 1000).unref();
-const accounts = new Accounts(db);
+const accounts = new Accounts(db, { onMerge: (fromId, intoId) => rooms.reassignPlacedPlayer(fromId, intoId) });
 const economy = new Economy(db, accounts);
 const reports = new Reports(db);
 const thanks = new Thanks(db, accounts);
@@ -152,6 +152,16 @@ const rooms = new RoomManager({
         }
       })
     );
+  },
+  onPlacement: (room, { player, won, botGame }) => {
+    try {
+      const reward = economy.awardPlacement({ game: room.game, player, won, botGame });
+      if (reward) setTimeout(() => pushProfile(player.userId), 0);
+      return reward;
+    } catch (err) {
+      console.error('[placement rewards]', err);
+      return undefined;
+    }
   },
   onGameOver: (room, { players, botGame }) => {
     try {
@@ -369,6 +379,7 @@ io.on('connection', (socket) => {
   handle('lobby:teams', ({ teams }) => current().setTeams(userId, teams));
   handle('lobby:variant', ({ variant }) => current().setVariant(userId, variant));
   handle('lobby:turnTime', ({ seconds }) => current().setTurnTime(userId, seconds ?? null));
+  handle('lobby:houseRule', ({ key, enabled }) => current().setHouseRule(userId, key, enabled));
   handle('game:start', () => current().start(userId));
   handle('game:endTable', () => current().endTable(userId));
   handle('game:roll', () => current().roll(userId));

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SEAT_COLORS } from '../game/geometry';
 import { COLOR_PALETTE } from '../game/colors';
@@ -11,13 +11,13 @@ import { RulesModal } from './Rules';
 import Confetti from './Confetti';
 import { Help, Camera, Exit, DieIcon, Chat, Smiley, Eye, BoardIcon, Coffee, Dots, Close, Gear } from './Icons';
 import HudSheet from './HudSheet';
-import Marquee from './Marquee';
 import WellspringName from './WellspringName';
 import useMedia, { PHONE_QUERY, TABLET_HUD_QUERY, TABLET_PLATES_QUERY, WIDE_RESULTS_QUERY } from './useMedia';
 import { REACTIONS, REACTION_BY_KEY, computeAwards } from '../game/fun';
-import { BOXES, ITEMS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
+import { BOXES, ITEMS, TAGS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
 import { warmBoardSkin } from '../game/skinWarm';
-import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges } from './Economy';
+import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges, shownTags, visibleTags } from './Economy';
+import ChipName from './ChipName';
 import { SettingsButton, SettingsModal } from './Settings';
 import { ask } from './Dialog';
 import { useSettings, updateSettings, getSettings } from '../game/settings';
@@ -38,6 +38,8 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
   latest.current = game;
   const timers = useRef([]);
   const busyUntil = useRef(0);
+  const placed = game.placements?.length || 0;
+  const localPlacement = useRef({ game, placed });
 
   const push = useCallback((title, sub, tone = 'info', delay = 0, sound = null, stillValid = null) => {
     const fire = () => {
@@ -60,6 +62,15 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
+    const previous = localPlacement.current;
+    localPlacement.current = { game, placed };
+    if (!local || previous.game !== game || placed <= previous.placed) return;
+    const seat = game.lastMove?.seat;
+    const rank = game.placements.indexOf(seat) + 1;
+    if (rank > previous.placed) push(t('{name} placed #{rank}', { name: nameOf(seat), rank }));
+  }, [game, placed, local, nameOf, push, t]);
+
+  useEffect(() => {
     const p = prev.current;
     prev.current = game;
     if (!p) return;
@@ -69,8 +80,10 @@ function useAnnouncements(game, mySeat, nameOf, local = false, masked = false) {
       else push(t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), t('Totally normal roll'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const roll = game.lastRoll;
-    if (!diceBit && roll && roll.t !== p.lastRoll?.t && (!p.lastRoll?.t || roll.t > p.lastRoll.t) && (roll.seat === mySeat || (local && roll.noMoves))) {
-      if (roll.noMoves) push(t('No moves'), t(local ? '{name} rolled a {die}' : 'with a {die}', { name: nameOf(roll.seat), die: roll.die }) + (roll.die === 6 ? `, ${t('roll again!')}` : ''), 'muted', ROLL_REVEAL_MS);
+    if (!diceBit && roll && roll.t !== p.lastRoll?.t && (!p.lastRoll?.t || roll.t > p.lastRoll.t) && (roll.seat === mySeat || (local && (roll.noMoves || roll.rule)))) {
+      if (roll.rule === 'speeding' || roll.rule === 'pitySpawn') {
+        push(t(roll.rule === 'speeding' ? 'Speeding' : 'Pity spawn'), t('{name} is up next', { name: nameOf(game.turn) }), 'muted', ROLL_REVEAL_MS);
+      } else if (roll.noMoves) push(t('No moves'), t(local ? '{name} rolled a {die}' : 'with a {die}', { name: nameOf(roll.seat), die: roll.die }) + (roll.die === 6 ? `, ${t('roll again!')}` : ''), 'muted', ROLL_REVEAL_MS);
       else if (roll.die === 6) push(t('Six!'), t('Move, then roll again'), 'gold', ROLL_REVEAL_MS, sfx.six);
     }
     const mv = game.lastMove;
@@ -128,7 +141,8 @@ function statusFor({ t, game, seats, mySeat, nameOf, rollPending, startPending, 
     return { title: t('{name} rolled a {die}!', { name: nameOf(diceBit.seat), die: diceTotal(diceBit) }), sub: game.legalMoves?.length ? t('Burning a {die}…', { die: game.die }) : t('Out of moves…') };
   }
   if (stuck) {
-    const { seat, die } = game.lastRoll;
+    const { seat, die, rule } = game.lastRoll;
+    if (rule === 'speeding') return { title: t('Speeding'), sub: t('{name} is up next', { name: nameOf(game.turn) }) };
     return { title: t('No moves with a {die}', { die }), sub: die === 6 ? t('{name} rolls again', { name: nameOf(seat) }) : t('{name} is up next', { name: nameOf(game.turn) }) };
   }
   if (handoff) return { title: t('{name} is up next', { name: nameOf(game.turn) }), sub: t(table ? 'Get ready to roll' : 'Pass the device along') };
@@ -332,6 +346,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const t = useT();
   const color = useRainbowColor(player?.color || game?.colors?.[seat] || SEAT_COLORS[seat]);
   const home = homeCount(game.marbles[seat]);
+  const rank = (game.placements?.indexOf(seat) ?? -1) + 1;
   const isTurn = game.phase !== 'over' && activeSeat === seat;
   const sticker = reaction && REACTION_BY_KEY[reaction.key];
   const emote = reaction && !sticker && !reaction.text && emoteFor(player, reaction.key);
@@ -339,13 +354,21 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const seatVars = { '--seat': color.main, '--seat-light': color.light, '--seat-dark': color.dark };
   const who = seat === mySeat ? 'your' : `${player?.name || color.name}'s`;
   const cosmetic = skinKey(player?.cosmetics?.nameplate) || 'basic';
-  const detailBelow = fullPlate || cosmetic === 'christmas';
+  const staticName = fullPlate || cosmetic === 'christmas';
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
+  const nameText = cosmetic === 'wellspring'
+    ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} compact /></span>
+    : <span className="chip-name-text">{name}</span>;
+  const tags = player?.isBot ? [] : player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
+  const tagNames = tags.map(tag => TAGS[tag].label).join(', ');
+  const status = [
+    player?.isBot && <span className="badge" key="bot">{t('bot')}</span>,
+    isAway(player) && <span className="badge warn" key="away">{player.away ? t('brb') : t('away')}</span>,
+  ].filter(Boolean);
   const badges = (
     <>
-      <TagBadges tags={player?.tags} badges={player?.badges} small />
-      {player?.isBot && <span className="badge">{t('bot')}</span>}
-      {isAway(player) && <span className="badge warn">{player.away ? t('brb') : t('away')}</span>}
+      <TagBadges badges={tags} small />
+      {status}
     </>
   );
   const pips = (
@@ -358,8 +381,8 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
       ref={chipRef}
       role="button"
       tabIndex={0}
-      title={`View the board from ${who} side${onStats ? ' · right-click for stats' : ''}`}
-      aria-label={`View the board from ${who} side`}
+      title={`View the board from ${who} side${onStats ? ' · right-click for stats' : ''}${tagNames ? ` · ${tagNames}` : ''}`}
+      aria-label={`View the board from ${who} side${tagNames ? ` · ${tagNames}` : ''}`}
       aria-pressed={viewing}
       onClick={onView}
       onContextMenu={
@@ -393,16 +416,21 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
         {clock && <TurnClock key={`${clock.key}:${clock.deadline}`} deadline={clock.deadline} total={clock.total} />}
         {(player?.name || '?').slice(0, 1).toUpperCase()}
         {player?.avatar && <img className="avatar-img" src={player.avatar} alt="" draggable={false} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+        {!!rank && <span className="chip-placement">#{rank}</span>}
         {player?.level && <span className="avatar-level">{player.level}</span>}
       </span>
       <div className="chip-body">
-        <div className="chip-name">
-          {cosmetic === 'wellspring'
-            ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
-            : detailBelow ? <span className="chip-name-text">{name}</span> : <Marquee className="chip-name-text">{name}</Marquee>}
-          {!detailBelow && badges}
+        <div className="chip-size" aria-hidden="true">
+          <div className="chip-name">
+            {nameText}
+            {!staticName && badges}
+          </div>
+          {staticName ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
         </div>
-        {detailBelow ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
+        <div className="chip-content">
+          <ChipName name={nameText} label={name} status={status} tags={tags} compactName={cosmetic === 'wellspring'} />
+          {pips}
+        </div>
       </div>
     </div>
   );
@@ -836,10 +864,10 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
   const t = useT();
   const [awards] = useState(() => computeAwards(game));
   const won = (s) => !!game.winners?.includes(s);
-  const order = [...game.active].sort((a, b) => won(b) - won(a) || homeCount(game.marbles[b]) - homeCount(game.marbles[a]));
+  const order = game.placements ?? [...game.active].sort((a, b) => won(b) - won(a) || homeCount(game.marbles[b]) - homeCount(game.marbles[a]));
   return (
     <div className="win-players">
-      {order.map((s) => {
+      {order.map((s, index) => {
         const p = seats[s];
         const human = p && !p.isBot && p.userId && s !== mySeat && onPlayerStats;
         const mine = awards.filter((a) => a.seat === s);
@@ -875,7 +903,7 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
               )}
             </span>
             <span className="win-player-side">
-              {won(s) && <span className="win-player-won">{t('won')}</span>}
+              {game.placements ? <span className="win-player-won">#{index + 1}</span> : won(s) && <span className="win-player-won">{t('won')}</span>}
               {marbles.length > 0 && (
                 <span className="pips" aria-label={`${home} of ${marbles.length} marbles home`}>
                   {marbles.map((_, i) => (
@@ -888,6 +916,31 @@ export function Standings({ game, seats, mySeat, onPlayerStats }) {
         );
       })}
     </div>
+  );
+}
+
+export function PlacementNotice({ rank, reward, onWatch, onLeave }) {
+  const t = useT();
+  const ref = useRef(null);
+  const title = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return createPortal(
+    <dialog ref={ref} className="modal-backdrop placement-backdrop" aria-labelledby={title} onCancel={(e) => { e.preventDefault(); onWatch(); }}>
+      <div className="panel modal dialog">
+        <h2 id={title}>{t('You placed #{rank}', { rank })}</h2>
+        {reward && <p className="placement-payout">{t('{coins} Marbucks · {xp} XP', { coins: reward.total, xp: reward.xp })}</p>}
+        <p className="dialog-message">{t('Your result is locked in. You can leave without losing your rewards.')}</p>
+        <div className="dialog-actions">
+          <button className="btn primary" onClick={onWatch}>{t('Keep watching')}</button>
+          {onLeave && <button className="btn ghost" onClick={onLeave}>{t('Leave game')}</button>}
+        </div>
+      </div>
+    </dialog>,
+    document.body
   );
 }
 
@@ -1058,7 +1111,7 @@ export function Rewards({ reward, onRevealed }) {
   );
 }
 
-export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat }) {
+export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat, activeRules }) {
   const t = useT();
   const { game, seats } = room;
   const local = !!room.local;
@@ -1071,8 +1124,12 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const menuButton = useRef(null);
   const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const [overOpen, setShowOver] = useState(game.phase === 'over');
+  const [seenPlacement, setSeenPlacement] = useState('');
+  const rank = (game.placements?.indexOf(mySeat) ?? -1) + 1;
+  const placementKey = `${game.pick?.t}:${rank}`;
+  const showPlacement = !local && rank > 0 && (game.phase !== 'over' || rank < game.placements.length) && seenPlacement !== placementKey;
   // The state lags a render behind a rematch, so gate on the live phase or WinCard renders a game with no winners
-  const showOver = overOpen && game.phase === 'over';
+  const showOver = overOpen && game.phase === 'over' && !showPlacement;
   // Round the table spins the HUD itself, so it keeps the regular layout
   const phone = useMedia(PHONE_QUERY) && !room.table;
   const portrait = useMedia(PORTRAIT_QUERY);
@@ -1118,7 +1175,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     if (mySeat < 0 || game.phase === 'over') return undefined;
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'b' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]')) return;
       setAway(!meAway);
     };
     window.addEventListener('keydown', onKey);
@@ -1351,6 +1408,10 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
     <>
       {startPending && <StartIntro key={game.pick.t} game={game} seats={seats} mySeat={local ? -1 : mySeat} nameOf={nameOf} onDismiss={onDismissStart} />}
       {announceEl}
+      {showPlacement && (
+        <PlacementNotice rank={rank} reward={game.placementRewards?.[mySeat] || game.rewards?.[mySeat]}
+          onWatch={() => setSeenPlacement(placementKey)} onLeave={onLeave} />
+      )}
       {!!game.hits?.length && <HitOverlay hits={game.hits} names={seats.map((p) => p?.name)} onUndo={isAdmin && !local ? (id) => onAction('game:unshoot', { id }) : undefined} />}
       {!!game.stunts?.length && <StuntOverlay stunts={game.stunts} names={seats.map((p) => p?.name)} onCut={isAdmin && !local ? (id) => onAction('game:cutStunt', { id }) : undefined} />}
     </>
@@ -1441,6 +1502,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           <div className="hud-buttons">
             {devPicker}
             {cameraBtn}
+            {activeRules}
           </div>
         </div>
 
@@ -1519,6 +1581,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           {devPicker}
           <SettingsButton onReport={local ? undefined : onReport} table={!!room.table} />
           {cameraBtn}
+          {activeRules}
           <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />
           </button>

@@ -5,6 +5,35 @@ const rules = require('../src/shared/rules');
 const timing = require('../src/shared/timing');
 const { UFO } = require('../src/shared/stunts');
 
+test('placements fast-finishes bots only after disconnected humans get their grace period', (t) => {
+  const { room } = startedRoom();
+  t.after(() => room.dispose());
+  const third = room.seats.findIndex((p) => !p);
+  room.seats[third] = { name: 'Bot', isBot: true, connected: true };
+  room.houseRules = { placements: true };
+  room.beginGame();
+  const { game } = room;
+  const finisher = room.seats.findIndex((p) => p?.userId === 'u1');
+  const other = room.seats.findIndex((p) => p?.userId === 'u2');
+  game.active = [finisher, other, third];
+  const spec = rules.specOf(game);
+  game.turn = finisher;
+  game.marbles[finisher] = [
+    { zone: 'track', idx: rules.idxOf(finisher, spec.lastTrack, spec) },
+    ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+  ];
+  rules.roll(game, () => 1);
+  room.move('u1', game.legalMoves[0].id);
+  room.detach('u2', 's2');
+  assert.notStrictEqual(game.phase, 'over');
+  room.seats[other].goneAt -= 21000;
+  room.changed();
+  assert.strictEqual(game.phase, 'over');
+  assert.strictEqual(game.placements[0], finisher);
+  assert.deepStrictEqual([...game.placements].sort(), [...game.active].sort());
+  assert.ok(game.played[other].botRolls > 0);
+});
+
 function startedRoom() {
   const reactions = [];
   const room = new Room('TEST', { onChange: () => {}, onReaction: (_, r) => reactions.push(r) });
@@ -15,6 +44,33 @@ function startedRoom() {
   room.start('u1');
   return { room, reactions };
 }
+
+test('only a host in the lobby can set known boolean house rules, and each game snapshots them', (t) => {
+  const room = new Room('RULE', { onChange: () => {} });
+  t.after(() => room.dispose());
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.join({ userId: 'u2', name: 'Rui' });
+  assert.deepStrictEqual(room.view().houseRules, {});
+  assert.throws(() => room.setHouseRule('u2', 'speeding', true), UserError);
+  assert.throws(() => room.setHouseRule('u1', 'unknown', true), /Invalid house rule/);
+  assert.throws(() => room.setHouseRule('u1', 'speeding', 'true'), /Invalid house rule/);
+  room.setHouseRule('u1', 'speeding', true);
+  room.setHouseRule('u1', 'placements', true);
+  room.setTeams('u1', true);
+  const empty = room.seats.flatMap((p, seat) => p ? [] : [seat]);
+  empty.forEach((seat) => room.addBot('u1', seat));
+  assert.throws(() => room.setHouseRule('u1', 'placements', false), /Not available/);
+  empty.forEach((seat) => room.removeBot('u1', seat));
+  room.setHouseRule('u1', 'placements', false);
+  room.setHouseRule('u1', 'placements', true);
+  room.setTeams('u1', false);
+  room.setHouseRule('u1', 'pitySpawn', false);
+  assert.deepStrictEqual(room.view().houseRules, { speeding: true, placements: true });
+  room.start('u1');
+  assert.notStrictEqual(room.game.houseRules, room.houseRules);
+  assert.deepStrictEqual(room.view().game.houseRules, { speeding: true, placements: true });
+  assert.throws(() => room.setHouseRule('u1', 'speeding', false), UserError);
+});
 
 test('the start wheel runs immediately without waiting for connected screens', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });

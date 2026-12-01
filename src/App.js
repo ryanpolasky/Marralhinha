@@ -22,8 +22,9 @@ import Home from './components/Home';
 import ChristmasHome from './components/ChristmasHome';
 import ChristmasWipe from './components/ChristmasWipe';
 import Lobby from './components/Lobby';
+import { ActiveRules, useLobbyRules } from './components/HouseRules';
 import LocalLobby from './components/LocalLobby';
-import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
+import { LocalRoom, loadLocal, loadLocalLobby, savedGameExists, savedGameAt, discardSavedGame } from './local/LocalRoom';
 import { applyUpdate } from './serviceWorkerRegistration';
 import { useWakeLock } from './game/wakeLock';
 import Game, { FLOAT_MS } from './components/Game';
@@ -403,8 +404,7 @@ const App = () => {
   const openLocal = useCallback(
     (resume = false) => {
       localRef.current?.dispose();
-      const saved = loadLocal();
-      const local = new LocalRoom(resume ? saved : saved && { ...saved, game: null });
+      const local = new LocalRoom(resume ? loadLocal() : loadLocalLobby());
       local.setSkin(account?.equipped || null);
       local.subscribe(setLocalView);
       localRef.current = local;
@@ -512,6 +512,7 @@ const App = () => {
 
   const view = localView || room;
   const sess = localView ? { code: localView.code, playerId: localView.activePlayerId } : session;
+  const lobbyRules = useLobbyRules(view, view?.hostId === sess?.playerId, onAction);
   const inRoom = !!(sess && view && view.code === sess.code);
   const mySeat = inRoom ? view.seats.findIndex((p) => p && p.id === sess.playerId) : -1;
   mySeatRef.current = mySeat;
@@ -562,7 +563,7 @@ const App = () => {
     }
     // With another device still in the room, leaving here just hands control to that device
     const onlyDevice = (view?.seats[mySeat]?.devices ?? 1) <= 1;
-    if (mySeat >= 0 && onlyDevice && view?.game && view.game.phase !== 'over') {
+    if (mySeat >= 0 && onlyDevice && view?.game && view.game.phase !== 'over' && !view.game.placements?.includes(mySeat)) {
       const ok = await ask({ title: 'Leave this game?', message: 'A bot will take over your seat and you forfeit the rewards.', confirm: 'Leave game', cancel: 'Keep playing', tone: 'danger' });
       if (!ok) return;
     }
@@ -751,11 +752,12 @@ const App = () => {
       />
     );
   } else if (!game) {
-    screen = <Lobby room={view} playerId={sess.playerId} isAdmin={account.admin} onAction={onAction} onLeave={IS_ACTIVITY ? null : leave} onReport={() => setModal('report')} onPlayerStats={(p) => p?.userId && setPeek(p)} />;
+    screen = <Lobby room={view} playerId={sess.playerId} isAdmin={account.admin} onAction={onAction} onLeave={IS_ACTIVITY ? null : leave} onReport={() => setModal('report')} onPlayerStats={(p) => p?.userId && setPeek(p)} {...lobbyRules} />;
   } else {
     screen = (
       <Game
         room={view}
+        activeRules={<ActiveRules selected={game.houseRules} />}
         playerId={sess.playerId}
         reactions={reactions}
         floaters={floaters}

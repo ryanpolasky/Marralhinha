@@ -1,6 +1,65 @@
-import { LocalRoom, loadLocal, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
+import { LocalRoom, loadLocal, loadLocalLobby, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
+import rules from '../shared/rules';
+import { simulateHouseRules, playToEnd } from '../../server/game/simulateHouseRules.cjs';
 
 beforeEach(() => localStorage.clear());
+
+test('the local bot scheduler finishes seeded games across all house-rule combinations', () => {
+  let scheduled;
+  const schedule = jest.spyOn(global, 'setTimeout').mockImplementation((fn) => { scheduled = fn; return 1; });
+  const cancel = jest.spyOn(global, 'clearTimeout').mockImplementation(() => { scheduled = null; });
+  const persist = jest.spyOn(LocalRoom.prototype, 'persist').mockImplementation(() => {});
+  const random = jest.spyOn(Math, 'random');
+  try {
+    const result = simulateHouseRules(({ seats, options, random: rng }) => {
+      random.mockImplementation(rng);
+      // Only saved games can be all bots; the ordinary lobby requires a human to start.
+      const game = rules.createGame(seats, options);
+      const room = new LocalRoom({ ...options, seats, game });
+      try {
+        return playToEnd(game, () => {
+          if (!scheduled) throw new Error('local bot timer was not scheduled');
+          scheduled();
+        });
+      } finally {
+        room.dispose();
+        random.mockClear();
+        schedule.mockClear();
+        cancel.mockClear();
+        persist.mockClear();
+      }
+    });
+    console.info(JSON.stringify(result));
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
+test('placements fast-finishes the remaining bots after the last human places', () => {
+  const room = new LocalRoom();
+  try {
+    room.action('local:seat', { seat: 2, kind: 'bot' });
+    room.action('local:seat', { seat: 1, kind: 'bot' });
+    room.action('lobby:houseRule', { key: 'placements', enabled: true });
+    room.action('game:start');
+    const { game } = room;
+    const spec = rules.specOf(game);
+    game.turn = 0;
+    game.marbles[0] = [
+      { zone: 'track', idx: rules.idxOf(0, spec.lastTrack, spec) },
+      ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+    ];
+    rules.roll(game, () => 1);
+    room.action('game:move', { moveId: game.legalMoves[0].id });
+    expect(game.phase).toBe('over');
+    expect(game.winners).toEqual([0]);
+    expect(game.placements[0]).toBe(0);
+    expect([...game.placements].sort()).toEqual([0, 1, 2]);
+    expect(loadLocal().game.placements).toEqual(game.placements);
+  } finally {
+    room.dispose();
+  }
+});
 
 function playOut(room) {
   for (let i = 0; i < 20000 && room.game.phase !== 'over'; i++) {
@@ -53,6 +112,63 @@ test('saves to localStorage and resumes an unfinished game', () => {
   const resumed = new LocalRoom(saved);
   expect(resumed.seats[0].name).toBe('Ana');
   expect(resumed.game.turn).toBe(room.game.turn);
+});
+
+test('reopening a local lobby retains new settings without changing the resumable game', () => {
+  const room = new LocalRoom();
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  room.action('game:start');
+  room.dispose();
+  const saved = loadLocal();
+  const lobby = new LocalRoom(loadLocalLobby());
+
+  lobby.action('lobby:houseRule', { key: 'placements', enabled: false });
+  lobby.action('lobby:variant', { variant: 'blitz' });
+  lobby.action('lobby:teams', { teams: true });
+  lobby.action('local:rename', { seat: 0, name: 'New setup' });
+  expect(lobby.view()).toMatchObject({ houseRules: {}, variant: 'blitz', teams: true });
+  lobby.dispose();
+  expect(loadLocal()).toEqual(saved);
+
+  const reopened = new LocalRoom(loadLocalLobby());
+  expect(reopened.view()).toMatchObject({ game: null, houseRules: {}, variant: 'blitz', teams: true });
+  expect(reopened.seats[0].name).toBe('New setup');
+  const resumed = new LocalRoom(loadLocal());
+  expect(resumed.game).toMatchObject({ variant: 'classic', houseRules: { placements: true } });
+  expect(resumed.seats[0].name).not.toBe('New setup');
+  resumed.persist();
+  resumed.dispose();
+  expect(loadLocalLobby()).toMatchObject({ variant: 'blitz', houseRules: {}, teams: true });
+
+  reopened.action('game:start');
+  expect(loadLocal().game).toMatchObject({ variant: 'blitz', mode: 'solo' });
+  expect(loadLocal().game.houseRules).toBeUndefined();
+  reopened.dispose();
+});
+
+test('saves lobby house rules, the active rules and placement progress with a local game', () => {
+  const room = new LocalRoom();
+  expect(room.view().houseRules).toEqual({});
+  room.action('lobby:houseRule', { key: 'speeding', enabled: true });
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  expect(loadLocalLobby().houseRules).toEqual({ speeding: true, placements: true });
+  room.action('game:start');
+  expect(() => room.action('lobby:houseRule', { key: 'speeding', enabled: false })).toThrow(/already started/);
+  room.game.turnSixes = 2;
+  room.persist();
+  const resumed = new LocalRoom(loadLocal());
+  expect(resumed.view().game).toMatchObject({ houseRules: { speeding: true, placements: true }, turnSixes: 2, placements: [] });
+  resumed.dispose();
+  room.dispose();
+});
+
+test('allows placements for a Teams lobby that will start as free-for-all', () => {
+  const room = new LocalRoom();
+  room.action('lobby:teams', { teams: true });
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  room.action('game:start');
+  expect(room.game).toMatchObject({ mode: 'solo', houseRules: { placements: true } });
+  room.dispose();
 });
 
 test('discarding a saved game keeps the seat setup but drops the game', () => {

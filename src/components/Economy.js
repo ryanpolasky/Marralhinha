@@ -67,24 +67,33 @@ export function RarityTag({ rarity, item }) {
   );
 }
 
+const TAG_ICON_VIEWBOX = {
+  supporter: '0 0.65 24 24',
+  halloween: '0 -0.5 24 24',
+  christmas: '0 1.5 24 24',
+  painter: '-0.2 -0.8 24 24',
+  unlucky: '-0.6 0 24 24',
+};
+
 export function TagBadge({ tag, small = false, icon = false, title }) {
   const t = useT();
   const info = TAGS[tag];
   if (!info) return null;
+  const viewBox = (icon && TAG_ICON_VIEWBOX[tag]) || '0 0 24 24';
   return (
     <span className={`tag-badge tag-${tag}${small ? ' small' : ''}${icon ? ' icon-only' : ''}`} style={{ '--tag': info.color }} title={title ?? (icon ? info.label : t(info.blurb))} aria-label={icon ? info.label : undefined}>
       {tag === 'dev' && <svg className="tag-code-icon" viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3 1 8l5 5M18 3l5 5-5 5M14 1l-4 14" /></svg>}
-      {tag === 'supporter' && <svg className="tag-supporter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-9-5.7-9-11.6a5 5 0 0 1 9-3.1 5 5 0 0 1 9 3.1C21 15.3 12 21 12 21Z" /></svg>}
-      {tag === 'halloween' && <svg className="tag-halloween-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v11l2.7-2 2.6 2 2.7-2 2.7 2 2.6-2 2.7 2V10a8 8 0 0 0-8-8Z" /><circle cx="9" cy="10" r="1.7" fill="#2b1100" /><circle cx="15" cy="10" r="1.7" fill="#2b1100" /></svg>}
-      {tag === 'christmas' && <svg className="tag-christmas-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#9ae2a5" d="M12 15C7 15 3 12 2 5c5 2 7 0 10 6 3-6 5-4 10-6-1 7-5 10-10 10Z" /><path fill="#ffb5a7" className="tag-holly-berries" d="M8 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm8 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" /></svg>}
-      {tag === 'painter' && <svg className="tag-painter-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8l-8.1 8.1-2.8-2.8Z" /><path d="M9.3 11.7l3 3c-.6 2.6-2.6 4.6-5.8 5.3-1.4.3-3 .3-4.5 0 1.2-1 1.5-2.2 1.8-3.6.5-2.6 2.6-4.5 5.5-4.7Z" /></svg>}
+      {tag === 'supporter' && <svg className="tag-supporter-icon" viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-9-5.7-9-11.6a5 5 0 0 1 9-3.1 5 5 0 0 1 9 3.1C21 15.3 12 21 12 21Z" /></svg>}
+      {tag === 'halloween' && <svg className="tag-halloween-icon" viewBox={viewBox} fill="currentColor" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v11l2.7-2 2.6 2 2.7-2 2.7 2 2.6-2 2.7 2V10a8 8 0 0 0-8-8Z" /><circle cx="9" cy="10" r="1.7" fill="#2b1100" /><circle cx="15" cy="10" r="1.7" fill="#2b1100" /></svg>}
+      {tag === 'christmas' && <svg className="tag-christmas-icon" viewBox={viewBox} aria-hidden="true"><path fill="#9ae2a5" d="M12 15C7 15 3 12 2 5c5 2 7 0 10 6 3-6 5-4 10-6-1 7-5 10-10 10Z" /><path fill="#ffb5a7" className="tag-holly-berries" d="M8 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm8 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm-4 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" /></svg>}
+      {tag === 'painter' && <svg className="tag-painter-icon" viewBox={viewBox} fill="currentColor" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8l-8.1 8.1-2.8-2.8Z" /><path d="M9.3 11.7l3 3c-.6 2.6-2.6 4.6-5.8 5.3-1.4.3-3 .3-4.5 0 1.2-1 1.5-2.2 1.8-3.6.5-2.6 2.6-4.5 5.5-4.7Z" /></svg>}
       {tag === 'lucky' && (
         <svg className="tag-lucky-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
         </svg>
       )}
       {tag === 'unlucky' && (
-        <svg className="tag-unlucky-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg className="tag-unlucky-icon" viewBox={viewBox} aria-hidden="true">
           <path fill="currentColor" d="M7 15a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 17.8 7.6 3.8 3.8 0 0 1 17.5 15Z" />
           <g className="unl-drops" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
             <path d="M8 18l-.7 2.4" />

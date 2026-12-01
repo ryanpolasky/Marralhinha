@@ -5,6 +5,7 @@ import BOARDS from '../shared/boards.json';
 import { NO_MOVES_HOLD_MS } from '../game/moves';
 
 export const LOCAL_KEY = 'marralhinha:local';
+const LOCAL_LOBBY_KEY = 'marralhinha:local-lobby';
 export const LOCAL_CODE = 'LOCAL';
 const BOT_DELAY_MS = 450;
 const BOT_NAMES = ['Rollo', 'Pebbles', 'Dicey', 'Clink'];
@@ -14,13 +15,20 @@ const human = (n) => ({ id: newId(), name: `Player ${n}`, isBot: false, connecte
 const botSeat = (seat) => ({ id: newId(), name: BOT_NAMES[seat], isBot: true, connected: true });
 const defaultSeats = () => [human(1), null, human(2), null];
 
-export function loadLocal() {
+function loadSaved(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(LOCAL_KEY));
+    const saved = JSON.parse(localStorage.getItem(key));
     return saved && Array.isArray(saved.seats) ? saved : null;
   } catch {
     return null;
   }
+}
+
+export const loadLocal = () => loadSaved(LOCAL_KEY);
+
+export function loadLocalLobby() {
+  const setup = loadSaved(LOCAL_LOBBY_KEY) || loadLocal();
+  return setup && { ...setup, game: null };
 }
 
 export const savedGameExists = () => {
@@ -45,6 +53,7 @@ export class LocalRoom {
     this.seats = keep.seats || defaultSeats();
     this.variant = keep.variant || 'classic';
     this.teams = !!keep.teams;
+    this.houseRules = rules.normalizeHouseRules(keep.houseRules);
     this.table = !!keep.table;
     this.game = keep.game || null;
     this.lastHuman = keep.lastHuman || null;
@@ -99,6 +108,7 @@ export class LocalRoom {
       teams: this.teams,
       variant: this.game?.variant || this.variant,
       turnSeconds: null,
+      houseRules: { ...this.houseRules },
       turnEndsIn: null,
       seats: this.seats.map((p) => p && { ...p, cosmetics: p.isBot ? undefined : this.skin || undefined, tags: [], devices: 1, coverGrace: 0 }),
       spectators: [],
@@ -110,12 +120,20 @@ export class LocalRoom {
   }
 
   persist() {
+    const { seats, variant, teams, table, houseRules, game, lastHuman } = this;
+    const setup = { seats, variant, teams, table, houseRules, lastHuman };
     try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify({ seats: this.seats, variant: this.variant, teams: this.teams, table: this.table, game: this.game, lastHuman: this.lastHuman, savedAt: Date.now() }));
+      if (game) localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...setup, game, savedAt: Date.now() }));
+      else localStorage.setItem(LOCAL_LOBBY_KEY, JSON.stringify(setup));
     } catch {}
   }
 
   changed() {
+    const { game } = this;
+    if (game?.placements && game.phase !== 'over' && this.humans().length &&
+        game.active.every((seat) => game.placements.includes(seat) || this.seats[seat].isBot)) {
+      bot.finishPlacements(game);
+    }
     this.persist();
     this.schedule();
     const view = this.view();
@@ -138,6 +156,14 @@ export class LocalRoom {
         if (!BOARDS[payload.variant]) throw new Error('Unknown board variant');
         this.variant = payload.variant;
         return this.changed();
+      case 'lobby:houseRule': {
+        if (this.game) throw new Error('The game has already started');
+        const { key, enabled } = payload;
+        if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new Error('Invalid house rule');
+        if (key === 'placements' && rules.effectiveTeams(this.seats, this.teams)) throw new Error('Not available in Teams 2v2.');
+        this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
+        return this.changed();
+      }
       case 'game:start':
         return this.start();
       case 'game:roll':
@@ -176,7 +202,7 @@ export class LocalRoom {
     if (!this.humans().length) throw new Error('Seat at least one human');
     const last = rematch ? this.game?.winners?.[0] : null;
     const starter = last !== undefined && last !== null && this.seats[last] ? { seat: last, reason: 'winner' } : { seat: this.active()[Math.floor(Math.random() * this.active().length)], reason: 'wheel' };
-    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat: null, variant: this.variant });
+    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat: null, variant: this.variant, houseRules: this.houseRules });
     this.changed();
   }
 
