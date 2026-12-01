@@ -176,7 +176,7 @@ export function ThankTab({ players }) {
     setStatus(null);
     try {
       await post(`/admin/users/${chosen.userId}/thank`, { coins, box });
-      setStatus({ ok: true, text: `Sent! ${chosen.name} sees it now` });
+      setStatus({ ok: true, text: chosen.waitsForTurn ? `Sent! ${chosen.name} gets it on their next turn` : `Sent! ${chosen.name} sees it now` });
     } catch (err) {
       setStatus({ ok: false, text: err.message });
     } finally {

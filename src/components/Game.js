@@ -1308,7 +1308,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
       onStunt={(stunt) => onAction('game:stunt', stunt)}
       onBitStart={() => onAction('game:pauseClock')}
       thankPlayers={[
-        ...seats.filter((p) => p && !p.isBot && p.userId && p.id !== playerId).map((p) => ({ userId: p.userId, name: p.name })),
+        ...seats.filter((p) => p && !p.isBot && p.userId && p.id !== playerId).map((p) => ({ userId: p.userId, name: p.name, waitsForTurn: !!room.game && room.game.phase !== 'over' })),
         ...(room.spectators || []).filter((p) => p.connected && p.userId && p.id !== playerId).map((p) => ({ userId: p.userId, name: p.name, spectating: true })),
       ]}
     />

@@ -509,7 +509,7 @@ const App = () => {
   mySeatRef.current = mySeat;
   const thanksOpened = useRef(null);
   const liveSeat = mySeat >= 0 && !!view?.game && view.game.phase !== 'over';
-  const thanksUp = !!thanksShown && !preview && (thanksOpened.current === thanksShown.id || !liveSeat || view.game.turn === mySeat);
+  const thanksUp = !!thanksShown && !preview && (thanksOpened.current === thanksShown.id || !liveSeat || (view.game.turn === mySeat && !view.seats[mySeat]?.away && !view.seats[mySeat]?.idle));
   if (thanksUp) thanksOpened.current = thanksShown.id;
   const pauseForThanks = thanksUp && liveSeat && !localView && view.game.turn === mySeat;
   useEffect(() => {
