@@ -142,9 +142,13 @@ test('a chosen language is saved on the account', () => {
   assert.equal(accounts.profile(user.id).language, 'tr');
   accounts.setLanguage(user.id, 'fr');
   assert.equal(accounts.profile(user.id).language, 'fr');
+  accounts.setLanguage(user.id, 'de');
+  assert.equal(accounts.profile(user.id).language, 'de');
+  accounts.setLanguage(user.id, 'ru');
+  assert.equal(accounts.profile(user.id).language, 'ru');
   accounts.setLanguage(user.id, 'auto');
   assert.equal(accounts.profile(user.id).language, 'auto');
-  assert.throws(() => accounts.setLanguage(user.id, 'de'), /Unknown language/);
+  assert.throws(() => accounts.setLanguage(user.id, 'ja'), /Unknown language/);
   assert.equal(accounts.profile(user.id).language, 'auto');
 });
 
