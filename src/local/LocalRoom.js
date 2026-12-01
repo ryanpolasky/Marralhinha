@@ -112,6 +112,7 @@ export class LocalRoom {
   }
 
   persist() {
+    if (!this.game && savedGameExists()) return;
     try {
       localStorage.setItem(LOCAL_KEY, JSON.stringify({ seats: this.seats, variant: this.variant, teams: this.teams, table: this.table, houseRules: this.houseRules, game: this.game, lastHuman: this.lastHuman, savedAt: Date.now() }));
     } catch {}

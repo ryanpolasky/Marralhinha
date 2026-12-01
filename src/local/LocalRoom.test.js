@@ -114,6 +114,26 @@ test('saves to localStorage and resumes an unfinished game', () => {
   expect(resumed.game.turn).toBe(room.game.turn);
 });
 
+test('editing a new lobby does not overwrite the unfinished game', () => {
+  const room = new LocalRoom();
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  room.action('game:start');
+  room.dispose();
+  const saved = loadLocal();
+  const lobby = new LocalRoom({ ...saved, game: null });
+
+  lobby.action('lobby:houseRule', { key: 'placements', enabled: false });
+  lobby.action('lobby:variant', { variant: 'blitz' });
+  lobby.action('lobby:teams', { teams: true });
+  expect(lobby.view()).toMatchObject({ houseRules: {}, variant: 'blitz', teams: true });
+  expect(loadLocal()).toEqual(saved);
+
+  lobby.action('game:start');
+  expect(loadLocal().game).toMatchObject({ variant: 'blitz', mode: 'solo' });
+  expect(loadLocal().game.houseRules).toBeUndefined();
+  lobby.dispose();
+});
+
 test('saves lobby house rules, the active rules and placement progress with a local game', () => {
   const room = new LocalRoom();
   expect(room.view().houseRules).toEqual({});
