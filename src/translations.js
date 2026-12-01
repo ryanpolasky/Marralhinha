@@ -1089,12 +1089,12 @@ const messages = {
     'Vincula una cuenta de Discord para conservar tu progreso en todos tus dispositivos y desbloquear este dado.',
     'Liez un compte Discord pour garder votre progression sur tous vos appareils et débloquer ce dé.',
   ],
-  'Bad news, now with a red badge. Just as fair as every other die.': [
-    'Kötü haber, artık kırmızı bir bildirim rozetiyle. Diğer zarlar kadar adil.',
-    'Más notícias, agora com emblema vermelho. Tão justo quanto qualquer outro dado.',
-    'Más notícias, agora com emblema vermelho. Tão justo como qualquer outro dado.',
-    'Malas noticias, ahora con insignia roja. Tan justo como cualquier otro dado.',
-    'Mauvaise nouvelle, désormais avec badge rouge. Aussi équitable que n\'importe quel autre dé.',
+  'Pinged for crimes against probability.': [
+    'Olasılık suçları yüzünden pinglendi.',
+    'Pingado por crimes contra a probabilidade.',
+    'Pingado por crimes contra a probabilidade.',
+    'Mencionado por crímenes contra la probabilidad.',
+    'Pingé pour crimes contre la probabilité.',
   ],
   'Sign in with Discord': ['Discord ile giriş yap', 'Entrar com Discord', null, 'Iniciar sesión con Discord', 'Se connecter avec Discord'],
   'Terms of Service': ['Hizmet Koşulları', 'Termos de Serviço', null, 'Términos del servicio', 'Conditions d\'utilisation'],
