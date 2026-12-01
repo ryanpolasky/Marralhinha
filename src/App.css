@@ -1002,7 +1002,7 @@ button.room-pill.copied {
   position: absolute;
   z-index: 3;
   inset-block-start: -4px;
-  inset-inline-end: -5px;
+  inset-inline-end: var(--chip-avatar-badge-inset, -5px);
   padding: 0 3px;
   border: 1px solid var(--gold);
   border-radius: 4px;
@@ -1036,12 +1036,12 @@ button.room-pill.copied {
   align-items: flex-start;
 }
 
-.chip:not(.mini) > .avatar,
-.chip:not(.mini) .chip-content {
+.chip:not(.mini) > .avatar {
   inset-inline-start: calc(-1 * var(--chip-inline-adjust));
 }
 
 .chip:not(.mini) .chip-content {
+  inset-inline-start: calc(var(--chip-content-inset, 0px) - var(--chip-inline-adjust));
   inset-inline-end: calc(-1 * var(--chip-inline-adjust));
 }
 
@@ -4238,7 +4238,7 @@ img.emote-glyph {
 
 .avatar-level {
   position: absolute;
-  right: -5px;
+  inset-inline-end: var(--chip-avatar-badge-inset, -5px);
   bottom: -4px;
   min-width: 17px;
   height: 17px;
@@ -11114,6 +11114,11 @@ body {
   gap: 6px;
 }
 
+.phone-hud .chip:not(.mini) {
+  --chip-avatar-badge-inset: 0px;
+  --chip-content-inset: 1px;
+}
+
 .phone-hud {
   --chip-name-max: 72px;
 }
@@ -11410,6 +11415,7 @@ body {
 .hud .players-bar.nameplate-grid .chip {
   --chip-height: 46px;
   --chip-block-padding: 4px;
+  --chip-avatar-badge-inset: 0px;
   width: 100%;
   min-width: 0;
   min-height: 46px;
@@ -11539,6 +11545,7 @@ body {
 }
 
 .phone-hud .players-bar.nameplate-grid .chip {
+  --chip-content-inset: 2px;
   gap: 5px;
   padding-inline: calc(4px + var(--chip-inline-adjust));
 }
