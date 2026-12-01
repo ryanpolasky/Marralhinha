@@ -12703,3 +12703,4 @@ body {
 .thank-offers label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .thank-send { align-items: center; gap: 10px; flex-wrap: wrap; }
 .thank-ok { color: #7bdc8b; }
+.thank-offers select.admin-input { width: min(240px, 60%); }
