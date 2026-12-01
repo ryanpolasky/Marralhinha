@@ -484,6 +484,7 @@ const App = () => {
   const [thanksLater, setThanksLater] = useState(null);
   const [thanksShown, setThanksShown] = useState(null);
   const thanksClaiming = useRef(false);
+  const repliesAfterThanks = useRef(false);
   useEffect(() => {
     if (thanksClaiming.current) return;
     const pending = account?.thanks;
@@ -493,6 +494,10 @@ const App = () => {
     thanksClaiming.current = false;
     setThanksLater(thanksShown?.id ?? null);
     setThanksShown(null);
+    if (repliesAfterThanks.current) {
+      repliesAfterThanks.current = false;
+      if (account?.replies?.length) setModal('replies');
+    }
   };
   // Dev replies to your reports pop once per session, on first profile load
   useEffect(() => {
@@ -666,7 +671,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onMail={account?.thanks && thanksLater === account.thanks.id ? () => setThanksLater(null) : account?.replies?.length ? () => setModal('replies') : undefined}
+      onMail={account?.thanks && thanksLater === account.thanks.id ? () => { repliesAfterThanks.current = !!account.replies?.length; setThanksLater(null); } : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
       onPainterColor={setPainterColor}
