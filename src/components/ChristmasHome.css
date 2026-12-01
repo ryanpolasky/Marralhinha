@@ -10,7 +10,7 @@
   display: none;
 }
 
-[data-christmas] {
+[data-christmas-ui] {
   --holiday-panel: #263b31;
   --holiday-line: #a68a5b;
   --holiday-field: #1a2e26;
@@ -31,19 +31,8 @@
   --glass-line: var(--holiday-line);
 }
 
-[data-christmas] .panel.home {
-  background: var(--holiday-panel);
-  border-color: var(--holiday-line);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: inset 0 0 0 4px var(--holiday-panel), inset 0 0 0 5px color-mix(in srgb, var(--holiday-line) 30%, transparent), 0 14px 30px #15131466;
+[data-christmas-ui] .panel.home {
   border-radius: 12px;
-  border-style: dashed;
-}
-
-[data-christmas] .account-actions .bar-btn {
-  background-color: var(--holiday-panel);
-  border-color: var(--holiday-line);
 }
 
 [data-christmas] .home .logo span {
@@ -76,20 +65,102 @@
   transform: rotate(-25deg);
 }
 
-[data-christmas] .home .btn.primary {
+[data-christmas-ui] {
+  --accent: var(--holiday-main);
+  --gold: var(--holiday-gold);
+  --glass-line: var(--holiday-line);
+}
+
+[data-christmas-ui] :is(.panel, .modal, .sheet, .action-panel, .brand-chip, .chip.plate-basic, .feed-toggle, .rotate-hint, .toast, .board-picker-pop, .spectators-pop, .stickers, .ping-menu, .away-banner) {
+  background-color: var(--holiday-panel);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-christmas-ui] :is(.panel, .modal, .sheet, .action-panel:not(.mine), .brand-chip, .chip.plate-basic:not(.turn)) {
+  border-color: var(--holiday-line);
+  border-style: dashed;
+}
+
+[data-christmas-ui] :is(.panel, .modal) {
+  box-shadow: inset 0 0 0 4px var(--holiday-panel), inset 0 0 0 5px color-mix(in srgb, var(--holiday-line) 30%, transparent), 0 14px 30px #15131466;
+}
+
+[data-christmas-ui] .mode-picker {
+  background: var(--holiday-field);
+  border-color: color-mix(in srgb, var(--holiday-line) 60%, transparent);
+}
+
+[data-christmas-ui] .seat:not(.filled) {
+  background: var(--holiday-field);
+  border-color: color-mix(in srgb, var(--holiday-line) 45%, transparent);
+}
+
+[data-christmas-ui] .sheet-tool:not(.on) {
+  background: var(--holiday-field);
+}
+
+[data-christmas-ui] .settings-group select {
+  background-color: var(--holiday-field);
+}
+
+[data-christmas-ui] .switch-row input:checked + .switch {
+  background: var(--holiday-main);
+}
+
+[data-christmas-ui] .btn.ghost {
+  --btn: var(--holiday-field);
+  --btn-edge: #0d1a15;
+}
+
+[data-christmas-ui] .btn.primary {
+  --btn: var(--holiday-main);
   --btn-edge: var(--holiday-edge);
 }
 
-[data-christmas] .home .btn.secondary {
+[data-christmas-ui] .btn.secondary {
   --btn: var(--holiday-secondary);
   --btn-edge: var(--holiday-secondary-edge);
 }
 
-[data-christmas] .home .play-btn:not(:disabled)::after {
+[data-christmas-ui] .play-btn:not(:disabled)::after {
   content: none;
 }
 
-[data-christmas] .home input {
+[data-christmas-ui] :is(.bar-btn, .icon-btn) {
+  background-color: var(--holiday-panel);
+  border-color: var(--holiday-line);
+}
+
+[data-christmas-ui] :is(.bar-btn, .icon-btn):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--holiday-panel) 82%, white);
+}
+
+[data-christmas-ui] .bar-btn.shop,
+[data-christmas-ui] .roll-btn {
+  background: var(--holiday-main);
+  box-shadow: 0 4px 0 var(--holiday-edge);
+}
+
+[data-christmas-ui] .roll-btn:not(:disabled) {
+  box-shadow: 0 7px 0 var(--holiday-edge), 0 12px 24px #0006;
+}
+
+[data-christmas-ui] .roll-btn.ready:active {
+  box-shadow: 0 2px 0 var(--holiday-edge);
+}
+
+[data-christmas-ui] .bar-btn.daily.ready {
+  background: var(--holiday-secondary);
+  box-shadow: 0 4px 0 var(--holiday-secondary-edge);
+}
+
+[data-christmas-ui] :is(.reactions-toggle, .away-btn).on {
+  background: var(--holiday-gold) !important;
+  border-color: var(--holiday-gold);
+}
+
+[data-christmas-ui] :is(.home, .lobby, .modal, .sheet) input:not([type='range'], [type='checkbox'], [type='radio']) {
   background: var(--holiday-field);
 }
 

@@ -331,6 +331,9 @@ const App = () => {
 
   const christmas = useChristmasEnabled();
   useEffect(() => setChristmasMusic(christmas), [christmas]);
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-christmas-ui', christmas);
+  }, [christmas]);
 
   useEffect(() => {
     const unlock = () => {
