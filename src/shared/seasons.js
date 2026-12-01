@@ -9,11 +9,16 @@ const monthDay = (now) => {
   return `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
 
+const offsetAt = (t) => {
+  const w = wallClock(t);
+  return Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second) - t;
+};
+
 const nextSeasonMidnight = (now = Date.now()) => {
   const t = Math.floor(now / 1000) * 1000;
   const w = wallClock(t);
-  const offset = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second) - t;
-  return Date.UTC(w.year, w.month - 1, w.day + 1) - offset;
+  const midnight = Date.UTC(w.year, w.month - 1, w.day + 1);
+  return midnight - offsetAt(midnight - offsetAt(t));
 };
 
 const inSeason = (season, now = Date.now()) => {
