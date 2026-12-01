@@ -609,6 +609,7 @@ const messages = {
   'Round the table': ['Masa etrafında', 'Ao redor da mesa', 'À volta da mesa', 'Alrededor de la mesa'],
   'Pass & play': ['Sırayla oyna', 'Passe e jogue', 'Joga à vez', 'Pasa y juega'],
   'Spectating': ['İzleniyor', 'Assistindo', 'A assistir', 'Viendo la partida'],
+  'Updating the game server, hang tight…': ['Oyun sunucusu güncelleniyor, biraz bekle…', 'Atualizando o servidor, aguenta aí…', 'A atualizar o servidor, aguenta aí…', 'Actualizando el servidor, aguanta…'],
   'Connecting to the game server…': ['Oyun sunucusuna bağlanılıyor…', 'Conectando ao servidor…', 'A ligar ao servidor…', 'Conectando al servidor…'],
   'Tap a glowing marble to see where it would land; with two options, both show up. Keyboard: Space rolls, Tab then Enter picks a move. Point at a spot and press H to ping it (G to warn), or right-click / long-press. Drag to spin the board, right-drag or two fingers to pan, scroll to zoom (the camera button takes you back), and use the chat to trash talk.': [
     'Parlayan miskete dokunarak nereye gideceğini gör. İki seçenek varsa ikisi de görünür. Klavyede Boşluk zar atar, Tab ve ardından Enter hamle seçer. İşaret koymak için bir yeri gösterip H’ye (uyarı için G’ye) bas, sağ tıkla veya basılı tut. Tahtayı döndürmek için sürükle, kaydırmak için sağ tuşla veya iki parmakla sürükle, yakınlaştırmak için tekerleği kullan (kamera düğmesi görünümü sıfırlar). Sohbette rakiplerinle atışabilirsin.',

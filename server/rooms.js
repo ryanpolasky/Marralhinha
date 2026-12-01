@@ -55,6 +55,10 @@ const HIT_LIMIT = 8;
 const HIT_KEEP_MS = 10000;
 const HIT_LINE_MAX = 80;
 
+// Live-only state: timers, socket bookkeeping and log diffing start fresh after a restart
+const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'prepTimer', 'pauseTimer', 'pausedAt', 'hostTimer', 'restoreTimer', 'banterTimers', 'thanksHolds', 'warmSockets', 'emptyAt', 'returningSpectators', 'lastLogEntries', 'logRevN', 'logPatch']);
+const savedPlayer = ({ sockets, clients, ...player }) => player;
+
 const teamSeats = (seat) => [seat, rules.partnerOf(seat)];
 
 const cleanChat = (text) =>
@@ -249,6 +253,7 @@ class Room {
       Object.assign(spectator, { name: info.name, avatar: info.avatar, cosmetics: info.cosmetics, level: info.level, tags: info.tags, badges: info.badges, painterColor: info.painterColor });
       return spectator;
     }
+    if (this.returningSpectators?.delete(info.userId)) spectate = true;
     const favourite = SEAT_ORDER.includes(prefer) && !this.seats[prefer] ? prefer : undefined;
     const seat = this.game || spectate ? undefined : (favourite ?? SEAT_ORDER.find((s) => !this.seats[s]));
     if (seat === undefined && this.spectators.size >= 32) throw new UserError('That room is full, including spectators');
@@ -1314,8 +1319,38 @@ class Room {
     clearTimeout(this.timer);
     clearTimeout(this.prepTimer);
     clearTimeout(this.pauseTimer);
+    clearTimeout(this.restoreTimer);
     this.cancelHostHandoff();
     this.banterTimers.forEach(clearTimeout);
+  }
+
+  snapshot() {
+    const data = {};
+    for (const [key, value] of Object.entries(this)) if (!RESTART_SKIP.has(key)) data[key] = value;
+    data.seats = this.seats.map((p) => p && savedPlayer(p));
+    data.spectators = [...this.spectators.values()].map(savedPlayer);
+    data.rematchVotes = [...this.rematchVotes];
+    if (this.game?.stuntPrep) data.game = { ...this.game, stuntPrep: undefined };
+    return JSON.parse(JSON.stringify(data));
+  }
+
+  static restore(data, hooks, now = Date.now()) {
+    const room = new Room(data.code, hooks, data);
+    const revive = (p) => p && (p.isBot ? p : { ...p, connected: false, sockets: new Set(), clients: new Map(), goneAt: now });
+    const { spectators = [], rematchVotes = [], ...rest } = data;
+    Object.assign(room, rest, {
+      seats: rest.seats.map(revive),
+      rematchVotes: new Set(rematchVotes),
+      returningSpectators: new Set(spectators.map((p) => p.userId)),
+      emptyAt: now,
+    });
+    if (room.instanceId) room.restoreTimer = setTimeout(() => room.releaseMissing(), AWAY_GRACE_MS);
+    return room;
+  }
+
+  releaseMissing() {
+    this.restoreTimer = null;
+    [...this.seats].forEach((p) => p && !p.isBot && !p.connected && this.seats.includes(p) && !this.inLiveGame(p.userId) && this.leave(p.userId));
   }
 
   view() {
@@ -1474,6 +1509,27 @@ class RoomManager {
     this.rooms.delete(room.code);
     if (room.instanceId) this.instances.delete(room.instanceId);
     this.hooks.onClosed?.(room);
+  }
+
+  snapshot() {
+    return [...this.rooms.values()].filter((room) => room.hasHumans()).map((room) => room.snapshot());
+  }
+
+  restore(list, now = Date.now()) {
+    let restored = 0;
+    for (const data of list) {
+      try {
+        if (this.rooms.has(data.code)) continue;
+        const room = Room.restore(data, this.hooks, now);
+        this.rooms.set(room.code, room);
+        if (room.instanceId) this.instances.set(room.instanceId, room.code);
+        room.changed();
+        restored += 1;
+      } catch (err) {
+        console.error('[rooms] restore', data?.code, err);
+      }
+    }
+    return restored;
   }
 
   sweep() {

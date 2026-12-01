@@ -3,7 +3,7 @@ const http = require('http');
 const path = require('path');
 const express = require('express');
 const { Server } = require('socket.io');
-const { openDb, transaction, backupDb } = require('./db');
+const { openDb, transaction, backupDb, DB_FILE } = require('./db');
 const { Accounts } = require('./accounts');
 const { Economy } = require('./economy');
 const { Reports } = require('./reports');
@@ -15,8 +15,10 @@ const { createPatchNotesCheck } = require('./patchnotes');
 const { createApi } = require('./api');
 const { RoomManager, UserError } = require('./rooms');
 const { legalRoutes } = require('./legal');
+const { saveRooms, loadRooms } = require('./restart');
 
 const PORT = Number(process.env.PORT) || 3001;
+const ROOMS_FILE = process.env.ROOMS_SNAPSHOT_PATH || path.join(path.dirname(path.resolve(DB_FILE)), 'rooms-snapshot.json');
 const BUILD_DIR = path.join(__dirname, '..', 'build');
 const allowedOrigins = process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim()) : null;
 const isAllowedOrigin = (origin) => (allowedOrigins ? allowedOrigins.includes(origin) : process.env.NODE_ENV !== 'production');
@@ -188,6 +190,10 @@ const rooms = new RoomManager({
     }
   },
 });
+if (DB_FILE !== ':memory:') {
+  const restored = loadRooms(rooms, ROOMS_FILE);
+  if (restored) console.log(`[rooms] restored ${restored} after restart`);
+}
 announceLucky(accounts.refreshLucky());
 announceUnlucky(accounts.refreshUnlucky());
 setInterval(() => {
@@ -436,6 +442,27 @@ io.on('connection', (socket) => {
 });
 
 server.listen(PORT, process.env.HOST, () => console.log(`Marralhinha server listening on http://${process.env.HOST || 'localhost'}:${PORT}`));
+
+// Deploys stop the container with SIGTERM: park the tables on disk so the next boot picks them back up
+let stopping = false;
+const stop = (signal) => {
+  if (stopping) return;
+  stopping = true;
+  io.emit('server:restarting');
+  setTimeout(() => {
+    try {
+      if (DB_FILE !== ':memory:') console.log(`[rooms] saved ${saveRooms(rooms, ROOMS_FILE)} on ${signal}`);
+    } catch (err) {
+      console.error('[rooms] save', err);
+    }
+    try {
+      db.close();
+    } catch {}
+    process.exit(0);
+  }, 250);
+};
+process.on('SIGTERM', () => stop('SIGTERM'));
+process.on('SIGINT', () => stop('SIGINT'));
 discord.connectGateway(() => new Set([...io.sockets.sockets.values()].map((socket) => socket.data.userId)).size);
 const checkPatchNotes = createPatchNotesCheck(db);
 const runPatchNotesCheck = () => checkPatchNotes()
