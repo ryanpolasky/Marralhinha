@@ -59,7 +59,7 @@ test('the placement notice shows the settled reward and offers watching or leavi
 });
 
 test('placed player chips show the rank on the avatar without replacing the name or tags', () => {
-  const player = { name: 'Caramelo Dourado', level: 42, cosmetics: { nameplate: 'nameplate.honey' }, tags: ['supporter'], isBot: true };
+  const player = { name: 'Caramelo Dourado', level: 42, cosmetics: { nameplate: 'nameplate.honey' }, tags: ['supporter'] };
   const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
   const { rerender } = render(<PlayerChip seat={0} player={player} game={game} />);
   const plate = screen.getByRole('button');
@@ -69,7 +69,7 @@ test('placed player chips show the rank on the avatar without replacing the name
   expect(chip.getByText('42')).toBeVisible();
   expect(within(plate.querySelector('.chip-name-fit')).getAllByText('Caramelo Dourado')[0]).toBeVisible();
   expect(nameRow.getByText(/supporter/i)).toBeVisible();
-  expect(nameRow.getByText('bot')).toBeVisible();
+  expect(nameRow.queryByText('bot')).not.toBeInTheDocument();
   const stack = plate.querySelector('.chip-content');
   expect(Array.from(stack.children, row => row.className)).toEqual(['chip-name chip-name-fit', 'pips']);
   expect(stack.lastElementChild).toHaveAccessibleName('0 of 0 marbles home');
@@ -78,22 +78,36 @@ test('placed player chips show the rank on the avatar without replacing the name
   expect(Array.from(stack.children, row => row.className)).toEqual(['chip-name chip-name-fit', 'pips']);
 });
 
-test('tags fit after reserving space for the full name and BOT', () => {
+test('the primary tag stays visible even when the name must truncate; other tags fit or collapse', () => {
   const fit = (width) => fitChipTags(width, 100, [25], 35, [15, 15, 15], [20, 20, 20]);
   expect(fit(210)).toEqual({ shown: 3, firstIcon: false });
   expect(fit(186)).toEqual({ shown: 3, firstIcon: true });
   expect(fit(178)).toEqual({ shown: 1, firstIcon: true });
-  expect(fit(161)).toEqual({ shown: 0, firstIcon: false });
+  expect(fit(161)).toEqual({ shown: 1, firstIcon: true });
+  expect(fitChipTags(60, 100, [], 35, [15], [])).toEqual({ shown: 1, firstIcon: true });
+  expect(fitChipTags(60, 100, [], 0, [], [])).toEqual({ shown: 0, firstIcon: false });
 });
 
-test('all cosmetics render long names in one plain name element beside tags and BOT', () => {
+test('only BOT shows on bot chips and untagged humans have no badge rack', () => {
+  const game = { phase: 'roll', marbles: [[], []] };
+  const { rerender } = render(<PlayerChip seat={0} player={{ name: 'Milo', isBot: true, badges: ['supporter'] }} game={game} />);
+  const plate = screen.getByRole('button');
+  const rack = plate.querySelector('.chip-name-fit > .chip-tag-rack');
+  expect(rack).toHaveTextContent(/^bot$/);
+  expect(plate.querySelector('.tag-badge')).not.toBeInTheDocument();
+  expect(plate).not.toHaveAccessibleName(/supporter/i);
+  rerender(<PlayerChip seat={0} player={{ name: 'Rui', connected: true }} game={game} />);
+  expect(plate.querySelector('.chip-name-fit > .chip-tag-rack')).not.toBeInTheDocument();
+});
+
+test('all cosmetics render long human names in one plain name element beside tags', () => {
   const plates = Object.values(ITEMS).filter(item => item.slot === 'nameplate');
   const game = { phase: 'roll', marbles: [[], []], placements: [1, 0] };
   const name = 'Conceição Dourada';
   const { container } = render(
     <LocaleContext.Provider value="pt-PT">
       {plates.map(({ id }) => (
-        <PlayerChip key={id} seat={0} player={{ name, tags: ['supporter', 'lucky', 'unlucky'], isBot: true, cosmetics: { nameplate: id } }} game={game} fullPlate />
+        <PlayerChip key={id} seat={0} player={{ name, tags: ['supporter', 'christmas', 'lucky'], connected: true, cosmetics: { nameplate: id } }} game={game} fullPlate />
       ))}
     </LocaleContext.Provider>
   );
@@ -103,7 +117,7 @@ test('all cosmetics render long names in one plain name element beside tags and 
     const row = chip.querySelector('.chip-name-fit');
     expect(row.querySelectorAll(':scope > .chip-name-text')).toHaveLength(1);
     expect(row.querySelector('.marquee')).not.toBeInTheDocument();
-    expect(row.querySelector(':scope > .chip-tag-rack .badge')).toHaveTextContent('bot');
+    expect(row.querySelector(':scope > .chip-tag-rack .tag-badge')).toHaveTextContent(/supporter/i);
     expect(chip.querySelector('.chip-placement')).toHaveTextContent('#2');
   }
 });

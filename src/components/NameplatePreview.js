@@ -4,7 +4,7 @@ import { LocaleContext } from '../i18n';
 import { PlayerChip } from './Game';
 
 const plates = Object.values(ITEMS).filter(({ slot }) => slot === 'nameplate');
-const player = { name: 'Caramelo Dourado', badges: ['supporter', 'christmas', 'lucky', 'unlucky'], level: 44, isBot: true, connected: true };
+const player = { name: 'Caramelo Dourado', badges: ['supporter', 'christmas', 'lucky'], level: 44, connected: true };
 const game = {
   phase: 'move',
   placements: [1, 0],
@@ -20,8 +20,8 @@ export default function NameplatePreview({ locale }) {
           {plates.map(({ id, name }) => (
             <React.Fragment key={id}>
               <strong>{name}</strong>
-              <div className="hud"><div className="players-bar nameplate-grid">
-                <PlayerChip seat={0} player={{ ...player, cosmetics: { nameplate: id } }} game={game} fullPlate pixel={2} />
+              <div className="hud"><div className="players-bar">
+                <PlayerChip seat={0} player={{ ...player, cosmetics: { nameplate: id } }} game={game} />
               </div></div>
             </React.Fragment>
           ))}

@@ -358,7 +358,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const nameText = cosmetic === 'wellspring'
     ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
     : <span className="chip-name-text">{name}</span>;
-  const tags = player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
+  const tags = player?.isBot ? [] : player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
   const tagNames = tags.map(tag => TAGS[tag].label).join(', ');
   const status = [
     player?.isBot && <span className="badge" key="bot">{t('bot')}</span>,
@@ -366,7 +366,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   ].filter(Boolean);
   const badges = (
     <>
-      <TagBadges tags={player?.tags} badges={player?.badges} small />
+      <TagBadges badges={tags} small />
       {status}
     </>
   );
@@ -427,7 +427,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
           {staticName ? <div className="nameplate-detail">{pips}{badges}</div> : pips}
         </div>
         <div className="chip-content">
-          <ChipName name={nameText} label={name} status={status} player={player} />
+          <ChipName name={nameText} label={name} status={status} tags={tags} />
           {pips}
         </div>
       </div>

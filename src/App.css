@@ -11551,7 +11551,7 @@ body {
 }
 
 .plate-catalog-grid {
-  max-width: 500px;
+  max-width: 445px;
   margin: 0 auto;
   padding: 20px;
   display: grid;
@@ -11571,9 +11571,8 @@ body {
   padding: 0;
 }
 
-.plate-catalog-grid .hud .players-bar.nameplate-grid {
+.plate-catalog-grid .hud .chip {
   width: 100%;
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .phone-hud:has(.nameplate-grid-3, .nameplate-grid-4) .rotate-hint {

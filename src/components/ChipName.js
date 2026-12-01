@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { TAGS } from '../game/catalog';
-import { TagBadge, shownTags, visibleTags } from './Economy';
+import { TagBadge } from './Economy';
 
 const GAP = 4;
 
@@ -15,11 +15,10 @@ export function fitChipTags(width, name, status, full, icons, overflow) {
       if (needed <= width) return { shown, firstIcon };
     }
   }
-  return { shown: 0, firstIcon: false };
+  return { shown: Math.min(total, 1), firstIcon: total > 0 };
 }
 
-export default function ChipName({ name, label, status, player }) {
-  const tags = player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
+export default function ChipName({ name, label, status, tags }) {
   const tagKey = tags.join(',');
   const statusKey = status.map(badge => badge.props.children).join(',');
   const [fit, setFit] = useState(() => ({ shown: tags.length, firstIcon: false }));
@@ -47,7 +46,7 @@ export default function ChipName({ name, label, status, player }) {
     return () => observer.disconnect();
   }, [label, tagKey, statusKey]);
 
-  const shown = Math.min(fit.shown, tags.length);
+  const shown = Math.min(Math.max(1, fit.shown), tags.length);
   const hidden = tags.slice(shown);
   return (
     <div className="chip-name chip-name-fit" ref={line} style={{ '--chip-tag-gap': `${GAP}px` }}>
