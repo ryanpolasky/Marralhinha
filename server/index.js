@@ -2,6 +2,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const express = require('express');
+const proxyaddr = require('proxy-addr');
 const { Server } = require('socket.io');
 const { openDb, transaction, backupDb, DB_FILE } = require('./db');
 const { Accounts } = require('./accounts');
@@ -240,10 +241,14 @@ setInterval(() => {
   accounts.q.purchaserAccounts.all().forEach(({ id }) => syncPurchases(id).catch((err) => console.error('[purchases]', err)));
 }, 10 * 60 * 1000).unref();
 
-const clientIp = (socket) => {
-  const forwarded = String(socket.handshake.headers['x-forwarded-for'] || '').split(',').pop().trim();
-  return forwarded || socket.handshake.address;
-};
+const clientIp = (socket) =>
+  proxyaddr(
+    {
+      headers: socket.handshake.headers,
+      socket: { remoteAddress: socket.handshake.address },
+    },
+    app.get('trust proxy fn')
+  );
 
 const kick = ({ userId, ip }) => {
   for (const socket of io.sockets.sockets.values()) {
