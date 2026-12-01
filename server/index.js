@@ -16,6 +16,7 @@ const { createApi } = require('./api');
 const { RoomManager, UserError } = require('./rooms');
 const { legalRoutes } = require('./legal');
 const { saveRooms, loadRooms } = require('./restart');
+const { roomCode, renderRoomPng, roomMeta } = require('./og');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ROOMS_FILE = process.env.ROOMS_SNAPSHOT_PATH || path.join(path.dirname(path.resolve(DB_FILE)), 'rooms-snapshot.json');
@@ -230,12 +231,33 @@ const moveSockets = ({ fromId }) => {
 };
 
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size }));
+app.get('/og/room/:file', (req, res) => {
+  const code = roomCode(String(req.params.file || '').replace(/\.png$/i, ''));
+  if (!code || !req.params.file.toLowerCase().endsWith('.png')) return res.status(404).type('text').send('Not found');
+  return res
+    .set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' })
+    .send(renderRoomPng(code));
+});
 app.use('/api', createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange: pushProfile, onBan: kick, onMerge: moveSockets, syncPurchases, isAllowedOrigin }));
 legalRoutes(app);
 
 if (fs.existsSync(BUILD_DIR)) {
+  const indexHtml = fs.readFileSync(path.join(BUILD_DIR, 'index.html'), 'utf8');
+  const origin = (req) => {
+    const host = req.get('host');
+    if (!host) return 'https://marralhinha.app';
+    const protocol = host === 'marralhinha.app' ? 'https' : req.protocol;
+    return `${protocol}://${host}`;
+  };
+  const sendIndex = (req, res) => {
+    const code = roomCode(req.query.room);
+    const base = origin(req);
+    const html = code ? roomMeta(indexHtml, code, `${base}${req.originalUrl}`, `${base}/og/room/${code}.png`) : indexHtml;
+    return res.set('Cache-Control', 'no-cache').type('html').send(html);
+  };
   app.use(
     express.static(BUILD_DIR, {
+      index: false,
       setHeaders: (res, file) => {
         if (/(service-worker\.js|index\.html|manifest\.json)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
         else if (file.includes(`${path.sep}static${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -243,8 +265,8 @@ if (fs.existsSync(BUILD_DIR)) {
     })
   );
   app.get('*', (req, res) => {
-    if (/\.[a-z0-9]+$/i.test(req.path)) return res.status(404).type('text').send('Not found');
-    return res.set('Cache-Control', 'no-cache').sendFile(path.join(BUILD_DIR, 'index.html'));
+    if (req.path !== '/index.html' && /\.[a-z0-9]+$/i.test(req.path)) return res.status(404).type('text').send('Not found');
+    return sendIndex(req, res);
   });
 }
 

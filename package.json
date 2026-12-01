@@ -5,6 +5,7 @@
   "dependencies": {
     "@discordjs/rest": "2.6.0",
     "@discordjs/ws": "1.2.3",
+    "@resvg/resvg-js": "2.6.2",
     "express": "4.22.2",
     "socket.io": "4.8.3"
   },
