@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { packInSeason } from './catalog';
+import { nextSeasonMidnight } from '../shared/seasons';
 
 export function christmasEnabled(search, now = Date.now()) {
   const override = new URLSearchParams(search).get('christmas');
@@ -16,8 +17,7 @@ export function useChristmasEnabled() {
       clearTimeout(timer);
       const now = Date.now();
       setEnabled(christmasEnabled(window.location.search, now));
-      const midnight = new Date(now).setUTCHours(24, 0, 0, 0);
-      timer = setTimeout(refresh, midnight - now);
+      timer = setTimeout(refresh, nextSeasonMidnight(now) - now);
     };
     refresh();
     window.addEventListener('focus', refresh);

@@ -182,24 +182,26 @@ test('Halloween Pack is verified through its own SKU, keeps Supporter separate, 
     delete process.env.DISCORD_HALLOWEEN_SKU_ID;
     assert.equal(accounts.owns(id, 'dice.halloween'), false, 'unconfigured verification fails closed');
 
-    assert.equal(discord.packOpen('halloween', Date.parse('2026-10-01T00:00:00Z')), true);
-    assert.equal(discord.packOpen('halloween', Date.parse('2026-10-31T23:59:59Z')), true);
-    assert.equal(discord.packOpen('halloween', Date.parse('2026-09-30T23:59:59Z')), false);
-    assert.equal(discord.packOpen('halloween', Date.parse('2026-11-01T00:00:00Z')), false);
+    assert.equal(discord.packOpen('halloween', Date.parse('2026-10-01T05:00:00Z')), true);
+    assert.equal(discord.packOpen('halloween', Date.parse('2026-11-01T04:59:59Z')), true);
+    assert.equal(discord.packOpen('halloween', Date.parse('2026-10-01T04:59:59Z')), false);
+    assert.equal(discord.packOpen('halloween', Date.parse('2026-11-01T05:00:00Z')), false);
     assert.equal(discord.packOpen('halloween', Date.parse('2031-10-15T12:00:00Z')), true, 'seasons repeat every year');
     assert.equal(discord.packOpen('supporter', Date.parse('2026-11-01T00:00:00Z')), true, 'packs without a season never close');
     const { inSeason } = require('../src/shared/seasons');
     const winter = { from: '12-01', to: '01-06' };
     assert.equal(inSeason(winter, Date.parse('2026-12-25T00:00:00Z')), true);
-    assert.equal(inSeason(winter, Date.parse('2027-01-06T23:59:59Z')), true, 'seasons can wrap past New Year');
-    assert.equal(inSeason(winter, Date.parse('2027-01-07T00:00:00Z')), false);
+    assert.equal(inSeason(winter, Date.parse('2027-01-07T05:59:59Z')), true, 'seasons can wrap past New Year');
+    assert.equal(inSeason(winter, Date.parse('2027-01-07T06:00:00Z')), false);
+    assert.equal(inSeason({ from: '12-01', to: '12-31' }, Date.parse('2026-12-01T05:59:59Z')), false, 'seasons follow Central time');
+    assert.equal(inSeason({ from: '12-01', to: '12-31' }, Date.parse('2026-12-01T06:00:00Z')), true);
   } finally {
     env.forEach((key, i) => { if (previous[i] === undefined) delete process.env[key]; else process.env[key] = previous[i]; });
     global.fetch = originalFetch;
   }
 });
 
-test('Christmas Pack is sold only in December UTC and Jolly access is tied to its own durable SKU', async () => {
+test('Christmas Pack is sold only in December Central time and Jolly access is tied to its own durable SKU', async () => {
   const settings = {
     DISCORD_CLIENT_ID: '123456789012345678',
     DISCORD_BOT_TOKEN: 'test-bot-token',
@@ -221,9 +223,9 @@ test('Christmas Pack is sold only in December UTC and Jolly access is tied to it
     const verified = await discord.packEntitlement('christmas', discordId);
     assert.equal(verified, `ent-${settings.DISCORD_CHRISTMAS_SKU_ID}`);
     for (const [date, open] of [
-      ['2026-11-30T23:59:59.999Z', false], ['2026-12-01T00:00:00.000Z', true],
-      ['2026-12-31T23:59:59.999Z', true], ['2027-01-01T00:00:00.000Z', false],
-      ['2027-12-01T00:00:00.000Z', true],
+      ['2026-12-01T05:59:59.999Z', false], ['2026-12-01T06:00:00.000Z', true],
+      ['2027-01-01T05:59:59.999Z', true], ['2027-01-01T06:00:00.000Z', false],
+      ['2027-12-01T06:00:00.000Z', true],
     ]) assert.equal(discord.packOpen('christmas', Date.parse(date)), open, date);
 
     const { accounts } = setup();
