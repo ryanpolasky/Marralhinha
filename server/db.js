@@ -241,4 +241,4 @@ function transaction(db, fn) {
   }
 }
 
-module.exports = { openDb, transaction, migrate, backupDb };
+module.exports = { openDb, transaction, migrate, backupDb, DB_FILE };

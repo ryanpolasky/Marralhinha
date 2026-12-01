@@ -1,0 +1,96 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { RoomManager } = require('./rooms');
+const { saveRooms, loadRooms, MAX_AGE_MS } = require('./restart');
+
+const hooks = () => ({ onChange: () => {} });
+const tmpFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'marra-')), 'rooms.json');
+
+function liveRoom(manager) {
+  const room = manager.create();
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.join({ userId: 'u2', name: 'Rui' });
+  room.attach('u1', 's1');
+  room.attach('u2', 's2');
+  room.addBot('u1', 1);
+  room.chat('u1', 'oi');
+  room.join({ userId: 'u3', name: 'Zé' });
+  room.attach('u3', 's3');
+  room.start('u1');
+  return room;
+}
+
+test('a live game survives a save and load with everyone reconnecting to their seats', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+  const before = new RoomManager(hooks());
+  const room = liveRoom(before);
+  const file = tmpFile();
+  assert.strictEqual(saveRooms(before, file), 1);
+  before.rooms.forEach((r) => r.dispose());
+
+  const after = new RoomManager(hooks());
+  assert.strictEqual(loadRooms(after, file), 1);
+  assert.ok(!fs.existsSync(file));
+  const back = after.get(room.code);
+  t.after(() => back.dispose());
+  assert.deepStrictEqual(back.game.marbles, room.game.marbles);
+  assert.strictEqual(back.game.turn, room.game.turn);
+  assert.strictEqual(back.hostId, room.hostId);
+  assert.deepStrictEqual(back.chatLog, room.chatLog);
+  assert.ok(back.seats.every((p) => !p || p.isBot || (!p.connected && p.sockets.size === 0)));
+  assert.strictEqual(back.spectators.size, 0);
+
+  const ana = back.join({ userId: 'u1', name: 'Ana' });
+  back.attach('u1', 'n1');
+  assert.strictEqual(ana.id, room.seats[0].id);
+  assert.ok(back.view().seats[0].connected);
+  assert.strictEqual(back.join({ userId: 'u3', name: 'Zé' }).id, room.seats[3].id);
+});
+
+test('a returning lobby spectator stays a spectator instead of grabbing a free seat', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+  const before = new RoomManager(hooks());
+  const room = before.create();
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.attach('u1', 's1');
+  room.join({ userId: 'u2', name: 'Rui' }, { spectate: true });
+  room.attach('u2', 's2');
+  const after = new RoomManager(hooks());
+  after.restore(before.snapshot());
+  const back = after.get(room.code);
+  back.join({ userId: 'u2', name: 'Rui' });
+  assert.strictEqual(back.findByUser('u2'), null);
+  assert.ok(back.spectators.has('u2'));
+});
+
+test('activity rooms map back to their instance, and pending heavy bits are dropped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+  const before = new RoomManager(hooks());
+  const room = before.forInstance('inst-1');
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.attach('u1', 's1');
+  room.addBot('u1', 1);
+  room.start('u1');
+  room.game.stuntPrep = { id: 'x', kind: 'ufo' };
+  const after = new RoomManager(hooks());
+  after.restore(before.snapshot());
+  before.rooms.forEach((r) => r.dispose());
+  const back = after.forInstance('inst-1');
+  t.after(() => back.dispose());
+  assert.strictEqual(back.code, room.code);
+  assert.strictEqual(back.game.stuntPrep, undefined);
+});
+
+test('stale or broken snapshots are ignored and cleaned up', () => {
+  const file = tmpFile();
+  fs.writeFileSync(file, JSON.stringify({ savedAt: Date.now() - MAX_AGE_MS - 1, rooms: [{ code: 'OLD1', seats: [] }] }));
+  const manager = new RoomManager(hooks());
+  assert.strictEqual(loadRooms(manager, file), 0);
+  assert.ok(!fs.existsSync(file));
+  fs.writeFileSync(file, '{nope');
+  assert.strictEqual(loadRooms(manager, file), 0);
+  assert.strictEqual(manager.rooms.size, 0);
+});

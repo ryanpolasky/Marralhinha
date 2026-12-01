@@ -143,6 +143,7 @@ const App = () => {
   const localLaunch = useRef(!IS_ACTIVITY && new URLSearchParams(window.location.search).has('local'));
   const localRef = useRef(null);
   const [connected, setConnected] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, setInviteGone] = useState(0);
   const [toast, setToast] = useState(null);
@@ -213,6 +214,7 @@ const App = () => {
     };
     const onConnect = () => {
       setConnected(true);
+      setRestarting(false);
       resume();
     };
     const onDisconnect = () => setConnected(false);
@@ -306,6 +308,7 @@ const App = () => {
       'account:update': setAccount,
       'account:merged': onMerged,
       'luckiest:change': onLuckyChange,
+      'server:restarting': () => setRestarting(true),
     };
     Object.entries(listeners).forEach(([event, fn]) => socket.on(event, fn));
 
@@ -833,7 +836,7 @@ const App = () => {
       <div className="vignette" />
       {preview && sceneProps.mode === 'game' && (sceneProps.canRoll || sceneProps.moves) && <div className="preview-turn">{t('Your turn!')}</div>}
       {account && !game && !localView && accountBar}
-      {account && !connected && !localView && <div className="banner">{t('Connecting to the game server…')}</div>}
+      {account && !connected && !localView && <div className="banner">{t(restarting ? 'Updating the game server, hang tight…' : 'Connecting to the game server…')}</div>}
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
       {wipe}
