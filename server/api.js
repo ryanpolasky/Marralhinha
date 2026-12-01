@@ -4,14 +4,17 @@ const discord = require('./discord');
 const { AccountError } = require('./accounts');
 const { EconomyError } = require('./economy');
 const { ReportError } = require('./reports');
-const { TAG_KEYS, ADMIN_TAGS } = require('./catalog');
+const { transaction } = require('./db');
+const { TAG_KEYS, ADMIN_TAGS, ITEMS, catalog } = require('./catalog');
+
+const RARITIES = catalog.rarities;
 
 class ApiError extends Error {}
 
 const GUEST_LIMIT_PER_HOUR = 30;
 const randomKey = () => randomBytes(24).toString('base64url');
 
-function createApi({ accounts, economy, rooms, reports, matches, analytics, onProfileChange, onBan = () => {}, onMerge = () => {}, syncPurchases, isAllowedOrigin }) {
+function createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange, onBan = () => {}, onMerge = () => {}, syncPurchases, isAllowedOrigin }) {
   const router = express.Router();
   router.use(express.json({ limit: '10kb' }));
 
@@ -62,7 +65,21 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
 
   const profileOf = (userId) => {
     const user = accounts.getUser(userId);
-    return accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [] });
+    return accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null });
+  };
+  const grantGift = (userId, gift, reason) => {
+    if (gift?.type === 'coins') economy.credit(userId, gift.amount, reason);
+    else if (gift?.type === 'box') return economy.grantBox(userId, gift.box);
+    else if (gift?.type === 'item') {
+      if (accounts.owns(userId, gift.item)) {
+        const refund = RARITIES[ITEMS.get(gift.item)?.rarity]?.dupe || 0;
+        economy.credit(userId, refund, `dupe:${gift.item}`);
+        return { item: gift.item, duplicate: true, refund };
+      }
+      accounts.grantItem(userId, gift.item);
+      return { item: gift.item };
+    } else if (gift?.type === 'pack') accounts.setPack(userId, gift.pack, true);
+    return null;
   };
   const changed = (userId) => {
     onProfileChange(userId);
@@ -319,13 +336,21 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
     handle((req) => {
       const report = reports.get(req.params.id);
       const gift = reports.takeGift(req.params.id, req.user.id);
-      let result = null;
-      if (gift?.type === 'coins') economy.credit(req.user.id, gift.amount, `report:${report.id}`);
-      else if (gift?.type === 'box') result = economy.grantBox(req.user.id, gift.box);
-      else if (gift?.type === 'item') {
-        accounts.grantItem(req.user.id, gift.item);
-        result = { item: gift.item };
-      } else if (gift?.type === 'pack') accounts.setPack(req.user.id, gift.pack, true);
+      const result = grantGift(req.user.id, gift, `report:${report.id}`);
+      return { gift, result, profile: changed(req.user.id) };
+    })
+  );
+
+  router.post(
+    '/thanks/:id/claim',
+    auth,
+    handle((req) => {
+      if (!thanks) throw new ApiError('Gift not found');
+      const { gift, result } = transaction(accounts.db, () => {
+        const { gift, id } = thanks.take(req.params.id, req.user.id, req.body?.pick, req.body?.item);
+        if (gift.type === 'box') return { gift, result: { opened: Array.from({ length: gift.count || 1 }, () => economy.grantBox(req.user.id, gift.box)) } };
+        return { gift, result: grantGift(req.user.id, gift, `thanks:${id}`) };
+      });
       return { gift, result, profile: changed(req.user.id) };
     })
   );
@@ -450,6 +475,20 @@ function createApi({ accounts, economy, rooms, reports, matches, analytics, onPr
       const user = target(req);
       accounts.revokeItem(user.id, String(req.body?.item || ''));
       return adminResult(user);
+    })
+  );
+
+  router.post(
+    '/admin/users/:id/thank',
+    auth,
+    admin,
+    handle((req) => {
+      if (!thanks) throw new ApiError('Thank-yous are off');
+      const user = accounts.requireUser(String(req.params.id || ''));
+      const { coins, box } = req.body || {};
+      const sent = thanks.send(user.id, req.user.id, { coins, box });
+      onProfileChange(user.id);
+      return { thanks: sent };
     })
   );
 

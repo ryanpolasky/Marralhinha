@@ -1,0 +1,70 @@
+const { catalog, BOXES } = require('./catalog');
+const { cleanGift, ReportError } = require('./reports');
+
+const DEFAULT_COINS = 1350;
+const EMOTE_RARITIES = ['common', 'rare', 'epic'];
+const pickableEmotes = () => catalog.items.filter((item) => item.slot === 'emotes' && EMOTE_RARITIES.includes(item.rarity) && !item.tag && !item.unobtainable);
+
+const parse = (json) => {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
+class Thanks {
+  constructor(db, accounts) {
+    this.db = db;
+    this.accounts = accounts;
+    this.q = {
+      insert: db.prepare('INSERT INTO thanks (user_id, from_id, offers, created_at) VALUES (?, ?, ?, ?)'),
+      pending: db.prepare('SELECT * FROM thanks WHERE user_id = ? AND claimed_at IS NULL ORDER BY created_at LIMIT 1'),
+      byId: db.prepare('SELECT * FROM thanks WHERE id = ?'),
+      claim: db.prepare('UPDATE thanks SET claimed_at = ?, pick = ? WHERE id = ? AND user_id = ? AND claimed_at IS NULL'),
+    };
+  }
+
+  view(row) {
+    return row ? { id: row.id, offers: parse(row.offers) || [], createdAt: row.created_at } : null;
+  }
+
+  pending(userId) {
+    return this.view(this.q.pending.get(userId));
+  }
+
+  freshEmotes(userId) {
+    const owned = new Set(this.accounts.inventory(userId));
+    return pickableEmotes().filter((item) => !owned.has(item.id));
+  }
+
+  // Coins, the same value in chests, and (if any are left) a free pick of an emote pack up to epic
+  send(userId, fromId, { coins = DEFAULT_COINS, box = 'box.gold' } = {}) {
+    const user = this.accounts.getUser(userId);
+    if (!user) throw new ReportError('Player not found');
+    if (this.q.pending.get(userId)) throw new ReportError(`${user.name} already has a thank-you waiting`);
+    const cash = cleanGift({ type: 'coins', amount: coins });
+    const chest = cleanGift({ type: 'box', box });
+    const offers = [cash, { ...chest, count: Math.max(1, Math.floor(cash.amount / BOXES.get(chest.box).price)) }];
+    if (this.freshEmotes(userId).length) offers.push({ type: 'emotes', max: EMOTE_RARITIES.at(-1) });
+    const info = this.q.insert.run(userId, fromId, JSON.stringify(offers), Date.now());
+    return this.view(this.q.byId.get(info.lastInsertRowid));
+  }
+
+  take(id, userId, pick, itemId) {
+    const row = this.q.byId.get(Number(id));
+    if (!row || row.user_id !== userId) throw new ReportError('Gift not found');
+    const offers = parse(row.offers) || [];
+    const index = Number(pick);
+    if (!Number.isInteger(index) || !offers[index]) throw new ReportError('Pick one of the gifts');
+    let gift = offers[index];
+    if (gift.type === 'emotes') {
+      if (!this.freshEmotes(userId).some((item) => item.id === itemId)) throw new ReportError('Pick an emote pack');
+      gift = { type: 'item', item: itemId };
+    }
+    if (!this.q.claim.run(Date.now(), index, row.id, userId).changes) throw new ReportError('Already claimed');
+    return { gift, id: row.id };
+  }
+}
+
+module.exports = { Thanks, pickableEmotes };

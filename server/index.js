@@ -7,6 +7,7 @@ const { openDb, transaction, backupDb } = require('./db');
 const { Accounts } = require('./accounts');
 const { Economy } = require('./economy');
 const { Reports } = require('./reports');
+const { Thanks } = require('./thanks');
 const { Matches } = require('./matches');
 const { Analytics } = require('./analytics');
 const discord = require('./discord');
@@ -34,6 +35,7 @@ setInterval(runBackup, 60 * 60 * 1000).unref();
 const accounts = new Accounts(db);
 const economy = new Economy(db, accounts);
 const reports = new Reports(db);
+const thanks = new Thanks(db, accounts);
 const matches = new Matches(db, accounts);
 const analytics = new Analytics(db, accounts);
 
@@ -48,7 +50,7 @@ const io = new Server(server, {
 const pushProfile = (userId) => {
   const user = accounts.getUser(userId);
   if (!user) return;
-  io.to(`user:${userId}`).emit('account:update', accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports.pendingReplies(userId) }));
+  io.to(`user:${userId}`).emit('account:update', accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports.pendingReplies(userId), thanks: thanks.pending(userId) }));
   rooms.roomsWithUser(userId).forEach((room) => room.updateUser(accounts.publicInfo(user)));
 };
 
@@ -212,7 +214,7 @@ const moveSockets = ({ fromId }) => {
 };
 
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size }));
-app.use('/api', createApi({ accounts, economy, rooms, reports, matches, analytics, onProfileChange: pushProfile, onBan: kick, onMerge: moveSockets, syncPurchases, isAllowedOrigin }));
+app.use('/api', createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange: pushProfile, onBan: kick, onMerge: moveSockets, syncPurchases, isAllowedOrigin }));
 legalRoutes(app);
 
 if (fs.existsSync(BUILD_DIR)) {
@@ -395,6 +397,10 @@ io.on('connection', (socket) => {
   handle('game:pauseClock', () => {
     if (!accounts.isAdmin(accounts.getUser(userId) || {})) throw new UserError('Only a Dev can pause the clock');
     current().pauseClock(userId);
+  });
+  handle('game:thanksClock', ({ on } = {}) => {
+    if (on === true && !thanks.pending(userId)) throw new UserError('No thank-you waiting');
+    current().thanksClock(userId, on === true, socket.id);
   });
   handle('game:unshoot', ({ id }) => {
     if (!accounts.isAdmin(accounts.getUser(userId) || {})) throw new UserError('Only a Dev can undo a hit');

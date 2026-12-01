@@ -128,6 +128,16 @@ CREATE TABLE IF NOT EXISTS unluckiest_months (
   claimed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS unluckiest_months_player ON unluckiest_months(player_id);
+CREATE TABLE IF NOT EXISTS thanks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  from_id TEXT,
+  offers TEXT NOT NULL,
+  pick INTEGER,
+  created_at INTEGER NOT NULL,
+  claimed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS thanks_user ON thanks(user_id, claimed_at);
 CREATE TABLE IF NOT EXISTS ip_bans (
   ip TEXT PRIMARY KEY,
   name TEXT,

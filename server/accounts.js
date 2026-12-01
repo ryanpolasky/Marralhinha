@@ -124,6 +124,7 @@ class Accounts {
       moveSessions: db.prepare('UPDATE sessions SET user_id = ? WHERE user_id = ?'),
       moveLedger: db.prepare('UPDATE ledger SET user_id = ? WHERE user_id = ?'),
       moveReports: db.prepare('UPDATE reports SET user_id = ? WHERE user_id = ?'),
+      moveThanks: db.prepare('UPDATE thanks SET user_id = ? WHERE user_id = ?'),
       dropSharedMatches: db.prepare('DELETE FROM match_players WHERE user_id = ? AND match_id IN (SELECT match_id FROM match_players WHERE user_id = ?)'),
       moveMatchPlayers: db.prepare('UPDATE match_players SET user_id = ? WHERE user_id = ?'),
       deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
@@ -655,6 +656,7 @@ class Accounts {
     this.q.moveSessions.run(intoId, guest.id);
     this.q.moveLedger.run(intoId, guest.id);
     this.q.moveReports.run(intoId, guest.id);
+    this.q.moveThanks.run(intoId, guest.id);
     this.q.dropSharedMatches.run(guest.id, intoId);
     this.q.moveMatchPlayers.run(intoId, guest.id);
     for (const race of Object.keys(RACES)) {

@@ -38,6 +38,7 @@ import PlayerCard from './components/PlayerCard';
 import Leaderboard from './components/Leaderboard';
 import LuckyClaim from './components/LuckyClaim';
 import { ReportModal, RepliesModal } from './components/Reports';
+import { ThanksModal } from './components/Thanks';
 import { DialogHost, ask } from './components/Dialog';
 
 const Scene = lazy(() => import(/* webpackPreload: true */ './three/Scene'));
@@ -483,6 +484,24 @@ const App = () => {
     }
   };
 
+  const [thanksLater, setThanksLater] = useState(null);
+  const [thanksShown, setThanksShown] = useState(null);
+  const thanksClaiming = useRef(false);
+  const repliesAfterThanks = useRef(false);
+  useEffect(() => {
+    if (thanksClaiming.current) return;
+    const pending = account?.thanks;
+    setThanksShown(pending && pending.id !== thanksLater ? (shown) => (shown?.id === pending.id ? shown : pending) : null);
+  }, [account?.thanks, thanksLater]);
+  const closeThanks = () => {
+    thanksClaiming.current = false;
+    setThanksLater(thanksShown?.id ?? null);
+    setThanksShown(null);
+    if (repliesAfterThanks.current) {
+      repliesAfterThanks.current = false;
+      if (account?.replies?.length) setModal('replies');
+    }
+  };
   // Dev replies to your reports pop once per session, on first profile load
   useEffect(() => {
     if (account?.replies?.length && !mailShown.current) {
@@ -496,6 +515,16 @@ const App = () => {
   const inRoom = !!(sess && view && view.code === sess.code);
   const mySeat = inRoom ? view.seats.findIndex((p) => p && p.id === sess.playerId) : -1;
   mySeatRef.current = mySeat;
+  const thanksOpened = useRef(null);
+  const liveSeat = mySeat >= 0 && !!view?.game && view.game.phase !== 'over';
+  const thanksUp = !!thanksShown && !preview && (thanksOpened.current === thanksShown.id || !liveSeat || (view.game.turn === mySeat && !view.seats[mySeat]?.away && !view.seats[mySeat]?.idle));
+  if (thanksUp) thanksOpened.current = thanksShown.id;
+  const pauseForThanks = thanksUp && liveSeat && !localView && view.game.turn === mySeat;
+  useEffect(() => {
+    if (!pauseForThanks) return undefined;
+    onAction('game:thanksClock', { on: true });
+    return () => onAction('game:thanksClock', { on: false });
+  }, [pauseForThanks, onAction]);
   useWakeLock(!!localView?.game && localView.game.phase !== 'over');
 
   useEffect(() => {
@@ -645,7 +674,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onMail={account?.replies?.length ? () => setModal('replies') : undefined}
+      onMail={account?.thanks && thanksLater === account.thanks.id ? () => { repliesAfterThanks.current = !!account.replies?.length; setThanksLater(null); } : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
       onPainterColor={setPainterColor}
@@ -830,6 +859,7 @@ const App = () => {
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}
+      {thanksUp && <ThanksModal key={thanksShown.id} thanks={thanksShown} name={account?.name} owned={account?.inventory} onClaimStart={() => { thanksClaiming.current = true; }} onClaimFail={() => { thanksClaiming.current = false; }} onClaim={setAccount} onLater={closeThanks} />}
       {modal === 'replies' && account && <RepliesModal replies={account.replies || []} onClose={() => setModal(null)} onClaim={setAccount} />}
       {peek && <PlayerCard userId={peek.userId} hint={peek} onClose={() => setPeek(null)} />}
       {pingMenu && canPing && (
