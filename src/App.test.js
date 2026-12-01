@@ -131,11 +131,11 @@ test('Halloween Pack only sits on the shop shelf in October', () => {
 test('Christmas Pack previews all six items and the Jolly badge in December and hides the card outside December', () => {
   const account = { name: 'Tester', coins: 300, pity: {}, tags: [], inventory: [], discordLinked: false };
   const shop = <Shop account={account} onClose={() => {}} onProfile={() => {}} onEquip={() => {}} notify={() => {}} />;
-  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-30T23:59:59Z'));
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T05:59:59Z'));
   try {
     const { rerender } = render(shop);
     expect(screen.queryByRole('button', { name: /Christmas Pack/ })).not.toBeInTheDocument();
-    now.mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+    now.mockReturnValue(Date.parse('2026-12-01T06:00:00Z'));
     rerender(<Shop {...shop.props} account={{ ...account }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Christmas Pack, $3.99' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Christmas Pack' }));
@@ -150,7 +150,7 @@ test('Christmas Pack previews all six items and the Jolly badge in December and 
     }
     expect(sheet.getByRole('button', { name: 'Loading…' })).toBeDisabled();
     fireEvent.click(sheet.getByRole('button', { name: 'Close' }));
-    now.mockReturnValue(Date.parse('2027-01-01T00:00:00Z'));
+    now.mockReturnValue(Date.parse('2027-01-01T06:00:00Z'));
     rerender(<Shop {...shop.props} account={{ ...account, tags: ['christmas'] }} />);
     expect(screen.queryByRole('button', { name: /Christmas Pack/ })).not.toBeInTheDocument();
     expect(canUse({ ...account, tags: ['christmas'] }, 'plate.christmas')).toBe(true);
@@ -161,7 +161,7 @@ test('Christmas Pack previews all six items and the Jolly badge in December and 
 
 test('the Christmas shop localizes its copy, artwork and item preview labels', () => {
   const account = { name: 'Tester', coins: 300, pity: {}, tags: [], inventory: [], discordLinked: false };
-  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T06:00:00Z'));
   try {
     render(
       <LocaleContext.Provider value="es">
@@ -450,18 +450,18 @@ test('going back from the local lobby plays the return wipe before showing Chris
   }
 });
 
-test('Christmas switches on and off at UTC midnight without reloading', async () => {
-  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-30T23:59:59Z'));
+test('Christmas switches on and off at Central midnight without reloading', async () => {
+  const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T05:59:59Z'));
   try {
     render(<App />);
     expect(await screen.findByRole('button', { name: 'Local' })).toBeInTheDocument();
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(false);
-    now.mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+    now.mockReturnValue(Date.parse('2026-12-01T06:00:00Z'));
     act(() => window.dispatchEvent(new Event('focus')));
     expect(screen.getByTestId('christmas-home')).toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(true);
-    now.mockReturnValue(Date.parse('2027-01-01T00:00:00Z'));
+    now.mockReturnValue(Date.parse('2027-01-01T06:00:00Z'));
     act(() => document.dispatchEvent(new Event('visibilitychange')));
     expect(screen.queryByTestId('christmas-home')).not.toBeInTheDocument();
     expect(setChristmasMusic).toHaveBeenLastCalledWith(false);
