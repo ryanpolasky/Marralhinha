@@ -149,10 +149,7 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
               </div>
               {browsing && (
                 <div className="thanks-picker">
-                  <div className="thanks-picker-head">
-                    <button type="button" className="btn ghost" onClick={() => { setBrowsing(false); if (!emote) setPick(null); }}>{t('Back')}</button>
-                    <b>{t('Pick an emote pack')}</b>
-                  </div>
+                  <b className="thanks-picker-head">{t('Pick an emote pack')}</b>
                   <div className="thanks-emotes" role="radiogroup" aria-label={t('Pick an emote pack')}>
                     {fresh.map((item) => (
                       <ItemCard key={item.id} itemId={item.id} selected={emote === item.id} label={item.name} disabled={busy} onClick={() => { setEmote(item.id); setBrowsing(false); }} />
@@ -163,7 +160,9 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
             </div>
             {error && <p className="thanks-error">{error}</p>}
             <div className="row center thanks-actions">
-              <button className="btn ghost" disabled={busy} onClick={onLater}>{t('Later')}</button>
+              {browsing
+                ? <button className="btn ghost" onClick={() => { setBrowsing(false); if (!emote) setPick(null); }}>{t('Back')}</button>
+                : <button className="btn ghost" disabled={busy} onClick={onLater}>{t('Later')}</button>}
               <button className="btn primary" disabled={pick == null || busy || browsing || (picking && !emote)} onClick={claim}>{busy ? t('Claiming…') : t('Claim')}</button>
             </div>
           </>

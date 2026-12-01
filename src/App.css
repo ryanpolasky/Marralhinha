@@ -12640,11 +12640,7 @@ body {
   gap: 10px;
   min-height: 0;
 }
-.thanks-picker-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.thanks-picker-head { text-align: center; }
 .thanks-cycle {
   display: grid;
   place-items: center;

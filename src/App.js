@@ -666,7 +666,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onMail={account?.replies?.length ? () => setModal('replies') : account?.thanks ? () => setThanksLater(null) : undefined}
+      onMail={account?.thanks && thanksLater === account.thanks.id ? () => setThanksLater(null) : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
       onPainterColor={setPainterColor}

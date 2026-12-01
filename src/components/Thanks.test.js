@@ -32,6 +32,10 @@ test('picking the emote gift asks which pack and sends it with the claim', async
   fireEvent.click(screen.getByRole('radio', { name: /Any emote pack/ }));
   const claim = screen.getByRole('button', { name: 'Claim' });
   expect(claim).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('button', { name: 'Later' })).toBeVisible();
+  fireEvent.click(screen.getByRole('radio', { name: /Any emote pack/ }));
   const pack = screen.getAllByRole('button').find((b) => b.classList.contains('item-card'));
   fireEvent.click(pack);
   fireEvent.click(claim);
