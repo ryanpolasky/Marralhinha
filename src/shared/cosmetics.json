@@ -160,7 +160,7 @@
     {"id": "dice.wild", "slot": "dice", "name": "Critical Hit", "rarity": "mythic", "set": "wild", "desc": "Scans every roll. Still no idea what's in the tall grass."},
     {"id": "dice.train", "slot": "dice", "name": "Wig-Wag", "rarity": "mythic", "set": "train", "desc": "Two lamps, one rule: stop. Just as fair as every other die."},
     {"id": "dice.wellspring", "slot": "dice", "name": "Gem Count", "rarity": "mythic", "set": "wellspring", "desc": "Count them on the way down. Just as fair as every other die."},
-    {"id": "dice.ping", "slot": "dice", "name": "Ping", "rarity": "exclusive", "tag": "linked", "desc": "You are hereby notified of rolling a one. Just as fair as every other die."},
+    {"id": "dice.ping", "slot": "dice", "name": "Ping", "rarity": "exclusive", "tag": "linked", "desc": "Bad news, now with a red badge. Just as fair as every other die."},
 
     { "id": "plate.basic", "slot": "nameplate", "name": "Basic", "rarity": "default", "desc": "Clean and simple." },
     { "id": "plate.sunset", "slot": "nameplate", "name": "Sunset", "rarity": "common", "desc": "Evening over Angra." },
