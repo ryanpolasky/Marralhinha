@@ -195,6 +195,13 @@ test('Halloween Pack is verified through its own SKU, keeps Supporter separate, 
     assert.equal(inSeason(winter, Date.parse('2027-01-07T06:00:00Z')), false);
     assert.equal(inSeason({ from: '12-01', to: '12-31' }, Date.parse('2026-12-01T05:59:59Z')), false, 'seasons follow Central time');
     assert.equal(inSeason({ from: '12-01', to: '12-31' }, Date.parse('2026-12-01T06:00:00Z')), true);
+    const { nextSeasonMidnight } = require('../src/shared/seasons');
+    for (const [now, next] of [
+      ['2026-11-30T23:30:00Z', '2026-12-01T06:00:00Z'],
+      ['2026-03-08T07:00:00Z', '2026-03-09T05:00:00Z'],
+      ['2026-11-01T06:00:00Z', '2026-11-02T06:00:00Z'],
+      ['2026-03-07T12:00:00Z', '2026-03-08T06:00:00Z'],
+    ]) assert.equal(new Date(nextSeasonMidnight(Date.parse(now))).toISOString(), new Date(next).toISOString(), `next Central midnight after ${now}`);
   } finally {
     env.forEach((key, i) => { if (previous[i] === undefined) delete process.env[key]; else process.env[key] = previous[i]; });
     global.fetch = originalFetch;
