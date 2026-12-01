@@ -21,6 +21,11 @@ test('fits the same bitmap into a narrow plate using intact smaller pixels', () 
   expect(bitmapName('Ana Margarida', 105, 2)).toMatchObject({ text: 'ANA MARGARIDA', width: 102 });
 });
 
+test('HUD names tighten just enough to fit the full name or use a single-cell ellipsis', () => {
+  expect(bitmapName('Maximilian Woods', 172.4, 3, true)).toMatchObject({ text: 'MAXIMILIAN WOODS', width: 172.4 });
+  expect(bitmapName('Maximilian Woods', 160, 3, true)).toMatchObject({ text: 'MAXIMILIAN W…', width: 153 });
+});
+
 test('empty names get a bitmap default and unsupported names use native text', () => {
   expect(bitmapName('').text).toBe('PLAYER');
   expect(bitmapName('魔法 🪄')).toBeNull();

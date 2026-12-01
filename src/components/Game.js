@@ -356,7 +356,7 @@ export function PlayerChip({ seat, player, game, activeSeat, mySeat, reaction, c
   const staticName = fullPlate || cosmetic === 'christmas';
   const name = fullPlate ? player?.name || color.name : seat === mySeat ? 'You' : player?.name;
   const nameText = cosmetic === 'wellspring'
-    ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} /></span>
+    ? <span className="chip-name-text"><WellspringName name={name} pixel={pixel} compact /></span>
     : <span className="chip-name-text">{name}</span>;
   const tags = player?.isBot ? [] : player?.badges ? visibleTags(player.badges) : shownTags(player?.tags);
   const tagNames = tags.map(tag => TAGS[tag].label).join(', ');
