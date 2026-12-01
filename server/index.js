@@ -2,6 +2,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const express = require('express');
+const proxyaddr = require('proxy-addr');
 const { Server } = require('socket.io');
 const { openDb, transaction, backupDb, DB_FILE } = require('./db');
 const { Accounts } = require('./accounts');
@@ -16,6 +17,8 @@ const { createApi } = require('./api');
 const { RoomManager, UserError } = require('./rooms');
 const { legalRoutes } = require('./legal');
 const { saveRooms, loadRooms } = require('./restart');
+const { roomCode, roomMeta } = require('./og');
+const { renderRoomPngQueued } = require('./ogqueue');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ROOMS_FILE = process.env.ROOMS_SNAPSHOT_PATH || path.join(path.dirname(path.resolve(DB_FILE)), 'rooms-snapshot.json');
@@ -42,7 +45,35 @@ const matches = new Matches(db, accounts);
 const analytics = new Analytics(db, accounts);
 
 const app = express();
-app.set('trust proxy', 1);
+const DEFAULT_TRUST_PROXY = [
+  'loopback',
+  'linklocal',
+  'uniquelocal',
+  '173.245.48.0/20',
+  '103.21.244.0/22',
+  '103.22.200.0/22',
+  '103.31.4.0/22',
+  '141.101.64.0/18',
+  '108.162.192.0/18',
+  '190.93.240.0/20',
+  '188.114.96.0/20',
+  '197.234.240.0/22',
+  '198.41.128.0/17',
+  '162.158.0.0/15',
+  '104.16.0.0/13',
+  '104.24.0.0/14',
+  '172.64.0.0/13',
+  '131.0.72.0/22',
+  '2400:cb00::/32',
+  '2606:4700::/32',
+  '2803:f800::/32',
+  '2405:b500::/32',
+  '2405:8100::/32',
+  '2a06:98c0::/29',
+  '2c0f:f248::/32',
+].join(',');
+const trustProxy = process.env.TRUST_PROXY || DEFAULT_TRUST_PROXY;
+app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 const server = http.createServer(app);
 const io = new Server(server, {
   perMessageDeflate: { threshold: 1024 },
@@ -210,10 +241,14 @@ setInterval(() => {
   accounts.q.purchaserAccounts.all().forEach(({ id }) => syncPurchases(id).catch((err) => console.error('[purchases]', err)));
 }, 10 * 60 * 1000).unref();
 
-const clientIp = (socket) => {
-  const forwarded = String(socket.handshake.headers['x-forwarded-for'] || '').split(',').pop().trim();
-  return forwarded || socket.handshake.address;
-};
+const clientIp = (socket) =>
+  proxyaddr(
+    {
+      headers: socket.handshake.headers,
+      socket: { remoteAddress: socket.handshake.address },
+    },
+    app.get('trust proxy fn')
+  );
 
 const kick = ({ userId, ip }) => {
   for (const socket of io.sockets.sockets.values()) {
@@ -230,12 +265,52 @@ const moveSockets = ({ fromId }) => {
 };
 
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size }));
+const OG_RATE_WINDOW_MS = 60 * 1000;
+const OG_RATE_LIMIT = 30;
+const ogRate = new Map();
+const ogAllowed = (ip) => {
+  const now = Date.now();
+  if (ogRate.size > 1024) ogRate.clear();
+  const entry = ogRate.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    ogRate.set(ip, { count: 1, resetAt: now + OG_RATE_WINDOW_MS });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= OG_RATE_LIMIT;
+};
+
+app.get('/og/room/:file', async (req, res) => {
+  const code = roomCode(String(req.params.file || '').replace(/\.png$/i, ''));
+  if (!code || !req.params.file.toLowerCase().endsWith('.png')) return res.status(404).type('text').send('Not found');
+  if (!ogAllowed(req.ip)) return res.status(429).type('text').send('Slow down');
+  try {
+    const png = await renderRoomPngQueued(code);
+    return res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(png);
+  } catch (err) {
+    return res.status(err.statusCode || 500).type('text').send(err.statusCode === 503 ? 'OG renderer busy' : 'Could not render image');
+  }
+});
 app.use('/api', createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange: pushProfile, onBan: kick, onMerge: moveSockets, syncPurchases, isAllowedOrigin }));
 legalRoutes(app);
 
 if (fs.existsSync(BUILD_DIR)) {
+  const indexHtml = fs.readFileSync(path.join(BUILD_DIR, 'index.html'), 'utf8');
+  const origin = (req) => {
+    const host = req.get('host');
+    if (!host) return 'https://marralhinha.app';
+    const protocol = host === 'marralhinha.app' ? 'https' : req.protocol;
+    return `${protocol}://${host}`;
+  };
+  const sendIndex = (req, res) => {
+    const code = roomCode(req.query.room);
+    const base = origin(req);
+    const html = code ? roomMeta(indexHtml, code, `${base}${req.originalUrl}`, `${base}/og/room/${code}.png`) : indexHtml;
+    return res.set('Cache-Control', 'no-cache').type('html').send(html);
+  };
   app.use(
     express.static(BUILD_DIR, {
+      index: false,
       setHeaders: (res, file) => {
         if (/(service-worker\.js|index\.html|manifest\.json)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
         else if (file.includes(`${path.sep}static${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -243,8 +318,8 @@ if (fs.existsSync(BUILD_DIR)) {
     })
   );
   app.get('*', (req, res) => {
-    if (/\.[a-z0-9]+$/i.test(req.path)) return res.status(404).type('text').send('Not found');
-    return res.set('Cache-Control', 'no-cache').sendFile(path.join(BUILD_DIR, 'index.html'));
+    if (req.path !== '/index.html' && /\.[a-z0-9]+$/i.test(req.path)) return res.status(404).type('text').send('Not found');
+    return sendIndex(req, res);
   });
 }
 
