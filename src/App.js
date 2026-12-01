@@ -485,10 +485,9 @@ const App = () => {
   const [thanksShown, setThanksShown] = useState(null);
   const thanksClaiming = useRef(false);
   useEffect(() => {
+    if (thanksClaiming.current) return;
     const pending = account?.thanks;
-    if (pending && pending.id !== thanksLater) {
-      setThanksShown((shown) => (shown?.id === pending.id ? shown : pending));
-    } else if (!thanksClaiming.current) setThanksShown(null);
+    setThanksShown(pending && pending.id !== thanksLater ? (shown) => (shown?.id === pending.id ? shown : pending) : null);
   }, [account?.thanks, thanksLater]);
   const closeThanks = () => {
     thanksClaiming.current = false;
