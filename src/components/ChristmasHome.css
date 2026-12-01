@@ -96,7 +96,7 @@
   border-color: color-mix(in srgb, var(--holiday-line) 45%, transparent);
 }
 
-[data-christmas-ui] .sheet-tool {
+[data-christmas-ui] .sheet-tool:not(.on) {
   background: var(--holiday-field);
 }
 
