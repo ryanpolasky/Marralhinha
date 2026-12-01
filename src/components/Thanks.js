@@ -11,16 +11,28 @@ const EMOTE_PACKS = DROPPABLE.filter((item) => item.slot === 'emotes' && EMOTE_R
 const COIN_PRESETS = [900, 1350, 2250];
 const boxOf = (id) => BOXES.find((b) => b.id === id) || BOXES[0];
 
+function EmoteCycle({ packs }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (packs.length < 2) return undefined;
+    const id = setInterval(() => setAt((i) => i + 1), 2400);
+    return () => clearInterval(id);
+  }, [packs.length]);
+  const item = packs[at % packs.length];
+  if (!item) return null;
+  return (
+    <span className="thanks-cycle" aria-hidden="true">
+      <span key={item.id} className="thanks-cycle-card" style={{ '--rarity': RARITIES[item.rarity]?.color }}><ItemThumb itemId={item.id} /></span>
+    </span>
+  );
+}
+
 function GiftArt({ gift, fresh, chosen }) {
   if (gift.type === 'coins') return <Coin size={56} />;
   if (gift.type === 'box') return <span className="thanks-box"><BoxArt box={boxOf(gift.box)} />{gift.count > 1 && <span className="thanks-count">×{gift.count}</span>}</span>;
   if (gift.type === 'emotes') {
     if (chosen) return <ItemThumb itemId={chosen} />;
-    return (
-      <span className="thanks-fan" aria-hidden="true">
-        {fresh.slice(0, 3).map((item, i) => <span key={item.id} className={`thanks-fan-card f${i}`} style={{ '--rarity': RARITIES[item.rarity]?.color }}><ItemThumb itemId={item.id} /></span>)}
-      </span>
-    );
+    return <EmoteCycle packs={fresh} />;
   }
   return <ItemThumb itemId={gift.item} />;
 }
