@@ -929,6 +929,13 @@ const messages = {
     'Te estás deshaciendo un poco. Con espíritu navideño.',
     'Vous vous défaites un peu. Festivement.',
   ],
+  'For the days your heart feels two sizes too small.': [
+    'Kalbinin iki beden küçük kaldığı günler için.',
+    'Para aqueles dias em que o seu coração está dois tamanhos menor.',
+    'Para aqueles dias em que o teu coração está dois tamanhos mais pequeno.',
+    'Para esos días en los que tu corazón está dos tallas más pequeño.',
+    'Pour les jours où votre cœur est deux tailles trop petit.',
+  ],
   'Preview {item}': ['{item} önizlemesi', 'Prévia de {item}', 'Pré-visualizar {item}', 'Vista previa de {item}', 'Aperçu : {item}'],
   'Marble': ['Misket', 'Bolinha de gude', 'Berlinde', 'Canica', 'Bille'],
   'Board': ['Tahta', 'Tabuleiro', 'Tabuleiro', 'Tablero', 'Plateau'],

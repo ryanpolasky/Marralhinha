@@ -35,3 +35,10 @@ test('all Christmas catalog descriptions and tag instructions have their own tra
     expect(messages[key].every(Boolean)).toBe(true);
   }
 });
+
+test('the Mean One description has its own translation in each locale', () => {
+  const key = catalog.items.find((item) => item.id === 'emotes.grinch').desc;
+  expect(messages[key]).toHaveLength(5);
+  for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es', 'fr']) expect(translate(locale, key)).not.toBe(key);
+  expect(messages[key].every(Boolean)).toBe(true);
+});

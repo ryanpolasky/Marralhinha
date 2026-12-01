@@ -398,7 +398,7 @@
       { "key": "vibin", "img": "/emotes/groovin/vibin.webp", "hint": "Vibin" },
       { "key": "penguin", "img": "/emotes/groovin/penguin.gif", "hint": "Waddle" }
     ] },
-    { "id": "emotes.grinch", "slot": "emotes", "name": "Mean One", "rarity": "epic", "desc": "Stole Christmas. Kept the vibes.", "emotes": [
+    { "id": "emotes.grinch", "slot": "emotes", "name": "Mean One", "rarity": "epic", "desc": "For the days your heart feels two sizes too small.", "emotes": [
       { "key": "shook", "img": "/emotes/grinch/shook.webp", "hint": "Shook" },
       { "key": "smitten", "img": "/emotes/grinch/smitten.webp", "hint": "Smitten" },
       { "key": "cackle", "img": "/emotes/grinch/cackle.webp", "hint": "Cackle" },
