@@ -5,14 +5,14 @@ import { Close, Trophy } from './Icons';
 import { useT } from '../i18n';
 
 const BOARDS = [
-  ['wins', 'Wins', (u) => `${u.wins.toLocaleString()} wins`, (u) => `${u.games} games`],
-  ['winRate', 'Win rate', (u) => `${Math.round((u.wins / u.games) * 100)}%`, (u) => `${u.wins} / ${u.games} games`],
-  ['sixes', 'Sixes', (u) => u.sixes.toLocaleString(), () => 'all-time sixes rolled'],
-  ['captures', 'Captures', (u) => u.captures.toLocaleString(), () => 'marbles sent home'],
-  ['home', 'Marbles home', (u) => u.home.toLocaleString(), () => 'marbles brought home'],
-  ['lucky', 'Luckiest', (u) => `${u.luckyMonths}×`, (u) => `last won ${new Date(`${u.luckyLast}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`],
-  ['unlucky', 'Unluckiest', (u) => `${u.unluckyMonths}×`, (u) => `last lost ${new Date(`${u.unluckyLast}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`],
-  ['level', 'Level', (u) => `Lv ${u.level}`, (u) => `${u.xp.toLocaleString()} XP`],
+  ['wins', 'Wins', (u) => `${u.wins.toLocaleString()} wins`, (u) => `${u.games} games`, (u) => u.wins],
+  ['winRate', 'Win rate', (u) => `${Math.round((u.wins / u.games) * 100)}%`, (u) => `${u.wins} / ${u.games} games`, (u) => u.wins / u.games],
+  ['sixes', 'Sixes', (u) => u.sixes.toLocaleString(), () => 'all-time sixes rolled', (u) => u.sixes],
+  ['captures', 'Captures', (u) => u.captures.toLocaleString(), () => 'marbles sent home', (u) => u.captures],
+  ['home', 'Marbles home', (u) => u.home.toLocaleString(), () => 'marbles brought home', (u) => u.home],
+  ['lucky', 'Luckiest', (u) => `${u.luckyMonths}×`, (u) => `last won ${new Date(`${u.luckyLast}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`, (u) => u.luckyMonths],
+  ['unlucky', 'Unluckiest', (u) => `${u.unluckyMonths}×`, (u) => `last lost ${new Date(`${u.unluckyLast}-01T00:00:00Z`).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`, (u) => u.unluckyMonths],
+  ['level', 'Level', (u) => `Lv ${u.level}`, (u) => `${u.xp.toLocaleString()} XP`, (u) => u.xp],
 ];
 
 // One tab per stat; rows click through to that player's card when onPlayer is wired up
@@ -41,6 +41,7 @@ export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
 
   const board = BOARDS.find(([key]) => key === tab);
   const rows = data?.[tab] || [];
+  const ranks = rows.reduce((acc, u, i) => [...acc, i && board[4](u) === board[4](rows[i - 1]) ? acc[i - 1] : i + 1], []);
   const poised = tab === 'lucky' ? data?.luckyNow : tab === 'unlucky' ? data?.unluckyNow : null;
   const daysLeft = poised && Math.max(1, Math.ceil((poised.endsAt - Date.now()) / 86400000));
 
@@ -94,7 +95,7 @@ export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
               onClick={() => onPlayer?.(u)}
               title={`See ${u.name}'s stats`}
             >
-              <span className={`board-rank${i < 3 ? ` top${i + 1}` : ''}`}>{i + 1}</span>
+              <span className={`board-rank${ranks[i] <= 3 ? ` top${ranks[i]}` : ''}`}>{ranks[i]}</span>
               <span className="board-name">
                 {u.id === meId ? 'You' : u.name}
                 <TagBadges tags={u.tags} badges={u.badges} small />
