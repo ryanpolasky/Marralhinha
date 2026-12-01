@@ -49,6 +49,7 @@ const cellKey = (seat, pos) => {
 };
 
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
+const effectiveTeams = (seats, teams) => !!teams && [0, 1, 2, 3].every((seat) => seats[seat]);
 
 // `starter` skips the dice roll-off: { seat, reason: 'wheel' | 'winner' }. The starter also lends their board to the table.
 function createGame(seats, { rng = rollDie, teams = false, starter = null, boardSeat = null, variant = 'classic', houseRules } = {}) {
@@ -58,7 +59,7 @@ function createGame(seats, { rng = rollDie, teams = false, starter = null, board
   const state = {
     variant: spec.id,
     spec,
-    mode: teams && active.length === 4 ? 'teams' : 'solo',
+    mode: effectiveTeams(seats, teams) ? 'teams' : 'solo',
     active,
     names: seats.map((p) => (p ? p.name : null)),
     marbles: [0, 1, 2, 3].map((s) => (seats[s] ? Array.from({ length: spec.marbles }, () => ({ zone: 'base' })) : [])),
@@ -367,6 +368,7 @@ module.exports = {
   HOME_LEN,
   LAST_TRACK,
   HOUSE_RULE_KEYS,
+  effectiveTeams,
   normalizeHouseRules,
   countsForLuck,
   entryIdx,

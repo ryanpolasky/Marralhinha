@@ -150,6 +150,15 @@ test('saves lobby house rules, the active rules and placement progress with a lo
   room.dispose();
 });
 
+test('allows placements for a Teams lobby that will start as free-for-all', () => {
+  const room = new LocalRoom();
+  room.action('lobby:teams', { teams: true });
+  room.action('lobby:houseRule', { key: 'placements', enabled: true });
+  room.action('game:start');
+  expect(room.game).toMatchObject({ mode: 'solo', houseRules: { placements: true } });
+  room.dispose();
+});
+
 test('discarding a saved game keeps the seat setup but drops the game', () => {
   const room = new LocalRoom();
   room.action('local:rename', { seat: 0, name: 'Ana' });

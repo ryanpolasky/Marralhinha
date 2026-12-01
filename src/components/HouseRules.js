@@ -85,12 +85,12 @@ function RuleDialog({ title, children, onClose, inGame = false, portrait = false
   );
 }
 
-function PortraitRules({ room, selected, onToggle, controls }) {
+function PortraitRules({ room, selected, onToggle, controls, teams }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const count = getActiveRules(selected, room.teams).length;
+  const count = getActiveRules(selected, teams).length;
   const board = t(BOARDS[room.variant].label);
-  const mode = t(room.teams ? 'Teams 2v2' : 'Free-for-all');
+  const mode = t(teams ? 'Teams 2v2' : 'Free-for-all');
   const timer = t(room.turnSeconds === null ? 'No limit' : '{seconds}s/turn', { seconds: room.turnSeconds });
   return (
     <section className="portrait-rules-summary" aria-label={t('Rules')}>
@@ -111,7 +111,7 @@ function PortraitRules({ room, selected, onToggle, controls }) {
             <div className="settings-group"><h3>{t('House rules')}</h3></div>
           </>
         )}>
-          <RuleRows selected={selected} onToggle={onToggle} teams={room.teams} />
+          <RuleRows selected={selected} onToggle={onToggle} teams={teams} />
         </RuleDialog>
       )}
     </section>
@@ -194,7 +194,7 @@ export function useLobbyRules(room, canEdit, onAction) {
   if (!room) return {};
   const selected = room.houseRules || {};
   const onToggle = canEdit ? (key) => onAction('lobby:houseRule', { key, enabled: !selected[key] }) : undefined;
-  const summary = { selected, onToggle };
+  const summary = { selected, onToggle, teams: rules.effectiveTeams(room.seats, room.teams) };
   return portrait ? { renderRules: (controls) => <PortraitRules room={room} controls={controls} {...summary} /> }
-    : { underSeats: <HouseRulesOptions teams={room.teams} {...summary} /> };
+    : { underSeats: <HouseRulesOptions {...summary} /> };
 }

@@ -150,7 +150,7 @@ export class LocalRoom {
         if (this.game) throw new Error('The game has already started');
         const { key, enabled } = payload;
         if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new Error('Invalid house rule');
-        if (key === 'placements' && this.teams) throw new Error('Not available in Teams 2v2.');
+        if (key === 'placements' && rules.effectiveTeams(this.seats, this.teams)) throw new Error('Not available in Teams 2v2.');
         this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
         return this.changed();
       }

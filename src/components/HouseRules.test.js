@@ -9,9 +9,9 @@ const room = {
   houseRules: { speeding: true, wildCenter: true, exactFinish: true, placements: true },
 };
 
-function RulesLobby() {
-  const lobbyRules = useLobbyRules(room, true, () => {});
-  return <Lobby room={room} playerId="host" onAction={() => {}} {...lobbyRules} />;
+function RulesLobby({ view = room }) {
+  const lobbyRules = useLobbyRules(view, true, () => {});
+  return <Lobby room={view} playerId="host" onAction={() => {}} {...lobbyRules} />;
 }
 
 const dialogPrototype = HTMLDialogElement.prototype;
@@ -104,6 +104,19 @@ test('play for placements is unavailable in teams and is not counted as active',
   </>);
   expect(screen.getByRole('checkbox', { name: 'Play for placements' })).toBeChecked();
   expect(screen.getByRole('button', { name: 'Active house rules (2)' })).toBeVisible();
+});
+
+test('a Teams lobby offers placements until four seats are filled', () => {
+  const seats = ['host', 'p2', 'p3', 'p4'].map((id) => ({ id, name: id, connected: true }));
+  const view = { ...room, teams: true, seats: [...seats.slice(0, 2), null, null] };
+  const { rerender } = render(<RulesLobby view={view} />);
+  expect(screen.getByText(/Play for placements/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+  expect(screen.getByRole('checkbox', { name: 'Play for placements' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Play for placements' })).toBeEnabled();
+  rerender(<RulesLobby view={{ ...view, seats }} />);
+  expect(screen.getByRole('checkbox', { name: 'Play for placements' })).not.toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Play for placements' })).toBeDisabled();
 });
 
 test('the editor keeps its title, close button and race disclosure outside the scrollable rules', () => {

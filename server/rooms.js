@@ -811,7 +811,7 @@ class Room {
     this.requireHost(userId);
     this.requireLobby();
     if (!rules.HOUSE_RULE_KEYS.includes(key) || typeof enabled !== 'boolean') throw new UserError('Invalid house rule');
-    if (key === 'placements' && this.teams) throw new UserError('Not available in Teams 2v2.');
+    if (key === 'placements' && rules.effectiveTeams(this.seats, this.teams)) throw new UserError('Not available in Teams 2v2.');
     this.houseRules = rules.normalizeHouseRules({ ...this.houseRules, [key]: enabled });
     this.changed();
   }

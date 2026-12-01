@@ -57,7 +57,12 @@ test('only a host in the lobby can set known boolean house rules, and each game 
   room.setHouseRule('u1', 'speeding', true);
   room.setHouseRule('u1', 'placements', true);
   room.setTeams('u1', true);
+  const empty = room.seats.flatMap((p, seat) => p ? [] : [seat]);
+  empty.forEach((seat) => room.addBot('u1', seat));
   assert.throws(() => room.setHouseRule('u1', 'placements', false), /Not available/);
+  empty.forEach((seat) => room.removeBot('u1', seat));
+  room.setHouseRule('u1', 'placements', false);
+  room.setHouseRule('u1', 'placements', true);
   room.setTeams('u1', false);
   room.setHouseRule('u1', 'pitySpawn', false);
   assert.deepStrictEqual(room.view().houseRules, { speeding: true, placements: true });
