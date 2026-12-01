@@ -31,7 +31,7 @@ const runBackup = () => {
 };
 setTimeout(runBackup, 5000).unref();
 setInterval(runBackup, 60 * 60 * 1000).unref();
-const accounts = new Accounts(db);
+const accounts = new Accounts(db, { onMerge: (fromId, intoId) => rooms.reassignPlacedPlayer(fromId, intoId) });
 const economy = new Economy(db, accounts);
 const reports = new Reports(db);
 const matches = new Matches(db, accounts);

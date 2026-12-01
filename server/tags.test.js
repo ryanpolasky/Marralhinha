@@ -10,7 +10,7 @@ const { Accounts } = require('./accounts');
 const { Economy, featuredFor, utcDay, botCosmetics } = require('./economy');
 const { catalog, DROPPABLE, BOXES } = require('./catalog');
 const { Matches } = require('./matches');
-const { Room } = require('./rooms');
+const { Room, RoomManager } = require('./rooms');
 const rules = require('../src/shared/rules');
 const discord = require('./discord');
 
@@ -710,6 +710,61 @@ test('placements pay once, preserve a placed leaver in history, and exclude an u
   assert.equal(game.rewards[seats[3]], undefined);
   assert.deepEqual(matches.history(ids[0])[0].placements, seats);
   assert.deepEqual(matches.history(ids[3]), []);
+});
+
+test('a placed guest who merges before game over keeps their reward and final match history', (t) => {
+  const db = openDb(':memory:');
+  const accounts = new Accounts(db, { onMerge: (fromId, intoId) => rooms.reassignPlacedPlayer(fromId, intoId) });
+  const economy = new Economy(db, accounts);
+  const matches = new Matches(db, accounts);
+  const rooms = new RoomManager({
+    onChange: () => {},
+    onPlacement: (room, args) => economy.awardPlacement({ game: room.game, ...args }),
+    onGameOver: (room, args) => {
+      matches.record(room);
+      return economy.awardGame({ game: room.game, ...args });
+    },
+  });
+  const room = rooms.create();
+  t.after(() => { rooms.close(room); db.close(); });
+  const discordUser = { id: 'placement-history', username: 'Ana' };
+  const account = accounts.loginDiscord(discordUser);
+  const players = ['Guest', 'Rui', 'Tom'].map((name, i) => {
+    const { id } = accounts.createUser({ name });
+    room.join({ userId: id, name });
+    room.attach(id, `socket-${i}`);
+    return id;
+  });
+  const [guest, next] = players;
+  room.setHouseRule(guest, 'placements', true);
+  room.start(guest);
+  const { game } = room;
+  const spec = rules.specOf(game);
+  const finish = (id) => {
+    const seat = room.seats.findIndex((p) => p?.userId === id);
+    game.turn = seat;
+    game.marbles[seat] = [
+      { zone: 'track', idx: rules.idxOf(seat, spec.lastTrack, spec) },
+      ...Array.from({ length: spec.marbles - 1 }, (_, i) => ({ zone: 'home', slot: i + 1 })),
+    ];
+    rules.roll(game, () => 1);
+    room.move(id, game.legalMoves[0].id);
+  };
+  finish(guest);
+  assert.notEqual(game.phase, 'over');
+  const reward = game.placementRewards[game.placements[0]];
+  room.leave(guest);
+  const merged = accounts.loginDiscord(discordUser, guest);
+  assert.equal(merged.id, account.id);
+  assert.equal(merged.xp, reward.xp);
+  assert.deepEqual(matches.history(merged.id), []);
+  finish(next);
+  const [match] = matches.history(merged.id);
+  assert.equal(match.mySeat, game.placements[0]);
+  assert.deepEqual(match.placements, game.placements);
+  assert.equal(accounts.getUser(merged.id).xp, merged.xp);
+  assert.equal(accounts.getUser(merged.id).coins, merged.coins);
+  assert.deepEqual(matches.history(guest), []);
 });
 
 test('house-rule history records placements, and only dice-changing rules exclude both luck races', () => {

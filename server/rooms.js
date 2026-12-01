@@ -1441,6 +1441,15 @@ class RoomManager {
     return [...this.rooms.values()].filter((room) => room.findViewer(userId));
   }
 
+  reassignPlacedPlayer(fromId, intoId) {
+    for (const room of this.rooms.values()) {
+      if (room.game?.phase === 'over') continue;
+      for (const player of Object.values(room.placedPlayers)) {
+        if (player.userId === fromId) player.userId = intoId;
+      }
+    }
+  }
+
   close(room) {
     if (this.rooms.get(room.code) !== room) return;
     room.dispose();
