@@ -107,6 +107,7 @@ class Room {
     this.hostTimer = null;
     this.banterTimers = new Set();
     this.rematchVotes = new Set();
+    this.createdAt = Date.now();
     this.lastActive = Date.now();
   }
 
@@ -1441,6 +1442,7 @@ class Room {
       variant: game?.variant || this.variant,
       players: this.seats.map((p, seat) => p && { seat, name: p.name, isBot: !!p.isBot, away: !p.isBot && (!p.connected || !!p.idle || !!p.away), home: game ? game.marbles[seat]?.filter((m) => m.zone === 'home').length ?? 0 : 0 }).filter(Boolean),
       spectators: this.spectators.size,
+      createdAt: this.createdAt,
       lastActive: this.lastActive,
       startedAt: game?.startedAt ?? null,
     };
@@ -1479,13 +1481,13 @@ class RoomManager {
     return room;
   }
 
-  // Rooms with at least one human in them, live games first
+  // Rooms with at least one human in them, live games first without reshuffling on activity
   list() {
     const order = { playing: 0, lobby: 1, over: 2 };
     return [...this.rooms.values()]
       .filter((room) => room.hasHumans())
       .map((room) => room.summary())
-      .sort((a, b) => order[a.phase] - order[b.phase] || b.lastActive - a.lastActive);
+      .sort((a, b) => order[a.phase] - order[b.phase] || (b.createdAt || 0) - (a.createdAt || 0) || a.code.localeCompare(b.code));
   }
 
   roomsWithUser(userId) {

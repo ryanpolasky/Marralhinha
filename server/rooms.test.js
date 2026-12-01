@@ -372,6 +372,23 @@ test('quick play rooms with nobody connected are swept after minutes, other room
   normal.dispose();
 });
 
+test('admin room list keeps a stable creation order as activity changes', () => {
+  const manager = new RoomManager({ onChange: () => {} });
+  const older = manager.create();
+  const newer = manager.create();
+  older.join({ userId: 'u1', name: 'Ana' });
+  newer.join({ userId: 'u2', name: 'Rui' });
+  older.createdAt = 1000;
+  newer.createdAt = 2000;
+  older.lastActive = 9000;
+  newer.lastActive = 3000;
+  assert.deepStrictEqual(manager.list().map((room) => room.code), [newer.code, older.code]);
+  older.lastActive = 10000;
+  assert.deepStrictEqual(manager.list().map((room) => room.code), [newer.code, older.code]);
+  older.dispose();
+  newer.dispose();
+});
+
 test('rooms can open on a variant, and classic stays the default', () => {
   const manager = new RoomManager({ onChange: () => {} });
   const quick = manager.create({ quickPlay: true, variant: 'blitz' });
