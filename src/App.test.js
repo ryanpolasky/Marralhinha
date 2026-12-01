@@ -12,9 +12,10 @@ import * as auth from './net/auth';
 import * as net from './net/socket';
 import * as netApi from './net/api';
 import { getSettings, updateSettings } from './game/settings';
-import { ITEMS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
+import { ITEMS, VISIBLE_TAG_KEYS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
 import { setChristmasMusic } from './game/music';
 import { LocaleContext } from './i18n';
+import { visibleTags } from './components/Economy';
 
 // CRA resets jest.fn mocks between tests, so plain functions it is
 jest.mock('./net/socket', () => ({
@@ -84,8 +85,19 @@ test('race tiles start collapsed and open one race at a time', () => {
   expect(screen.getByText('Not in yet')).toBeInTheDocument();
 });
 
+test('the Ping die stays visible as a link reward before it is unlocked', () => {
+  const guest = { tags: [], inventory: [] };
+  expect(canUse(guest, 'dice.ping')).toBe(false);
+  expect(collectible(guest).some((item) => item.id === 'dice.ping')).toBe(true);
+  const linked = { tags: ['linked'], inventory: [] };
+  expect(canUse(linked, 'dice.ping')).toBe(true);
+  expect(collectible(linked).some((item) => item.id === 'dice.ping')).toBe(true);
+  expect(visibleTags(linked.tags)).toEqual([]);
+  expect(VISIBLE_TAG_KEYS).not.toContain('linked');
+});
+
 test('locker lists ordinary rarities before Luckiest, Unluckiest, Supporter, Haunted, Jolly, Beta, Ants and Dev', () => {
-  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
+  const tiers = ['default', 'common', 'rare', 'epic', 'legendary', 'mythic', 'lucky', 'unlucky', 'supporter', 'linked', 'halloween', 'christmas', 'ants', 'beta', 'dev'];
   for (const slot of ['marble', 'board', 'dice', 'nameplate', 'fx', 'trail']) {
     const order = itemsForSlot(slot).map((item) => item.tag || item.rarity);
     expect(order).toEqual([...order].sort((a, b) => tiers.indexOf(a) - tiers.indexOf(b)));

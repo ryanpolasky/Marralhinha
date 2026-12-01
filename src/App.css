@@ -5479,6 +5479,14 @@ img.emote-glyph {
   --face: radial-gradient(circle at 70% 30%, #ff4fd8 0%, transparent 40%), radial-gradient(circle at 30% 70%, #2fd2ff 0%, transparent 45%), #0b0820;
   --pip: #fff;
 }
+.thumb-dice.skin-ping {
+  --face: #424549;
+  --pip: #7289da;
+}
+.thumb-dice.skin-ping .thumb-pips {
+  background: radial-gradient(circle at 25% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 75% 75%, var(--pip) 0 9%, transparent 10%),
+    radial-gradient(circle at 75% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 25% 75%, var(--pip) 0 9%, transparent 10%), url('./assets/discord-ping.png') center / 42% no-repeat;
+}
 
 .thumb.thumb-nameplate {
   width: 84px;

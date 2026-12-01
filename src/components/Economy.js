@@ -107,7 +107,7 @@ export function TagBadge({ tag, small = false, icon = false, title }) {
   );
 }
 
-export const visibleTags = (tags) => (tags || []).filter((tag) => TAGS[tag] && !(tag === 'beta' && tags.includes('dev')));
+export const visibleTags = (tags) => (tags || []).filter((tag) => TAGS[tag] && !TAGS[tag].hidden && !(tag === 'beta' && tags.includes('dev')));
 
 export const SHOWN_TAGS = 3;
 

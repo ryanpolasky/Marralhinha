@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SLOTS, SLOT_KEYS, ITEMS, TAGS, TAG_KEYS, itemsForSlot, canUse, collectible, unobtainable, SETS } from '../game/catalog';
+import { SLOTS, SLOT_KEYS, ITEMS, TAGS, VISIBLE_TAG_KEYS, itemsForSlot, canUse, collectible, unobtainable, SETS } from '../game/catalog';
 import { SEAT_COLORS } from '../game/geometry';
 import { ItemCard, PreviewStage, RarityTag, TagBadge, visibleTags } from './Economy';
 import { warmBoardSkin } from '../game/skinWarm';
@@ -93,7 +93,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
           <button className={`tab${slot === TAGS_TAB ? ' active' : ''}`} onClick={() => setSlot(TAGS_TAB)}>
             {t('Tags')}
             <span className="tab-count">
-              {(account.tags || []).includes('dev') ? TAG_KEYS.length : (account.tags || []).filter((t) => TAGS[t]).length}/{TAG_KEYS.length}
+              {(account.tags || []).includes('dev') ? VISIBLE_TAG_KEYS.length : visibleTags(account.tags).length}/{VISIBLE_TAG_KEYS.length}
             </span>
           </button>
         </div>
@@ -124,7 +124,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                     </button>
                   ) : item.tag ? (
                     <div className="exclusive-note">
-                      <TagBadge tag={item.tag} /> {TAGS[item.tag].unlock ? t(TAGS[item.tag].unlock) : t('Only players with the {tag} tag can wear this.', { tag: TAGS[item.tag].label })}
+                      {!TAGS[item.tag].hidden && <TagBadge tag={item.tag} />} {TAGS[item.tag].unlock ? t(TAGS[item.tag].unlock) : t('Only players with the {tag} tag can wear this.', { tag: TAGS[item.tag].label })}
                     </div>
                   ) : item.unobtainable ? (
                     <div className="exclusive-note">{t('No longer obtainable.')}</div>
@@ -162,7 +162,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
 
 function TagsPane({ account, ownedTags, onTagLoadout }) {
   const t = useT();
-  const [selected, setSelected] = useState(ownedTags[0] || TAG_KEYS[0]);
+  const [selected, setSelected] = useState(ownedTags[0] || VISIBLE_TAG_KEYS[0]);
   const isDev = (account.tags || []).includes('dev');
   const held = (tag) => isDev || (account.tags || []).includes(tag);
   const hidden = (tag) => isDev && tag === 'beta';
@@ -200,7 +200,7 @@ function TagsPane({ account, ownedTags, onTagLoadout }) {
         </div>
       </div>
       <div className="item-grid">
-        {[...TAG_KEYS].reverse().map((tag) => (
+        {[...VISIBLE_TAG_KEYS].reverse().map((tag) => (
           <button key={tag} className={`item-card tag-card${held(tag) ? '' : ' locked'}${selected === tag ? ' selected' : ''}${main === tag ? ' equipped' : ''}`} style={{ '--rarity': TAGS[tag].color }} onClick={() => setSelected(tag)}>
             <TagBadge tag={tag} />
             <span className="item-name">{TAGS[tag].label}</span>
