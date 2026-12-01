@@ -56,7 +56,7 @@ const HIT_KEEP_MS = 10000;
 const HIT_LINE_MAX = 80;
 
 // Live-only state: timers, socket bookkeeping and log diffing start fresh after a restart
-const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'prepTimer', 'pauseTimer', 'pausedAt', 'hostTimer', 'banterTimers', 'thanksHolds', 'warmSockets', 'emptyAt', 'returningSpectators', 'lastLogEntries', 'logRevN', 'logPatch']);
+const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'prepTimer', 'pauseTimer', 'pausedAt', 'hostTimer', 'restoreTimer', 'banterTimers', 'thanksHolds', 'warmSockets', 'emptyAt', 'returningSpectators', 'lastLogEntries', 'logRevN', 'logPatch']);
 const savedPlayer = ({ sockets, clients, ...player }) => player;
 
 const teamSeats = (seat) => [seat, rules.partnerOf(seat)];
@@ -1265,6 +1265,7 @@ class Room {
     clearTimeout(this.timer);
     clearTimeout(this.prepTimer);
     clearTimeout(this.pauseTimer);
+    clearTimeout(this.restoreTimer);
     this.cancelHostHandoff();
     this.banterTimers.forEach(clearTimeout);
   }
@@ -1289,7 +1290,13 @@ class Room {
       returningSpectators: new Set(spectators.map((p) => p.userId)),
       emptyAt: now,
     });
+    if (room.instanceId) room.restoreTimer = setTimeout(() => room.releaseMissing(), AWAY_GRACE_MS);
     return room;
+  }
+
+  releaseMissing() {
+    this.restoreTimer = null;
+    [...this.seats].forEach((p) => p && !p.isBot && !p.connected && !this.inLiveGame(p.userId) && this.leave(p.userId));
   }
 
   view() {

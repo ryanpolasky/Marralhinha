@@ -84,6 +84,25 @@ test('activity rooms map back to their instance, and pending heavy bits are drop
   assert.strictEqual(back.game.stuntPrep, undefined);
 });
 
+test('activity lobby seats whose players never come back free up after the reconnect grace', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
+  const before = new RoomManager(hooks());
+  const room = before.forInstance('inst-2');
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.join({ userId: 'u2', name: 'Rui' });
+  room.attach('u1', 's1');
+  room.attach('u2', 's2');
+  const after = new RoomManager(hooks());
+  after.restore(before.snapshot());
+  const back = after.forInstance('inst-2');
+  t.after(() => back.dispose());
+  back.join({ userId: 'u1', name: 'Ana' });
+  back.attach('u1', 'n1');
+  t.mock.timers.tick(20000);
+  assert.ok(back.seats.some((p) => p?.userId === 'u1'));
+  assert.ok(!back.seats.some((p) => p?.userId === 'u2'));
+});
+
 test('stale or broken snapshots are ignored and cleaned up', () => {
   const file = tmpFile();
   fs.writeFileSync(file, JSON.stringify({ savedAt: Date.now() - MAX_AGE_MS - 1, rooms: [{ code: 'OLD1', seats: [] }] }));
