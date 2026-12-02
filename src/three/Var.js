@@ -142,7 +142,7 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
       mat: new THREE.MeshBasicMaterial({ map: feed.texture, toneMapped: false }),
       over: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
       key: null,
-      tick: 0,
+      last: -Infinity,
     };
   }, []);
   useEffect(() => () => {
@@ -247,7 +247,10 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
     const state = t < VAR.replay - 0.3 ? 'off' : t >= VAR.verdict ? 'verdict' : 'play';
     const clip = rp ? rp.u * FOOTAGE_S : 0;
     let ring = null;
-    if (state === 'play' && screen.tick++ % 2 === 0) {
+    // About 30fps while the footage moves; once it freezes on the contact the feed barely changes, so 5fps
+    const fresh = state === 'play' && clock.elapsedTime - screen.last >= (t >= VAR.frozen ? 0.2 : 1 / 31);
+    if (fresh) {
+      screen.last = clock.elapsedTime;
       // Film the ghosts from the broadcast camera, with the ref and his cart kept out of shot
       const shot = varFeedShot(geo, easeInOut(clamp01((t - VAR.pass2) / (VAR.frozen - VAR.pass2))));
       const { cam } = screen;
@@ -278,7 +281,7 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
       }
     }
     const key = `${state}:${Math.floor(t * 12)}:${ring ? 'ring' : ''}`;
-    if (key !== screen.key && (state !== 'play' || screen.tick % 2 === 1)) {
+    if (key !== screen.key && (state !== 'play' || fresh)) {
       screen.key = key;
       drawOverlay(screen.ctx, state, clip, ring);
       screen.tex.needsUpdate = true;
