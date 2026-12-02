@@ -45,8 +45,8 @@ test('the Linked tag and Ping die copy have their own translation in each locale
     'Save your progress to your Discord account and unlock the Ping die',
   ];
   for (const key of keys) {
-    expect(messages[key]).toHaveLength(5);
-    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es', 'fr']) expect(translate(locale, key)).not.toBe(key);
+    expect(messages[key]).toHaveLength(7);
+    for (const locale of ['tr', 'pt-BR', 'pt-PT', 'es', 'fr', 'de', 'ru']) expect(translate(locale, key)).not.toBe(key);
     expect(messages[key].every(Boolean)).toBe(true);
   }
 });

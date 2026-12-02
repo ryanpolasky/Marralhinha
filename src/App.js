@@ -842,7 +842,7 @@ const App = () => {
       {toast && <Toast key={toast.id} toast={toast} onDone={dismissToast} />}
       {screen}
       {wipe}
-      {account && !account.discordLinked && !account.language && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} />}
+      {account && !account.discordLinked && !account.language && showHomeDialogs && !showLuckyClaim && !showUnluckyClaim && !localLaunch.current && <FirstLanguagePrompt locale={account.locale} notify={notify} />}
       {modal === 'shop' && account && <Shop account={account} onClose={() => setModal(null)} onProfile={setAccount} onEquip={equip} notify={notify} />}
       {modal === 'locker' && account && <Locker account={account} onClose={() => setModal(null)} onEquip={equip} onTagLoadout={setTagLoadout} onShop={() => setModal('shop')} />}
       {modal === 'admin' && account?.admin && (

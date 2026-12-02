@@ -15,13 +15,23 @@ test('confirms the detected language and does not prompt after a remount', () =>
 });
 
 test('picks a different language directly from the visible list', () => {
-  render(<FirstLanguagePrompt locale="pt-BR" />);
+  const notify = jest.fn();
+  render(<FirstLanguagePrompt locale="pt-BR" notify={notify} />);
   const dialog = screen.getByRole('dialog', { name: 'Escolha seu idioma' });
   expect(within(dialog).getByRole('button', { name: 'Português (Brasil) Detectado' })).toHaveClass('detected');
   expect(within(dialog).getByText('Español')).toHaveAttribute('lang', 'es');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Español' }));
   expect(getSettings()).toMatchObject({ language: 'es', languagePromptSeen: true });
+  expect(notify).toHaveBeenCalledWith('Este idioma se tradujo automáticamente — avisa si ves traducciones raras en Avisos e ideas.');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('picking English does not show the auto-translation note', () => {
+  const notify = jest.fn();
+  render(<FirstLanguagePrompt locale="en-US" notify={notify} />);
+  fireEvent.click(screen.getByRole('button', { name: 'English Detected' }));
+  expect(getSettings()).toMatchObject({ language: 'en', languagePromptSeen: true });
+  expect(notify).not.toHaveBeenCalled();
 });
 
 test('an unsupported locale gets English copy and the full list without a detected language', () => {
