@@ -33,3 +33,10 @@ test('applies a patch over a log trimmed to the limit', () => {
     { text: 'New entry' },
   ]);
 });
+
+test('folds VAR reviews back into the stunt list', () => {
+  const review = { id: 'v', kind: 'var' };
+  const flash = { id: 'f', kind: 'flash' };
+  const merged = mergeRoomState(null, { game: { log: [], stunts: [flash], reviews: [review] } });
+  expect(merged.game).toEqual({ log: [], stunts: [flash, review] });
+});

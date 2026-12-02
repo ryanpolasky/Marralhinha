@@ -1052,7 +1052,8 @@ test('VAR review replays the last capture as pure theatre and always lets it sta
   const before = JSON.stringify(room.game.marbles);
   room.stunt('u1', { kind: 'var' });
   assert.strictEqual(JSON.stringify(room.game.marbles), before);
-  const [bit] = room.view().game.stunts;
+  assert.deepStrictEqual(room.view().game.stunts, [], 'older clients never see a stunt kind they would draw as a Rocky run');
+  const [bit] = room.view().game.reviews;
   assert.strictEqual(bit.kind, 'var');
   assert.deepStrictEqual([bit.seat, bit.marble], [a, 1]);
   assert.deepStrictEqual(bit.move.capture, { seat: b, marble: 2 });
@@ -1062,7 +1063,7 @@ test('VAR review replays the last capture as pure theatre and always lets it sta
   assert.match(room.game.log.at(-1).text, /VAR is reviewing/);
   assert.throws(() => room.stunt('u1', { kind: 'var' }), /Cut the last bit/);
   room.cutStunt('u1', bit.id);
-  assert.strictEqual(room.view().game.stunts[0].cut, true);
+  assert.strictEqual(room.view().game.reviews[0].cut, true);
   room.stunt('u1', { kind: 'var' });
 });
 

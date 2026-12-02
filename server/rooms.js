@@ -73,6 +73,12 @@ class UserError extends Error {}
 const secureDie = () => randomInt(1, 7);
 const newId = (bytes = 6) => randomBytes(bytes).toString('hex');
 
+// Older clients draw any stunt kind they don't know as a Rocky run, so VAR travels on its own key
+const wireStunts = (list) => {
+  const reviews = list.filter((s) => s.kind === 'var');
+  return { stunts: list.filter((s) => s.kind !== 'var'), ...(reviews.length ? { reviews } : {}) };
+};
+
 class Room {
   constructor(code, hooks, { instanceId = null, quickPlay = false, variant = 'classic' } = {}) {
     this.code = code;
@@ -1373,8 +1379,8 @@ class Room {
             ...(colors ? { colors } : {}),
             ...(this.game.hits ? { hits: (this.game.hits || []).map(({ t, undoneAt, ...h }) => ({ ...h, age: now - t, undone: !!undoneAt, undoneAge: undoneAt ? now - undoneAt : null })) } : {}),
             ...(this.game.stunts
-              ? {
-                  stunts: (this.game.stunts || []).map(({ t, cutAt, byUserId, dice, ...s }) => ({
+              ? wireStunts(
+                  (this.game.stunts || []).map(({ t, cutAt, byUserId, dice, ...s }) => ({
                     ...s,
                     age: now - t,
                     cut: !!cutAt,
@@ -1389,7 +1395,7 @@ class Room {
                         }
                       : {}),
                   })),
-                }
+                )
               : {}),
           }
         : this.game;
