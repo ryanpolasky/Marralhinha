@@ -269,7 +269,7 @@ function poseLimbs(r, pose) {
   });
 }
 
-function Marble({ seat, color = SEAT_COLORS[seat], target, plan, planKey, material, geometry = MARBLE_GEO, upright, aura: skinAura, movable, selected, hovered, onClick, onHover, mySeat, killFx, trail, palette, tint, down, pickable, onPick, stunt, star, knock, seed, layout, keel }) {
+function Marble({ name, seat, color = SEAT_COLORS[seat], target, plan, planKey, material, geometry = MARBLE_GEO, upright, aura: skinAura, movable, selected, hovered, onClick, onHover, mySeat, killFx, trail, palette, tint, down, pickable, onPick, stunt, star, knock, seed, layout, keel }) {
   const group = useRef();
   const body = useRef();
   const halo = useRef();
@@ -485,7 +485,7 @@ function Marble({ seat, color = SEAT_COLORS[seat], target, plan, planKey, materi
 
   return (
     <>
-      <group ref={group}>
+      <group ref={group} name={name}>
         <mesh ref={body} geometry={geometry} material={aura ? SHADOW_ONLY : material} castShadow>
           {taped && <TapeX size={MARBLE_R} />}
           {taped && <Seep size={MARBLE_R} seed={seed} />}
@@ -683,6 +683,7 @@ export default function Marbles({ board, skins = [], colors, killFx = [], trails
           return (
             <Marble
               key={key}
+              name={`marble-${key}`}
               seat={seat}
               color={palette[seat] || SEAT_COLORS[seat]}
               target={worldOf(seat, pos, marble, layout)}

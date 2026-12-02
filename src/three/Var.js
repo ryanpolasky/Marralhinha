@@ -254,6 +254,9 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
       root.current.localToWorld(cam.position.set(shot.eye[0], shot.eye[1], shot.eye[2]));
       cam.lookAt(root.current.localToWorld(_c.set(shot.look[0], shot.look[1], shot.look[2])));
       cam.updateMatrixWorld();
+      // The real attacker and victim sit where the capture left them, so keep them out of the footage the ghosts are re-enacting
+      const actors = [`marble-${stunt.seat}-${stunt.marble}`, `marble-${stunt.move.capture.seat}-${stunt.move.capture.marble}`].map((n) => scene.getObjectByName(n)).filter((o) => o?.visible);
+      actors.forEach((o) => (o.visible = false));
       monitor.current.visible = false;
       ref.current.visible = false;
       const previous = gl.getRenderTarget();
@@ -267,6 +270,7 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
         gl.shadowMap.autoUpdate = shadows;
         monitor.current.visible = true;
         ref.current.visible = true;
+        actors.forEach((o) => (o.visible = true));
       }
       if (rp && varGhosts(geo, rp.u).contact) {
         root.current.localToWorld(_c.set(geo.hit[0], 0.07 + MARBLE_R, geo.hit[1])).project(cam);
