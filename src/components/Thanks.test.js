@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ThanksModal } from './Thanks';
+import { ThanksModal, ThankTab } from './Thanks';
 import { LocaleContext } from '../i18n';
 import { post } from '../net/api';
 
@@ -41,4 +41,23 @@ test('picking the emote gift asks which pack and sends it with the claim', async
   fireEvent.click(claim);
   expect(await screen.findByText('Enjoy, and thanks again for playing!')).toBeVisible();
   expect(post).toHaveBeenCalledWith('/thanks/9/claim', { pick: 2, item: expect.stringMatching(/^emotes\./) });
+});
+
+test('the dev tab marks past recipients and confirms before sending another thank-you', async () => {
+  post.mockReset();
+  const lastAt = Date.now() - 2 * 3600 * 1000;
+  post.mockImplementation((path) => {
+    if (path === '/admin/thanks/status') return Promise.resolve({ statuses: { u1: { count: 1, lastAt, pending: false, lastClaimedAt: lastAt } } });
+    return Promise.resolve({ status: { count: 2, lastAt: Date.now(), pending: true, lastClaimedAt: lastAt } });
+  });
+  render(<ThankTab players={[{ userId: 'u1', name: 'Guest123' }, { userId: 'u2', name: 'Ana' }]} />);
+
+  expect(await screen.findByText(/thanked 2h ago/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Thank Guest123' }));
+  expect(await screen.findByText(/already got a thank-you/)).toBeVisible();
+  expect(post).not.toHaveBeenCalledWith('/admin/users/u1/thank', expect.anything());
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send another anyway' }));
+  expect(await screen.findByText(/Sent!/)).toBeVisible();
+  expect(post).toHaveBeenCalledWith('/admin/users/u1/thank', { coins: 1350, box: 'box.gold', allowRepeat: true });
 });

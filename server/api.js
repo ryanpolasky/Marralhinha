@@ -479,16 +479,27 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
   );
 
   router.post(
+    '/admin/thanks/status',
+    auth,
+    admin,
+    handle((req) => {
+      if (!thanks) throw new ApiError('Thank-yous are off');
+      const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+      return { statuses: thanks.statusFor(ids) };
+    })
+  );
+
+  router.post(
     '/admin/users/:id/thank',
     auth,
     admin,
     handle((req) => {
       if (!thanks) throw new ApiError('Thank-yous are off');
       const user = accounts.requireUser(String(req.params.id || ''));
-      const { coins, box } = req.body || {};
-      const sent = thanks.send(user.id, req.user.id, { coins, box });
+      const { coins, box, allowRepeat } = req.body || {};
+      const sent = thanks.send(user.id, req.user.id, { coins, box, allowRepeat: allowRepeat === true });
       onProfileChange(user.id);
-      return { thanks: sent };
+      return { thanks: sent, status: thanks.statusFor([user.id])[user.id] };
     })
   );
 
