@@ -1,13 +1,13 @@
 import shared from '../shared/stunts';
 import { hitClock, samePos, sinceClock } from './hits';
 
-export const { DICE_STORM_COUNT, FLASH, UFO, ROCKY_JUMPS, rockyTiming, boardCrossSDF, dishSDF, boardSurfaceY, stuntSeconds } = shared;
+export const { DICE_STORM_COUNT, FLASH, UFO, VAR, ROCKY_JUMPS, rockyTiming, boardCrossSDF, dishSDF, boardSurfaceY, stuntSeconds } = shared;
 export const stuntClock = hitClock;
 export const stuntLive = (s, now) => !!s && !s.cut && stuntClock(s, now) < stuntSeconds(s);
 export const liveStunt = (stunts) => (stunts || []).find((s) => stuntLive(s)) || null;
 export const burnClock = (stuntId, die, now) => (die.burned ? sinceClock(`${stuntId}:burn:${die.id}`, die.burnedAge, now) : null);
 // The game moving the marble for real ends its part in the bit
-export const starOf = (stunt, board) => !!stunt && stunt.kind !== 'dice' && samePos(stunt.at, board.marbles[stunt.seat]?.[stunt.marble]);
+export const starOf = (stunt, board) => !!stunt && stunt.kind !== 'dice' && stunt.kind !== 'var' && samePos(stunt.at, board.marbles[stunt.seat]?.[stunt.marble]);
 
 // who 0 is Zorp (the small one with the tablet), who 1 is Klarg (the tall one with the probe); low = said from the floor
 export const UFO_SCRIPT = [

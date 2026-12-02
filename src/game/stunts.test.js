@@ -1,7 +1,7 @@
 import shared from '../shared/stunts';
 import { computeAwards } from './fun';
 import { layoutFor, positionIn } from './geometry';
-import { UFO, UFO_SCRIPT, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
+import { UFO, UFO_SCRIPT, VAR, boardCrossSDF, dishSDF, varGeo, varGhosts, varReplay, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
 
 test('a Rocky run leaves its spot, finishes on the deepest free home slot, and celebrates there until cut', () => {
   const layout = layoutFor('classic');
@@ -142,4 +142,34 @@ test('computeAwards pulls unique awards from the pool and caps each player at 2'
     expect(mine.length).toBeLessThanOrEqual(2);
     expect(mine.length).toBeGreaterThanOrEqual(1);
   }
+});
+
+test('VAR parks the ref and monitor on open table beside the capture, and the ghosts replay it slow then freeze on contact', () => {
+  ['classic', 'blitz'].forEach((variant) => {
+    const layout = layoutFor(variant);
+    for (let idx = 0; idx < layout.spec.trackLen; idx += 3) {
+      const stunt = { id: `var-${variant}-${idx}`, kind: 'var', seat: 0, marble: 0, move: { from: { zone: 'track', idx: (idx + layout.spec.trackLen - 2) % layout.spec.trackLen }, to: { zone: 'track', idx }, path: [{ zone: 'track', idx: (idx + layout.spec.trackLen - 1) % layout.spec.trackLen }, { zone: 'track', idx }], capture: { seat: 1, marble: 1 } } };
+      const geo = varGeo(stunt, layout);
+      [geo.monitor, geo.ref].forEach(([x, z]) => {
+        expect(boardCrossSDF(x, z, layout.spec)).toBeGreaterThan(0.4);
+        expect(dishSDF(x, z, layout.spec)).toBeGreaterThan(0.4);
+        expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(layout.spec.halfLength + 3.8);
+      });
+      expect(Math.hypot(geo.monitor[0] - geo.hit[0], geo.monitor[1] - geo.hit[1])).toBeLessThan(10.1);
+    }
+  });
+  expect(varReplay(VAR.replay - 0.1)).toBeNull();
+  expect(varReplay(VAR.replay + 0.01).pass).toBe(1);
+  expect(varReplay(VAR.pass1 - 0.3).u).toBe(1);
+  expect(varReplay(VAR.pass2 - 0.1).u).toBeCloseTo(0.4);
+  const frozen = varReplay((VAR.ponder + VAR.verdict) / 2);
+  expect(frozen.pass).toBe('freeze');
+  expect(varReplay(VAR.frozen - 0.1).u).toBeCloseTo(frozen.u);
+  const geo = varGeo({ id: 'g', seat: 0, marble: 0, move: { from: { zone: 'track', idx: 3 }, to: { zone: 'track', idx: 5 }, path: [{ zone: 'track', idx: 4 }, { zone: 'track', idx: 5 }], capture: { seat: 1, marble: 0 } } }, layoutFor('classic'));
+  const still = varGhosts(geo, frozen.u);
+  expect(still.contact).toBe(true);
+  expect(Math.hypot(still.attacker[0] - geo.hit[0], still.attacker[2] - geo.hit[1])).toBeLessThan(0.01);
+  const landed = varGhosts(geo, 1).victim;
+  expect([landed[0], landed[2]]).toEqual(geo.home);
+  expect(varReplay(VAR.verdict + 1.1)).toBeNull();
 });

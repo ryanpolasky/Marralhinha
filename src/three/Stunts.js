@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { fx } from './fx';
 import { Bubble } from './Hits';
 import { UfoFx, UfoSceneLights } from './Ufo';
+import { VarFx } from './Var';
 import { SEAT_COLORS } from '../game/geometry';
 import { clamp01 } from '../game/hits';
 import { sfx } from '../game/sound';
@@ -164,6 +165,8 @@ export default function Stunts({ stunts, prep, board, layout, skins, colors, onW
     .map((s) =>
       s.kind === 'flash' ? (
         <FlashFx key={s.id} stunt={s} layout={layout} />
+      ) : s.kind === 'var' ? (
+        <VarFx key={s.id} stunt={s} layout={layout} colors={colors} />
       ) : s.kind === 'ufo' ? (
         <UfoFx key={s.id} stunt={s} board={board} layout={layout} skins={skins} colors={colors} />
       ) : (

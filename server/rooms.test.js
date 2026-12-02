@@ -1041,6 +1041,31 @@ test('dev stunts are theatre: one at a time, a Rocky run ends in its home row, a
   assert.deepStrictEqual(room.game.stunts.map((s) => s.kind), ['ufo']);
 });
 
+test('VAR review replays the last capture as pure theatre and always lets it stand', (t) => {
+  const { room } = startedRoom();
+  t.after(() => room.dispose());
+  const [a, b] = room.game.active;
+  assert.throws(() => room.stunt('u1', { kind: 'var' }), /Nothing to review/);
+  room.game.marbles[b][2] = { zone: 'base' };
+  room.game.lastMove = { seat: a, marble: 1, kind: 'step', from: { zone: 'track', idx: 3 }, to: { zone: 'track', idx: 5 }, path: [{ zone: 'track', idx: 4 }, { zone: 'track', idx: 5 }], capture: { seat: b, marble: 2 }, t: Date.now() };
+  room.game.marbles[a][1] = { zone: 'track', idx: 5 };
+  const before = JSON.stringify(room.game.marbles);
+  room.stunt('u1', { kind: 'var' });
+  assert.strictEqual(JSON.stringify(room.game.marbles), before);
+  const [bit] = room.view().game.stunts;
+  assert.strictEqual(bit.kind, 'var');
+  assert.deepStrictEqual([bit.seat, bit.marble], [a, 1]);
+  assert.deepStrictEqual(bit.move.capture, { seat: b, marble: 2 });
+  assert.deepStrictEqual(bit.move.path.at(-1), { zone: 'track', idx: 5 });
+  room.game.lastMove.path[0].idx = 99;
+  assert.strictEqual(room.game.stunts[0].move.path[0].idx, 4, 'the replay keeps its own copy of the move');
+  assert.match(room.game.log.at(-1).text, /VAR is reviewing/);
+  assert.throws(() => room.stunt('u1', { kind: 'var' }), /Cut the last bit/);
+  room.cutStunt('u1', bit.id);
+  assert.strictEqual(room.view().game.stunts[0].cut, true);
+  room.stunt('u1', { kind: 'var' });
+});
+
 test('the ufo waits for every connected screen to warm up, or 15s, before it plays', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 });
   const { room } = startedRoom();

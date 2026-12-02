@@ -725,6 +725,47 @@ export const sfx = {
       tone({ freq, to: freq * 1.01, type: 'sine', dur: 0.9, vol: 0.05, delay: i * 0.14, attack: 0.08 });
     });
   },
+  // VAR: the broadcast sting, the monitor cart rattling out, a pea whistle for the call
+  varSting: () => {
+    tone({ freq: 55, to: 41, type: 'sine', dur: 1.4, vol: 0.32, attack: 0.01 });
+    noise({ dur: 0.5, vol: 0.12, freq: 180, to: 90, q: 0.7 });
+    [[659, 0], [988, 0.09]].forEach(([freq, delay]) => tone({ freq, type: 'triangle', dur: 0.9, vol: 0.06, delay, attack: 0.01 }));
+  },
+  cart: (seconds = 2.4) => {
+    noise({ dur: seconds, vol: 0.05, freq: 320, q: 0.9, attack: 0.3 });
+    for (let i = 0; i < seconds / 0.11; i++) tone({ freq: jitter(1900, 0.2), type: 'square', dur: 0.012, vol: 0.012, delay: i * 0.11 });
+  },
+  monitorOn: () => {
+    tone({ freq: 15700, dur: 0.5, vol: 0.012, attack: 0.05 });
+    noise({ dur: 0.18, vol: 0.08, freq: 3000, q: 0.6 });
+    tone({ freq: 120, to: 60, type: 'sine', dur: 0.12, vol: 0.12 });
+  },
+  whistle: () => {
+    const ac = audio();
+    if (!ac) return;
+    [[0, 0.32], [0.42, 0.95]].forEach(([delay, dur]) => {
+      const t0 = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const trill = ac.createOscillator();
+      const depth = ac.createGain();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 2900;
+      trill.frequency.value = 34;
+      depth.gain.value = 220;
+      trill.connect(depth).connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.11, t0 + 0.02);
+      gain.gain.setValueAtTime(0.11, t0 + dur - 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(master);
+      [osc, trill].forEach((o) => {
+        o.start(t0);
+        o.stop(t0 + dur + 0.02);
+      });
+      noise({ dur, vol: 0.05, freq: 3200, q: 2, delay });
+    });
+  },
   clockTick: () => {
     noise({ dur: 0.016, vol: 0.16, freq: 1900, q: 3 });
     tone({ freq: 880, type: 'triangle', dur: 0.025, vol: 0.06 });

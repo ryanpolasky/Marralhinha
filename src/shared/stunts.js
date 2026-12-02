@@ -1,6 +1,6 @@
 const BOARDS = require('./boards.json');
 
-const STUNT_KINDS = ['flash', 'rocky', 'ufo', 'dice'];
+const STUNT_KINDS = ['flash', 'rocky', 'ufo', 'dice', 'var'];
 const DICE_STORM_COUNT = 50;
 const DIE_SIZE = 0.85;
 const MARBLE_R = 0.335;
@@ -56,6 +56,21 @@ const UFO = {
   stamp: 52.1,
   fade: 55.6,
   end: 56.2,
+};
+// VAR review: lights dip, the ref wheels a monitor out, two slow ghost replays, a very long look, then the call
+const VAR = {
+  chyron: 0.8,
+  refIn: 1.8,
+  refStop: 4.4,
+  replay: 5.4,
+  pass1: 12.4,
+  pass2: 13.6,
+  frozen: 21.6,
+  ponder: 22.4,
+  verdict: 35.4,
+  refOut: 40.2,
+  lightsUp: 41.6,
+  end: 42.6,
 };
 const ROCKY_SPEED = 5.2;
 const ROCKY_CELEBRATE = 6.4;
@@ -281,7 +296,7 @@ function nudgeStuntDice(stunt, marbles, variant = 'classic', extraCells = []) {
   });
 }
 
-const stuntSeconds = (stunt) => (stunt.kind === 'rocky' || stunt.kind === 'dice' ? Infinity : stunt.kind === 'ufo' ? UFO.end : FLASH.end);
+const stuntSeconds = (stunt) => (stunt.kind === 'rocky' || stunt.kind === 'dice' ? Infinity : stunt.kind === 'ufo' ? UFO.end : stunt.kind === 'var' ? VAR.end : FLASH.end);
 
 // ms until a timed bit is over, so bots don't move marbles that are busy being abducted
 const stuntHoldMs = (stunts, now = Date.now()) =>
@@ -295,6 +310,7 @@ module.exports = {
   DIE_CLEARANCE,
   FLASH,
   UFO,
+  VAR,
   ROCKY_JUMPS,
   ROCKY_CELEBRATE,
   rockyTiming,

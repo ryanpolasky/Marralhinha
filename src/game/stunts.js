@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import shared from '../shared/stunts';
 import { positionIn } from './geometry';
 import { clamp01, sinceClock } from './hits';
-import { FLASH, UFO, ROCKY_JUMPS, rockyTiming } from './stuntTiming';
+import { FLASH, UFO, VAR, ROCKY_JUMPS, boardCrossSDF, dishSDF, rockyTiming } from './stuntTiming';
 
 export * from './stuntTiming';
 
@@ -218,4 +218,76 @@ export function ufoSway(t, star, seed) {
   const bounce = since < 0.32 ? Math.sin(Math.PI * (since / 0.32)) * 0.42 : since < 0.52 ? Math.sin(Math.PI * ((since - 0.32) / 0.2)) * 0.12 : 0;
   const daze = 0.05 * Math.max(0, 1 - since / 1.8);
   return { x: Math.sin(t * 11 + seed) * daze, y: bounce, z: Math.cos(t * 9 + seed) * daze, visible: true, spin: false };
+}
+
+// VAR review: where the ghosts run, and a clear patch of table beside the capture for the ref and his monitor
+const VAR_CONTACT = 0.7;
+const varGeos = new Map();
+export function varGeo(stunt, layout) {
+  const key = `${stunt.id}:${layout.spec.id}`;
+  if (varGeos.has(key)) return varGeos.get(key);
+  const { seat, marble, move } = stunt;
+  const cap = move.capture;
+  const cell = (s, pos, m) => {
+    const [r, c] = positionIn(s, pos, m, layout);
+    return [c, r];
+  };
+  const pts = [move.from, ...(move.path || [])].map((p) => cell(seat, p, marble)).filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+  const hit = cell(seat, move.to, marble);
+  if (pts.length < 2) pts.unshift([hit[0] - 1, hit[1]]);
+  const home = cell(cap.seat, { zone: 'base' }, cap.marble);
+  const spec = layout.spec;
+  const box = spec.halfLength + 2.6;
+  const len = Math.hypot(hit[0], hit[1]) || 1;
+  const out = [hit[0] / len, hit[1] / len];
+  const open = (x, z, gap) => Math.abs(x) <= box && Math.abs(z) <= box && boardCrossSDF(x, z, spec) >= gap && dishSDF(x, z, spec) >= gap;
+  // The ref waits in front of the screen, a little off to one side so the camera sees both
+  const refAt = ([x, z]) => {
+    const d = Math.hypot(hit[0] - x, hit[1] - z) || 1;
+    const face = [(hit[0] - x) / d, (hit[1] - z) / d];
+    return { face, ref: [x + face[0] * 0.95 - face[1] * 0.35, z + face[1] * 0.95 + face[0] * 0.35] };
+  };
+  let best = null;
+  for (let r = 1.6; r <= 10 && !best; r += 0.2)
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const spot = [hit[0] + Math.cos(a) * r, hit[1] + Math.sin(a) * r];
+      if (!open(spot[0], spot[1], 1.5) || !open(...refAt(spot).ref, 0.6)) continue;
+      const lean = Math.cos(a) * out[0] + Math.sin(a) * out[1];
+      if (!best || lean > best.lean) best = { spot, lean };
+    }
+  const monitor = best ? best.spot : [hit[0] + out[0] * 4, hit[1] + out[1] * 4];
+  const { face, ref } = refAt(monitor);
+  const geo = { pts, hit, home, monitor, ref, face, enter: [-face[0] * 5, -face[1] * 5], victim: cap };
+  varGeos.set(key, geo);
+  return geo;
+}
+
+// How far through the capture the ghost footage is: a slow pass, a rewind, a crawl frame by frame to the contact, then it freezes there for the long look
+export function varReplay(t) {
+  if (t < VAR.replay || t >= VAR.verdict + 1) return null;
+  const fade = t > VAR.verdict ? 1 - clamp01(t - VAR.verdict) : clamp01((t - VAR.replay) / 0.4);
+  if (t < VAR.pass1) return { u: clamp01((t - VAR.replay) / (VAR.pass1 - VAR.replay - 0.6)), pass: 1, fade };
+  if (t < VAR.pass2) return { u: 1 - (1 - 0.4) * clamp01((t - VAR.pass1) / (VAR.pass2 - VAR.pass1 - 0.2)), pass: 'rewind', fade };
+  const freeze = VAR_CONTACT + 0.03;
+  if (t < VAR.frozen) {
+    const crawl = Math.floor(clamp01((t - VAR.pass2) / (VAR.frozen - VAR.pass2 - 0.6)) * 20) / 20;
+    return { u: 0.4 + (freeze - 0.4) * crawl, pass: 2, fade };
+  }
+  return { u: freeze, pass: 'freeze', fade };
+}
+
+export function varGhosts(geo, u) {
+  const { pts, hit, home } = geo;
+  const legs = pts.length - 1;
+  const s = clamp01(u / VAR_CONTACT) * legs;
+  const i = Math.min(legs - 1, Math.floor(s));
+  const f = s - i;
+  const [ax, az] = pts[i];
+  const [bx, bz] = pts[i + 1];
+  const attacker = [ax + (bx - ax) * f, Math.sin(Math.PI * f) * 0.4, az + (bz - az) * f];
+  const w = clamp01((u - VAR_CONTACT) / (1 - VAR_CONTACT));
+  const fly = w < 1 ? Math.sin(Math.PI * w) * 2.2 : 0;
+  const victim = [hit[0] + (home[0] - hit[0]) * w, fly, hit[1] + (home[1] - hit[1]) * w];
+  return { attacker, victim, contact: u >= VAR_CONTACT };
 }

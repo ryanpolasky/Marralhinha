@@ -146,3 +146,30 @@ test('the harmless poke has no scare sound or shock reaction cue', () => {
   expect(sfx.gasp).not.toHaveBeenCalled();
   expect(sfx.squeak).not.toHaveBeenCalled();
 });
+
+test('VAR review dims the lights, runs the replay tags and review clock, then always lets the capture stand', () => {
+  const review = { id: 'var1', kind: 'var', seat: 0, marble: 1, age: 0, move: { capture: { seat: 1, marble: 2 } } };
+  const { rerender } = render(<StuntOverlay stunts={[review]} names={['Ana', 'Rui']} onCut={() => {}} />);
+  expect(document.body.classList.contains('stunt-var')).toBe(true);
+  expect(document.querySelector('.stunt-overlay.cine')).not.toBeNull();
+  advance(1);
+  expect(sfx.varSting).toHaveBeenCalled();
+  expect(screen.getByText('Official review')).toBeTruthy();
+  expect(screen.getByText('Ana captures Rui')).toBeTruthy();
+  advance(5);
+  expect(screen.getByText('Replay 0.25x')).toBeTruthy();
+  advance(7);
+  expect(screen.getByText('Rewind')).toBeTruthy();
+  advance(9.5);
+  expect(screen.queryByText(/Replay|Freeze/)).toBeNull();
+  expect(screen.getByText('Decision pending')).toBeTruthy();
+  expect(screen.getByText('0:21')).toBeTruthy();
+  expect(screen.queryByText('Capture stands')).toBeNull();
+  advance(13.2);
+  expect(screen.getByText('Capture stands')).toBeTruthy();
+  expect(sfx.whistle).toHaveBeenCalled();
+  rerender(<StuntOverlay stunts={[{ ...review, cut: true }]} names={['Ana', 'Rui']} onCut={() => {}} />);
+  expect(screen.queryByText('Capture stands')).toBeNull();
+  expect(document.body.classList.contains('stunt-var')).toBe(false);
+  expect(document.querySelector('.stunt-overlay.cine')).toBeNull();
+});

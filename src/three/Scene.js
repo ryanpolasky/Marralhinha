@@ -169,7 +169,7 @@ function CameraRig({ mode, resetKey, spinning, locked, leanSeat = null, onOffVie
           controls.target.copy(target);
         }
         // ease: the orbit's centre glides over from the current view instead of snapping, a crane shot rather than a cut
-        orbit.current = { target: data.ease ? controls.target.clone() : target, goal: data.ease ? target : null, radius, phi, speed: 0, max: data.speed ?? ORBIT_SPEED };
+        orbit.current = { target: data.ease ? controls.target.clone() : target, goal: data.ease ? target : null, radius, phi, theta: data.cut ? null : data.theta ?? null, speed: 0, max: data.speed ?? ORBIT_SPEED };
         hold();
       }
       // No hold means it lasts until someone says unfocus
@@ -220,7 +220,11 @@ function CameraRig({ mode, resetKey, spinning, locked, leanSeat = null, onOffVie
       _orbit.setFromVector3(_toCamera.copy(camera.position).sub(o.target));
       _orbit.radius += (o.radius - _orbit.radius) * ease;
       _orbit.phi += (o.phi - _orbit.phi) * ease;
-      _orbit.theta += o.speed * dt;
+      if (o.theta === null) _orbit.theta += o.speed * dt;
+      else {
+        o.theta += o.speed * dt;
+        _orbit.theta += Math.atan2(Math.sin(o.theta - _orbit.theta), Math.cos(o.theta - _orbit.theta)) * ease;
+      }
       camera.position.copy(o.target).add(_toCamera.setFromSpherical(_orbit));
       controls.target.copy(o.target);
     }

@@ -694,7 +694,7 @@ class Room {
     const now = Date.now();
     const still = (a, b) => a.zone === b.zone && a.idx === b.idx && a.slot === b.slot;
     // Rocky celebrates until cut, unless the game has since moved its marble for real
-    const running = (s) => !s.cutAt && now - s.t < stuntSeconds(s) * 1000 && (s.kind === 'flash' || s.kind === 'dice' || still(s.at, game.marbles[s.seat][s.marble]));
+    const running = (s) => !s.cutAt && now - s.t < stuntSeconds(s) * 1000 && (s.kind === 'flash' || s.kind === 'dice' || s.kind === 'var' || still(s.at, game.marbles[s.seat][s.marble]));
     if (game.stuntPrep || (game.stunts || []).some(running)) throw new UserError('Cut the last bit first');
     if (kind === 'dice') {
       // The storm is armed, not instant: it dumps on the victim's next roll
@@ -703,6 +703,12 @@ class Room {
       else game.armedDice = { seat: target, byUserId: userId };
       this.changed();
       return;
+    }
+    if (kind === 'var') {
+      const mv = game.lastMove;
+      if (!mv?.capture) throw new UserError('Nothing to review: the last move was not a capture');
+      const copy = (c) => ({ ...c });
+      return this.playStunt({ id: newId(), kind, seat: mv.seat, marble: mv.marble, at: copy(mv.to), move: { from: copy(mv.from), to: copy(mv.to), path: (mv.path || [mv.to]).map(copy), capture: copy(mv.capture) }, t: now });
     }
     if (!game.active.includes(seat) || !Number.isInteger(marble) || marble < 0 || marble >= game.marbles[seat].length) throw new UserError('Pick a marble');
     if ((game.hits || []).some((h) => !h.undoneAt && h.victim === seat && h.victimMarble === marble && still(h.victimAt, game.marbles[seat][marble]))) throw new UserError('That marble is in no state for that');
@@ -746,7 +752,7 @@ class Room {
     const { seat, kind } = stunt;
     game.stunts = [stunt];
     const who = this.seats[seat]?.name || 'Someone';
-    rules.addLog(game, kind === 'flash' ? `${who} threw a flashbang` : kind === 'ufo' ? `${who} was abducted by aliens` : `${who} went the distance`, null);
+    rules.addLog(game, kind === 'var' ? `VAR is reviewing ${who}'s capture of ${this.seats[stunt.move.capture.seat]?.name || 'someone'}` : kind === 'flash' ? `${who} threw a flashbang` : kind === 'ufo' ? `${who} was abducted by aliens` : `${who} went the distance`, null);
     this.clockOffSeat = game.turn;
     this.changed();
   }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { SEAT_COLORS } from '../game/geometry';
 import { beamHum, fanfare, labBed, loadSample, playClip, sfx, stopFlashbang, ufoBed } from '../game/sound';
 import { muteMusic, unduckMusic } from '../game/music';
-import { FLASH, UFO, UFO_SCRIPT, liveStunt, rockyTiming, stuntClock } from '../game/stuntTiming';
+import { FLASH, UFO, UFO_SCRIPT, VAR, liveStunt, rockyTiming, stuntClock } from '../game/stuntTiming';
 
 const SONG = 'gonna-fly-now';
 const WHITE_S = FLASH.white + FLASH.fade;
@@ -101,12 +101,52 @@ function ufoBeats(s, { at, span, setUfo }) {
   });
 }
 
+// Broadcast review clock, ticking up the whole time the officials are looking at it
+function VarClock({ stunt }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 250);
+    return () => clearInterval(id);
+  }, []);
+  const sec = Math.max(0, Math.floor(stuntClock(stunt) - VAR.chyron));
+  return <time>{`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`}</time>;
+}
+
+function varBeats(s, { at, span, setVar, name }) {
+  const patch = (obj) => setVar((v) => (v?.id === s.id ? { ...v, ...obj } : v));
+  const who = name(s.seat);
+  const victim = name(s.move.capture.seat);
+  span(0, VAR.lightsUp, () => {
+    muteMusic();
+    document.body.classList.add('stunt-var');
+    setVar({ id: s.id, stunt: s, sub: null, tag: null, verdict: false });
+  }, () => {
+    document.body.classList.remove('stunt-var');
+    setVar((v) => (v?.id === s.id ? null : v));
+    unduckMusic(2000);
+  });
+  at(0, sfx.varSting);
+  span(VAR.chyron, VAR.ponder, () => patch({ sub: `${who} captures ${victim}` }), () => {});
+  span(VAR.ponder, VAR.verdict, () => patch({ sub: 'Decision pending' }), () => patch({ sub: null }));
+  at(VAR.refIn, () => sfx.cart(VAR.refStop - VAR.refIn));
+  at(VAR.replay - 0.3, sfx.monitorOn);
+  span(VAR.replay, VAR.pass1, () => patch({ tag: 'Replay 0.25x' }), () => {});
+  at(VAR.pass1, () => sfx.rewind?.());
+  span(VAR.pass1, VAR.pass2, () => patch({ tag: 'Rewind' }), () => {});
+  span(VAR.pass2, VAR.frozen, () => patch({ tag: 'Replay 0.1x' }), () => {});
+  span(VAR.frozen, VAR.ponder, () => patch({ tag: 'Freeze frame' }), () => patch({ tag: null }));
+  at(VAR.verdict, sfx.whistle);
+  span(VAR.verdict, VAR.refOut, () => patch({ verdict: true }), () => patch({ verdict: false }));
+  at(VAR.refOut, () => sfx.cart(VAR.lightsUp - VAR.refOut));
+}
+
 // The HUD half of the one-marble bits: the flashbang whiteout and ringing, Rocky's grade and title, and the close encounter
 export function StuntOverlay({ stunts = [], names = [], onCut }) {
   const [white, setWhite] = useState(null);
   const [cine, setCine] = useState(null);
   const [caption, setCaption] = useState(null);
   const [ufo, setUfo] = useState(null);
+  const [varHud, setVar] = useState(null);
   const live = useRef(new Map());
   const namesRef = useRef(names);
   namesRef.current = names;
@@ -169,6 +209,9 @@ export function StuntOverlay({ stunts = [], names = [], onCut }) {
           span,
           setUfo,
         });
+      } else if (s.kind === 'var') {
+        span(0, VAR.lightsUp, () => setCine(s.id), () => setCine((c) => (c === s.id ? null : c)));
+        varBeats(s, { at, span, setVar, name: (seat) => namesRef.current[seat] || SEAT_COLORS[seat].name });
       } else if (s.kind === 'rocky') {
         const time = rockyTiming(s.path.length);
         const who = namesRef.current[s.seat] || SEAT_COLORS[s.seat].name;
@@ -254,6 +297,24 @@ export function StuntOverlay({ stunts = [], names = [], onCut }) {
         <div key={`${ufo.id}:${ufo.line.at}`} className={`ufo-dialogue speaker-${ufo.line.who}`} role="status">
           <b>{ufo.line.who === 0 ? 'Zorp' : 'Klarg'}</b>
           <span>{ufo.line.text}</span>
+        </div>
+      )}
+      {varHud?.tag && (
+        <div className="var-scan" aria-hidden="true">
+          <span className="var-tag">{varHud.tag}</span>
+        </div>
+      )}
+      {varHud?.sub && (
+        <div className="var-chyron" role="status">
+          <b>Official review</b>
+          <span>{varHud.sub}</span>
+          <VarClock stunt={varHud.stunt} />
+        </div>
+      )}
+      {varHud?.verdict && (
+        <div className="var-verdict" role="status">
+          <span>VAR decision</span>
+          <b>Capture stands</b>
         </div>
       )}
       {white && <div key={white} className="stunt-white" />}

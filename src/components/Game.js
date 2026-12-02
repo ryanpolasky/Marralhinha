@@ -463,7 +463,10 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
   );
   const aimOnBoard = (key = 'hit') => {
     if (key === 'dice') setBit('dice');
-    else {
+    else if (key === 'var') {
+      setOpen(false);
+      onStunt?.({ kind: 'var' });
+    } else {
       setOpen(false);
       startAim(key);
     }
@@ -552,9 +555,9 @@ export function BoardPicker({ current, seats, colors, onPick, onSkin, onColor, g
                 {tab === 'bits' && !bit && (
                   <div className="bit-list">
                     {BITS.map((b) => (
-                      <button key={b.key} className="bit-card" onClick={() => aimOnBoard(b.key)}>
+                      <button key={b.key} className="bit-card" disabled={b.key === 'var' && !game?.lastMove?.capture} onClick={() => aimOnBoard(b.key)}>
                         <b>{b.name}</b>
-                        <span>{b.desc}</span>
+                        <span>{b.key === 'var' && !game?.lastMove?.capture ? 'Needs a capture first: it reviews the last move.' : b.desc}</span>
                       </button>
                     ))}
                   </div>
