@@ -172,6 +172,15 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
   );
 }
 
+const thankAgo = (time) => {
+  const seconds = Math.max(0, (Date.now() - time) / 1000);
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 86400 * 30) return `${Math.floor(seconds / 86400)}d ago`;
+  return new Date(time).toLocaleDateString();
+};
+
 // Dev tools tab: pick someone at the table and send them the thank-you popup
 export function ThankTab({ players }) {
   const [target, setTarget] = useState(players[0]?.userId || null);
@@ -179,14 +188,40 @@ export function ThankTab({ players }) {
   const [box, setBox] = useState('box.gold');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
+  const [history, setHistory] = useState({});
+  const [loadedKey, setLoadedKey] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const idsKey = players.map((p) => p.userId).filter(Boolean).sort().join(',');
   const chosen = players.find((p) => p.userId === target) || null;
+  const chosenHistory = chosen ? history[chosen.userId] : null;
+  const thankedBefore = chosenHistory?.count > 0;
+  const checking = idsKey !== loadedKey;
+
+  useEffect(() => {
+    if (!idsKey) return undefined;
+    let cancelled = false;
+    post('/admin/thanks/status', { ids: idsKey.split(',') })
+      .then((res) => !cancelled && setHistory(res.statuses || {}))
+      .catch(() => {})
+      .finally(() => !cancelled && setLoadedKey(idsKey));
+    return () => {
+      cancelled = true;
+    };
+  }, [idsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async () => {
-    if (!chosen || busy) return;
+    if (!chosen || busy || checking) return;
+    if (thankedBefore && !confirming) {
+      setConfirming(true);
+      setStatus({ ok: false, text: `${chosen.name} already got a thank-you${chosenHistory?.lastAt ? ` ${thankAgo(chosenHistory.lastAt)}` : ''}. Tap again to send another.` });
+      return;
+    }
     setBusy(true);
     setStatus(null);
     try {
-      await post(`/admin/users/${chosen.userId}/thank`, { coins, box });
+      const res = await post(`/admin/users/${chosen.userId}/thank`, { coins, box, ...(confirming && { allowRepeat: true }) });
+      if (res.status) setHistory((current) => ({ ...current, [chosen.userId]: res.status }));
+      setConfirming(false);
       setStatus({ ok: true, text: chosen.waitsForTurn ? `Sent! ${chosen.name} gets it on their next turn` : `Sent! ${chosen.name} sees it now` });
     } catch (err) {
       setStatus({ ok: false, text: err.message });
@@ -199,12 +234,16 @@ export function ThankTab({ players }) {
   return (
     <div className="thank-tab">
       <div className="thank-players">
-        {players.map((p) => (
-          <button key={p.userId} type="button" className={`board-tab${target === p.userId ? ' on' : ''}`} onClick={() => { setTarget(p.userId); setStatus(null); }}>
-            {p.name}
-            {p.spectating && <span className="muted"> · watching</span>}
-          </button>
-        ))}
+        {players.map((p) => {
+          const past = history[p.userId];
+          return (
+            <button key={p.userId} type="button" className={`board-tab${target === p.userId ? ' on' : ''}`} onClick={() => { setTarget(p.userId); setStatus(null); setConfirming(false); }}>
+              {p.name}
+              {p.spectating && <span className="muted"> · watching</span>}
+              {past?.count > 0 && <span className="thank-history"> · {past.pending ? 'thank-you waiting' : `thanked ${thankAgo(past.lastAt)}`}{past.count > 1 ? ` ×${past.count}` : ''}</span>}
+            </button>
+          );
+        })}
       </div>
       <div className="thank-offers">
         <label>
@@ -224,7 +263,7 @@ export function ThankTab({ players }) {
       </div>
       <p className="muted small-text">They get a popup in their language and pick the coins, the same value in chests, or any emote pack up to epic.</p>
       <div className="row thank-send">
-        <button className="btn primary" disabled={!chosen || busy} onClick={send}>{busy ? 'Sending…' : `Thank ${chosen?.name || ''}`}</button>
+        <button className="btn primary" disabled={!chosen || busy || checking} onClick={send}>{busy ? 'Sending…' : checking ? 'Checking…' : confirming ? 'Send another anyway' : `Thank ${chosen?.name || ''}`}</button>
         {status && <span className={status.ok ? 'thank-ok' : 'thanks-error'}>{status.text}</span>}
       </div>
     </div>

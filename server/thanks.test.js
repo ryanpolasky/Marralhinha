@@ -36,6 +36,24 @@ test('thanks: offers coins, the same value in chests and an emote pick, claimed 
   assert.equal(thanks.pending(user.id), null);
 });
 
+test('thanks: status reports history and pending gifts per player', () => {
+  const { accounts, thanks } = setup();
+  const dev = accounts.createUser({ name: 'Ryan' });
+  const user = accounts.createUser({ name: 'Guest123' });
+  const other = accounts.createUser({ name: 'Ana' });
+
+  const first = thanks.send(user.id, dev.id);
+  thanks.take(first.id, user.id, 0);
+  assert.throws(() => thanks.send(user.id, dev.id), /already got a thank-you/);
+  thanks.send(user.id, dev.id, { allowRepeat: true });
+
+  const statuses = thanks.statusFor([user.id, other.id, user.id]);
+  assert.equal(statuses[user.id].count, 2);
+  assert.equal(statuses[user.id].pending, true);
+  assert.ok(statuses[user.id].lastClaimedAt);
+  assert.deepEqual(statuses[other.id], { count: 0, lastAt: null, pending: false, lastClaimedAt: null });
+});
+
 test('thanks: validates the dev picks and drops the emote offer when they own every pack up to epic', () => {
   const { db, accounts, thanks } = setup();
   const user = accounts.createUser({ name: 'Rui' });

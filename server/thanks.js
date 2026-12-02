@@ -20,6 +20,9 @@ class Thanks {
     this.q = {
       insert: db.prepare('INSERT INTO thanks (user_id, from_id, offers, created_at) VALUES (?, ?, ?, ?)'),
       pending: db.prepare('SELECT * FROM thanks WHERE user_id = ? AND claimed_at IS NULL ORDER BY created_at LIMIT 1'),
+      latest: db.prepare('SELECT * FROM thanks WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1'),
+      lastClaimed: db.prepare('SELECT claimed_at FROM thanks WHERE user_id = ? AND claimed_at IS NOT NULL ORDER BY claimed_at DESC, id DESC LIMIT 1'),
+      count: db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE user_id = ?'),
       byId: db.prepare('SELECT * FROM thanks WHERE id = ?'),
       claim: db.prepare('UPDATE thanks SET claimed_at = ?, pick = ? WHERE id = ? AND user_id = ? AND claimed_at IS NULL'),
     };
@@ -33,16 +36,28 @@ class Thanks {
     return this.view(this.q.pending.get(userId));
   }
 
+  statusFor(userIds = []) {
+    const statuses = {};
+    for (const userId of [...new Set(userIds.map(String))].slice(0, 50)) {
+      const latest = this.q.latest.get(userId);
+      statuses[userId] = latest
+        ? { count: this.q.count.get(userId).n, lastAt: latest.created_at, pending: !!this.q.pending.get(userId), lastClaimedAt: this.q.lastClaimed.get(userId)?.claimed_at || null }
+        : { count: 0, lastAt: null, pending: false, lastClaimedAt: null };
+    }
+    return statuses;
+  }
+
   freshEmotes(userId) {
     const owned = new Set(this.accounts.inventory(userId));
     return pickableEmotes().filter((item) => !owned.has(item.id));
   }
 
   // Coins, the same value in chests, and (if any are left) a free pick of an emote pack up to epic
-  send(userId, fromId, { coins = DEFAULT_COINS, box = 'box.gold' } = {}) {
+  send(userId, fromId, { coins = DEFAULT_COINS, box = 'box.gold', allowRepeat = false } = {}) {
     const user = this.accounts.getUser(userId);
     if (!user) throw new ReportError('Player not found');
     if (this.q.pending.get(userId)) throw new ReportError(`${user.name} already has a thank-you waiting`);
+    if (!allowRepeat && this.q.count.get(userId).n) throw new ReportError(`${user.name} already got a thank-you`);
     const cash = cleanGift({ type: 'coins', amount: coins });
     const chest = cleanGift({ type: 'box', box });
     const offers = [cash, { ...chest, count: Math.max(1, Math.floor(cash.amount / BOXES.get(chest.box).price)) }];
