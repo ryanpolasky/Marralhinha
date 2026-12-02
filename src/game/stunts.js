@@ -277,7 +277,9 @@ export function varReplay(t) {
   return { u: freeze, pass: 'freeze', fade };
 }
 
-// The broadcast camera on the monitor: side-on to the last leg from outside the board, pushing in from wide (0) to tight on the contact (1)
+// The broadcast camera on the monitor: side-on to the last leg from outside the board, opening wide enough for the whole approach (0) and pushing in tight on the contact (1)
+export const VAR_FEED_FOV = 34;
+export const VAR_FEED_ASPECT = 1.6;
 export function varFeedShot(geo, k) {
   const { pts, hit } = geo;
   const [px, pz] = pts[pts.length - 2];
@@ -286,12 +288,19 @@ export function varFeedShot(geo, k) {
   const out = (side) => Math.hypot(hit[0] - d[1] * side, hit[1] + d[0] * side);
   const side = out(1) >= out(-1) ? 1 : -1;
   const n = [-d[1] * side, d[0] * side];
-  const back = 2.2 - 1.1 * k;
-  const wide = 3.6 - 1.7 * k;
-  const lead = 0.7 * (1 - k);
+  const xs = pts.map((p) => p[0]);
+  const zs = pts.map((p) => p[1]);
+  const mid = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+  const reach = Math.max(...pts.map(([x, z]) => Math.hypot(x - mid[0], z - mid[1]))) + 0.8;
+  const half = Math.tan(((VAR_FEED_FOV / 2) * Math.PI) / 180);
+  const fit = Math.max(1, reach / (half * 1.4) / Math.hypot(2.2, 3.6, 2.6));
+  const scale = fit + (1 - fit) * k;
+  const back = (2.2 - 1.1 * k) * scale;
+  const wide = (3.6 - 1.7 * k) * scale;
+  const look = [mid[0] + (hit[0] - mid[0]) * k, 0.35, mid[1] + (hit[1] - mid[1]) * k];
   return {
-    eye: [hit[0] - d[0] * back + n[0] * wide, 2.6 - 1.2 * k, hit[1] - d[1] * back + n[1] * wide],
-    look: [hit[0] - d[0] * lead, 0.35, hit[1] - d[1] * lead],
+    eye: [look[0] - d[0] * back + n[0] * wide, 0.35 + (2.25 - 1.2 * k) * scale, look[2] - d[1] * back + n[1] * wide],
+    look,
   };
 }
 

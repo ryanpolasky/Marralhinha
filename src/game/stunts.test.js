@@ -1,7 +1,8 @@
+import * as THREE from 'three';
 import shared from '../shared/stunts';
 import { computeAwards } from './fun';
 import { layoutFor, positionIn } from './geometry';
-import { UFO, UFO_SCRIPT, VAR, boardCrossSDF, dishSDF, varFeedShot, varGeo, varGhosts, varReplay, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
+import { UFO, UFO_SCRIPT, VAR, boardCrossSDF, dishSDF, VAR_FEED_ASPECT, VAR_FEED_FOV, varFeedShot, varGeo, varGhosts, varReplay, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
 
 test('a Rocky run leaves its spot, finishes on the deepest free home slot, and celebrates there until cut', () => {
   const layout = layoutFor('classic');
@@ -183,4 +184,19 @@ test('the VAR feed camera films the last leg side-on from outside the board and 
   expect(far(tight)).toBeLessThan(far(wide));
   expect(tight.look).toEqual([geo.hit[0], 0.35, geo.hit[1]]);
   expect(tight.eye[1]).toBeGreaterThan(1);
+});
+
+test('the VAR feed opens wide enough to see a capture straight out of base', () => {
+  const layout = layoutFor('classic');
+  const geo = varGeo({ id: 'feed-base', seat: 0, marble: 2, move: { from: { zone: 'base' }, to: { zone: 'track', idx: 0 }, path: [{ zone: 'track', idx: 0 }], capture: { seat: 1, marble: 0 } } }, layout);
+  const shot = varFeedShot(geo, 0);
+  const cam = new THREE.PerspectiveCamera(VAR_FEED_FOV, VAR_FEED_ASPECT, 0.1, 120);
+  cam.position.set(...shot.eye);
+  cam.lookAt(...shot.look);
+  cam.updateMatrixWorld();
+  geo.pts.forEach(([x, z]) => {
+    const p = new THREE.Vector3(x, 0.4, z).project(cam);
+    expect(Math.abs(p.x)).toBeLessThan(1);
+    expect(Math.abs(p.y)).toBeLessThan(1);
+  });
 });

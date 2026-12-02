@@ -8,7 +8,7 @@ import { makeCanvas } from './textures';
 import { screenTarget } from './ufoWarm';
 import { SEAT_COLORS } from '../game/geometry';
 import { clamp01 } from '../game/hits';
-import { VAR, stuntClock, varFeedShot, varGeo, varGhosts, varReplay } from '../game/stunts';
+import { VAR, VAR_FEED_ASPECT, VAR_FEED_FOV, stuntClock, varFeedShot, varGeo, varGhosts, varReplay } from '../game/stunts';
 
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -138,7 +138,7 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
       ctx,
       tex,
       feed,
-      cam: new THREE.PerspectiveCamera(34, SCREEN_W / SCREEN_H, 0.1, 120),
+      cam: new THREE.PerspectiveCamera(VAR_FEED_FOV, VAR_FEED_ASPECT, 0.1, 120),
       mat: new THREE.MeshBasicMaterial({ map: feed.texture, toneMapped: false }),
       over: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
       key: null,
