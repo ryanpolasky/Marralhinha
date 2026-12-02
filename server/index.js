@@ -465,7 +465,7 @@ io.on('connection', (socket) => {
   handle('game:endTable', () => current().endTable(userId));
   handle('game:roll', () => current().roll(userId));
   handle('game:move', ({ moveId }) => current().move(userId, moveId));
-  handle('game:react', ({ key }) => current().react(userId, key));
+  handle('game:react', ({ key, pack }) => current().react(userId, key, { pack, admin: accounts.isAdmin(accounts.getUser(userId) || {}) }));
   handle('game:chat', ({ text, channel }) => current().chat(userId, text, channel === 'team' ? 'team' : 'all'));
   handle('game:away', ({ away }) => current().stepAway(userId, away === true));
   handle('game:cover', ({ on }) => current().coverTeammate(userId, on === true));

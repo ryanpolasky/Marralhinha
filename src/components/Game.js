@@ -14,7 +14,7 @@ import HudSheet from './HudSheet';
 import WellspringName from './WellspringName';
 import useMedia, { PHONE_QUERY, TABLET_HUD_QUERY, TABLET_PLATES_QUERY, WIDE_RESULTS_QUERY } from './useMedia';
 import { REACTIONS, REACTION_BY_KEY, computeAwards } from '../game/fun';
-import { BOXES, ITEMS, TAGS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor } from '../game/catalog';
+import { BOXES, ITEMS, TAGS, skinKey, itemsForSlot, cosmeticsOf, emotesOf, emoteFor, ALL_EMOTES } from '../game/catalog';
 import { warmBoardSkin } from '../game/skinWarm';
 import { Coins, Coin, EmoteGlyph, ItemThumb, TagBadge, TagBadges, shownTags, visibleTags } from './Economy';
 import ChipName from './ChipName';
@@ -814,14 +814,15 @@ export function ReactionBar({ onReact, spam = false, emotes = [], inline = false
   useEffect(() => {
     if (collapse && !inline) setPanel(null);
   }, [collapse, inline]);
-  const send = (key) => {
+  const send = (key, pack) => {
     if (cooling) return;
-    onReact(key);
+    onReact(key, pack);
     if (!spam && !inline) setPanel(null);
     setCooling(true);
     setTimeout(() => setCooling(false), spam ? 250 : 1200);
   };
   const toggle = (next) => setPanel((cur) => (cur === next && !inline ? null : next));
+  const catalogEmotes = emotes.some((e) => e.pack);
   return (
     <div className={`reactions${panel ? ' open' : ''}${inline ? ' inline' : ''}`}>
       <div className="reactions-toggles">
@@ -846,9 +847,9 @@ export function ReactionBar({ onReact, spam = false, emotes = [], inline = false
         </div>
       )}
       {panel === 'emotes' && (
-        <div className="stickers emote-stickers">
+        <div className={`stickers emote-stickers${catalogEmotes ? ' catalog' : ''}`}>
           {emotes.map((e) => (
-            <button key={e.key} className="sticker emote" disabled={cooling} title={e.hint} onClick={() => send(e.key)}>
+            <button key={`${e.pack || 'equipped'}:${e.key}`} className="sticker emote" disabled={cooling} title={e.packName ? `${e.hint} · ${e.packName}` : e.hint} onClick={() => send(e.key, e.pack)}>
               <EmoteGlyph emote={e} />
             </button>
           ))}
@@ -1383,7 +1384,8 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
   const canAway = !local && mySeat >= 0 && game.phase !== 'over';
   const me = mySeat >= 0 ? seats[mySeat] : (room.spectators || []).find((p) => p.id === playerId);
   const spam = isAdmin || (me?.tags || []).some((tag) => tag === 'beta' || tag === 'dev');
-  const watchEmotes = !local && mySeat < 0 && spam && game.phase !== 'over' && emotesOf(me).length > 0;
+  const spectatingEmotes = isAdmin ? ALL_EMOTES : emotesOf(me);
+  const watchEmotes = !local && mySeat < 0 && spam && game.phase !== 'over' && spectatingEmotes.length > 0;
   const feed = (docked) => (
     <Feed
       entries={entries}
@@ -1551,9 +1553,9 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
               inline
               spam={spam}
               emotesOnly={mySeat < 0}
-              emotes={emotesOf(me)}
-              onReact={(key) => {
-                onAction('game:react', { key });
+              emotes={mySeat < 0 ? spectatingEmotes : emotesOf(me)}
+              onReact={(key, pack) => {
+                onAction('game:react', { key, pack });
                 if (!spam) closeSheet();
               }}
             />
@@ -1612,7 +1614,7 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
             </button>
           )}
           {!local && mySeat >= 0 && <ReactionBar collapse={showOver} spam={spam} emotes={emotesOf(seats[mySeat])} onReact={(key) => onAction('game:react', { key })} />}
-          {watchEmotes && <ReactionBar spam emotesOnly emotes={emotesOf(me)} onReact={(key) => onAction('game:react', { key })} />}
+          {watchEmotes && <ReactionBar spam emotesOnly emotes={spectatingEmotes} onReact={(key, pack) => onAction('game:react', { key, pack })} />}
         </div>
       </div>
 
