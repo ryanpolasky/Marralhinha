@@ -277,6 +277,24 @@ export function varReplay(t) {
   return { u: freeze, pass: 'freeze', fade };
 }
 
+// The broadcast camera on the monitor: side-on to the last leg from outside the board, pushing in from wide (0) to tight on the contact (1)
+export function varFeedShot(geo, k) {
+  const { pts, hit } = geo;
+  const [px, pz] = pts[pts.length - 2];
+  const len = Math.hypot(hit[0] - px, hit[1] - pz) || 1;
+  const d = [(hit[0] - px) / len, (hit[1] - pz) / len];
+  const out = (side) => Math.hypot(hit[0] - d[1] * side, hit[1] + d[0] * side);
+  const side = out(1) >= out(-1) ? 1 : -1;
+  const n = [-d[1] * side, d[0] * side];
+  const back = 2.2 - 1.1 * k;
+  const wide = 3.6 - 1.7 * k;
+  const lead = 0.7 * (1 - k);
+  return {
+    eye: [hit[0] - d[0] * back + n[0] * wide, 2.6 - 1.2 * k, hit[1] - d[1] * back + n[1] * wide],
+    look: [hit[0] - d[0] * lead, 0.35, hit[1] - d[1] * lead],
+  };
+}
+
 export function varGhosts(geo, u) {
   const { pts, hit, home } = geo;
   const legs = pts.length - 1;

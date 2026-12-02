@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { fx } from './fx';
 import { MARBLE_GEO, MARBLE_R } from './marbleGeometry';
 import { TABLE_Y } from './Board';
 import { makeCanvas } from './textures';
+import { screenTarget } from './ufoWarm';
 import { SEAT_COLORS } from '../game/geometry';
 import { clamp01 } from '../game/hits';
-import { VAR, stuntClock, varGeo, varGhosts, varReplay } from '../game/stunts';
+import { VAR, stuntClock, varFeedShot, varGeo, varGhosts, varReplay } from '../game/stunts';
 
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -21,8 +22,10 @@ const BEZEL = new THREE.MeshStandardMaterial({ color: '#15171b', roughness: 0.4,
 const SCREEN_W = 1.5;
 const SCREEN_H = 0.94;
 const SCREEN_Y = 1.45;
+const FOOTAGE_S = 2.4;
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
 
 function ghostMaterial(color) {
   return new THREE.ShaderMaterial({
@@ -67,60 +70,47 @@ function refTexture() {
   return tex;
 }
 
-// The monitor shows its own little top-down cut of the same footage
-function drawScreen(ctx, geo, ghosts, state, tint, victimTint, t) {
+// Broadcast furniture over the live feed: scanlines, the VAR bug and timecode, a ring on the contact, and the verdict card
+function drawOverlay(ctx, state, t, ring) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
-  ctx.fillStyle = '#04121a';
-  ctx.fillRect(0, 0, W, H);
-  if (state === 'off') return;
-  const all = [...geo.pts, geo.home];
-  const xs = all.map((p) => p[0]);
-  const zs = all.map((p) => p[1]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-  const span = Math.max(4, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) * 1.25;
-  const k = Math.min(W, H - 40) / span;
-  const px = (x, z) => [W / 2 + (x - cx) * k, H / 2 + 8 + (z - cz) * k];
+  ctx.clearRect(0, 0, W, H);
+  if (state !== 'play') {
+    ctx.fillStyle = '#04121a';
+    ctx.fillRect(0, 0, W, H);
+  }
   if (state === 'verdict') {
     ctx.fillStyle = '#e9f6ff';
     ctx.font = 'bold 30px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('CAPTURE', W / 2, H / 2 - 6);
     ctx.fillText('STANDS', W / 2, H / 2 + 30);
-  } else {
-    ctx.strokeStyle = 'rgba(120, 220, 255, 0.35)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    geo.pts.forEach(([x, z], i) => (i ? ctx.lineTo(...px(x, z)) : ctx.moveTo(...px(x, z))));
-    ctx.stroke();
-    const dot = ([x, , z], color) => {
-      ctx.fillStyle = color;
+  }
+  if (state === 'play') {
+    const glow = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.7);
+    glow.addColorStop(0, 'rgba(40, 120, 150, 0.08)');
+    glow.addColorStop(1, 'rgba(0, 10, 20, 0.6)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    if (ring) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(...px(x, z), 9, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    if (ghosts) {
-      dot(ghosts.victim, victimTint);
-      dot(ghosts.attacker, tint);
-      if (ghosts.contact) {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(...px(geo.hit[0], geo.hit[1]), 20, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.arc(ring[0] * W, ring[1] * H, H * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
   for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
+  ctx.fillStyle = 'rgba(4, 18, 26, 0.75)';
+  ctx.fillRect(0, 0, W, 30);
   ctx.fillStyle = '#e9f6ff';
   ctx.font = 'bold 16px Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('VAR', 10, 22);
+  ctx.fillText('VAR', 10, 21);
   ctx.textAlign = 'right';
   const frames = Math.floor(t * 25) % 25;
-  ctx.fillText(state === 'verdict' ? 'FINAL' : `00:${String(Math.floor(t) % 60).padStart(2, '0')}:${String(frames).padStart(2, '0')}`, W - 10, 22);
+  ctx.fillText(state === 'verdict' ? 'FINAL' : `00:${String(Math.floor(t) % 60).padStart(2, '0')}:${String(frames).padStart(2, '0')}`, W - 10, 21);
 }
 
 export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
@@ -137,18 +127,32 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
   const victimTint = colors[stunt.move.capture.seat]?.main || '#7fd8ff';
   const mats = useMemo(() => TRAIL.flatMap(() => [ghostMaterial(tint), ghostMaterial(victimTint)]), [tint, victimTint]);
   const stripes = useMemo(() => new THREE.MeshStandardMaterial({ map: refTexture(), roughness: 0.35 }), []);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const screen = useMemo(() => {
-    const [canvas, ctx] = makeCanvas(256, 160);
+    const [canvas, ctx] = makeCanvas(400, 250);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    return { ctx, tex, mat: new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), key: null };
+    const feed = screenTarget(400, 250);
+    return {
+      ctx,
+      tex,
+      feed,
+      cam: new THREE.PerspectiveCamera(34, SCREEN_W / SCREEN_H, 0.1, 120),
+      mat: new THREE.MeshBasicMaterial({ map: feed.texture, toneMapped: false }),
+      over: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
+      key: null,
+      tick: 0,
+    };
   }, []);
   useEffect(() => () => {
     mats.forEach((m) => m.dispose());
     stripes.map.dispose();
     stripes.dispose();
     screen.tex.dispose();
+    screen.feed.dispose();
     screen.mat.dispose();
+    screen.over.dispose();
   }, [mats, stripes, screen]);
   useEffect(() => () => {
     if (held.current) fx.emit('unfocus');
@@ -241,11 +245,38 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
     });
 
     const state = t < VAR.replay - 0.3 ? 'off' : t >= VAR.verdict ? 'verdict' : 'play';
-    const frame = rp ? Math.round(rp.u * 200) : -1;
-    const key = `${state}:${frame}:${Math.floor(t * 12)}`;
-    if (key !== screen.key) {
+    const clip = rp ? rp.u * FOOTAGE_S : 0;
+    let ring = null;
+    if (state === 'play' && screen.tick++ % 2 === 0) {
+      // Film the ghosts from the broadcast camera, with the ref and his cart kept out of shot
+      const shot = varFeedShot(geo, easeInOut(clamp01((t - VAR.pass2) / (VAR.frozen - VAR.pass2))));
+      const { cam } = screen;
+      root.current.localToWorld(cam.position.set(shot.eye[0], shot.eye[1], shot.eye[2]));
+      cam.lookAt(root.current.localToWorld(_c.set(shot.look[0], shot.look[1], shot.look[2])));
+      cam.updateMatrixWorld();
+      monitor.current.visible = false;
+      ref.current.visible = false;
+      const previous = gl.getRenderTarget();
+      const shadows = gl.shadowMap.autoUpdate;
+      gl.shadowMap.autoUpdate = false;
+      try {
+        gl.setRenderTarget(screen.feed);
+        gl.render(scene, cam);
+      } finally {
+        gl.setRenderTarget(previous);
+        gl.shadowMap.autoUpdate = shadows;
+        monitor.current.visible = true;
+        ref.current.visible = true;
+      }
+      if (rp && varGhosts(geo, rp.u).contact) {
+        root.current.localToWorld(_c.set(geo.hit[0], 0.07 + MARBLE_R, geo.hit[1])).project(cam);
+        ring = [(_c.x + 1) / 2, (1 - _c.y) / 2];
+      }
+    }
+    const key = `${state}:${Math.floor(t * 12)}:${ring ? 'ring' : ''}`;
+    if (key !== screen.key && (state !== 'play' || screen.tick % 2 === 1)) {
       screen.key = key;
-      drawScreen(screen.ctx, geo, rp && varGhosts(geo, rp.u), state, tint, victimTint, Math.max(0, t - VAR.replay) * (rp?.pass === 2 ? 0.1 : 0.25));
+      drawOverlay(screen.ctx, state, clip, ring);
       screen.tex.needsUpdate = true;
     }
   });
@@ -262,11 +293,14 @@ export function VarFx({ stunt, layout, colors = SEAT_COLORS }) {
         {[[-0.36, -0.24], [0.36, -0.24], [-0.36, 0.24], [0.36, 0.24]].map(([x, z]) => (
           <mesh key={`${x}${z}`} geometry={WHEEL_GEO} material={RUBBER} position={[x, 0.09, z]} rotation-z={Math.PI / 2} />
         ))}
-        <mesh geometry={POLE_GEO} material={CART} position={[0, 0.72, -0.1]} castShadow />
+        <mesh geometry={POLE_GEO} material={CART} position={[0, 0.72, -0.22]} castShadow />
         <mesh material={BEZEL} position={[0, SCREEN_Y, -0.12]} castShadow>
           <boxGeometry args={[SCREEN_W + 0.14, SCREEN_H + 0.14, 0.1]} />
         </mesh>
         <mesh material={screen.mat} position={[0, SCREEN_Y, -0.065]}>
+          <planeGeometry args={[SCREEN_W, SCREEN_H]} />
+        </mesh>
+        <mesh material={screen.over} position={[0, SCREEN_Y, -0.062]} renderOrder={6}>
           <planeGeometry args={[SCREEN_W, SCREEN_H]} />
         </mesh>
       </group>

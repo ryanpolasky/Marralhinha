@@ -1,7 +1,7 @@
 import shared from '../shared/stunts';
 import { computeAwards } from './fun';
 import { layoutFor, positionIn } from './geometry';
-import { UFO, UFO_SCRIPT, VAR, boardCrossSDF, dishSDF, varGeo, varGhosts, varReplay, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
+import { UFO, UFO_SCRIPT, VAR, boardCrossSDF, dishSDF, varFeedShot, varGeo, varGhosts, varReplay, boardSurfaceY, knockOffset, rockyKnocks, rockyPose, rockyTiming, ufoPhase, ufoSway, ufoTalking } from './stunts';
 
 test('a Rocky run leaves its spot, finishes on the deepest free home slot, and celebrates there until cut', () => {
   const layout = layoutFor('classic');
@@ -172,4 +172,15 @@ test('VAR parks the ref and monitor on open table beside the capture, and the gh
   const landed = varGhosts(geo, 1).victim;
   expect([landed[0], landed[2]]).toEqual(geo.home);
   expect(varReplay(VAR.verdict + 1.1)).toBeNull();
+});
+
+test('the VAR feed camera films the last leg side-on from outside the board and pushes in on the contact', () => {
+  const geo = varGeo({ id: 'feed', seat: 0, marble: 0, move: { from: { zone: 'track', idx: 3 }, to: { zone: 'track', idx: 5 }, path: [{ zone: 'track', idx: 4 }, { zone: 'track', idx: 5 }], capture: { seat: 1, marble: 0 } } }, layoutFor('classic'));
+  const far = (shot) => Math.hypot(shot.eye[0] - geo.hit[0], shot.eye[1], shot.eye[2] - geo.hit[1]);
+  const wide = varFeedShot(geo, 0);
+  const tight = varFeedShot(geo, 1);
+  expect(Math.hypot(wide.eye[0], wide.eye[2])).toBeGreaterThan(Math.hypot(...geo.hit));
+  expect(far(tight)).toBeLessThan(far(wide));
+  expect(tight.look).toEqual([geo.hit[0], 0.35, geo.hit[1]]);
+  expect(tight.eye[1]).toBeGreaterThan(1);
 });
