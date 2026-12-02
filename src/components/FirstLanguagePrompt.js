@@ -4,11 +4,12 @@ import { updateSettings, useSettings } from '../game/settings';
 import { detectLanguage, LANGUAGE_OPTIONS, translate } from '../i18n';
 import { Check, Close } from './Icons';
 
-function finish(language) {
+function finish(language, notify) {
   updateSettings(language ? { language, languagePromptSeen: true } : { languagePromptSeen: true });
+  if (language && language !== 'en') notify?.(translate(language, 'This language was auto-translated — please report any weird translations in Report & ideas.'));
 }
 
-export default function FirstLanguagePrompt({ locale }) {
+export default function FirstLanguagePrompt({ locale, notify }) {
   const { language, languagePromptSeen } = useSettings();
   const title = useId();
   const panel = useRef(null);
@@ -51,7 +52,7 @@ export default function FirstLanguagePrompt({ locale }) {
         <ul className="first-language-options">
           {Object.entries(LANGUAGE_OPTIONS).map(([code, name]) => (
             <li key={code}>
-              <button type="button" className={detected === code ? 'detected' : undefined} onClick={() => finish(code)}>
+              <button type="button" className={detected === code ? 'detected' : undefined} onClick={() => finish(code, notify)}>
                 <span lang={code}>{name}</span>
                 {detected === code && <span className="first-language-detected"><Check />{t('Detected')}</span>}
               </button>
