@@ -3229,8 +3229,11 @@ body.stunt-flashed .scene-layer {
 }
 
 .stickers.emote-stickers.catalog {
-  grid-template-columns: repeat(6, auto);
+  width: min(400px, calc(100vw - 28px));
+  box-sizing: border-box;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
   max-height: min(58vh, 430px);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

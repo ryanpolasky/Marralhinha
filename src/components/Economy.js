@@ -122,7 +122,7 @@ export const TagBadges = ({ tags, badges, small, full = false }) =>
 
 export function EmoteGlyph({ emote }) {
   if (!emote) return null;
-  return emote.img ? <img className="emote-glyph" src={emote.img} alt={emote.hint || ''} draggable={false} loading="lazy" decoding="async" /> : <span className="emote-glyph">{emote.emoji}</span>;
+  return emote.img ? <img className="emote-glyph" src={emote.img} alt={emote.hint || ''} draggable={false} /> : <span className="emote-glyph">{emote.emoji}</span>;
 }
 
 const preloaded = new Set();
