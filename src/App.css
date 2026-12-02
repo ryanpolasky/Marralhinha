@@ -5445,8 +5445,9 @@ img.emote-glyph {
 .thumb-pips {
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 25% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 75% 75%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 50% 50%, var(--pip) 0 9%, transparent 10%),
-    radial-gradient(circle at 75% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 25% 75%, var(--pip) 0 9%, transparent 10%);
+  background: radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 22% / 16% 16% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 78% / 16% 16% no-repeat,
+    radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 50% 50% / 16% 16% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 22% / 16% 16% no-repeat,
+    radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 78% / 16% 16% no-repeat;
 }
 
 .thumb-dice.skin-ebony {
@@ -5491,8 +5492,9 @@ img.emote-glyph {
   --pip: #7289da;
 }
 .thumb-dice.skin-ping .thumb-pips {
-  background: radial-gradient(circle at 25% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 75% 75%, var(--pip) 0 9%, transparent 10%),
-    radial-gradient(circle at 75% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 25% 75%, var(--pip) 0 9%, transparent 10%), url('./assets/discord-ping.png') center / 42% no-repeat;
+  background: radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 22% / 16% 16% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 78% / 16% 16% no-repeat,
+    radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 22% / 16% 16% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 78% / 16% 16% no-repeat,
+    url('./assets/discord-ping.png') center / 26% no-repeat;
 }
 
 .thumb.thumb-nameplate {
@@ -10414,8 +10416,9 @@ textarea.report-text {
 }
 
 .thumb-dice.skin-defuse .thumb-pips {
-  background: linear-gradient(#ff3a2e 0 0) 50% 5% / 34% 6% no-repeat, radial-gradient(circle at 25% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 75% 75%, var(--pip) 0 9%, transparent 10%),
-    radial-gradient(circle at 50% 50%, #cf2f28 0 9%, transparent 10%), radial-gradient(circle at 75% 25%, var(--pip) 0 9%, transparent 10%), radial-gradient(circle at 25% 75%, var(--pip) 0 9%, transparent 10%);
+  background: linear-gradient(#ff3a2e 0 0) 50% 5% / 34% 6% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 22% / 16% 16% no-repeat,
+    radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 78% / 16% 16% no-repeat, radial-gradient(circle, #cf2f28 0 55%, transparent 65%) 50% 50% / 16% 16% no-repeat,
+    radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 78% 22% / 16% 16% no-repeat, radial-gradient(circle, var(--pip) 0 55%, transparent 65%) 22% 78% / 16% 16% no-repeat;
 }
 
 .thumb-fx.skin-defuse {
@@ -12437,11 +12440,9 @@ body {
   box-shadow: inset 0 0 0 2px #746750;
 }
 .thumb-dice.skin-unlucky {
-  --face: radial-gradient(circle at 18% 20%, #fbfdff 0 3px, rgba(152, 183, 195, 0.4) 4px, transparent 5px),
-    radial-gradient(circle at 70% 26%, #fbfdff 0 3px, rgba(152, 183, 195, 0.4) 4px, transparent 5px),
-    radial-gradient(circle at 52% 70%, #fbfdff 0 3px, rgba(152, 183, 195, 0.4) 4px, transparent 5px), rgba(198, 220, 229, 0.76);
+  --face: linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(177, 211, 224, 0.24) 42%, rgba(75, 103, 117, 0.32));
   --pip: #f8fbfc;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255,255,255,0.7);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 1.5px rgba(255, 255, 255, 0.78), inset 6px 7px 10px rgba(255, 255, 255, 0.24), inset -8px -10px 13px rgba(35, 59, 72, 0.3);
 }
 .thumb-fx.skin-unlucky { --fx: #9ba5a8; --fx2: #d2e0e6; --fx-bg: #302f2a; }
 .thumb-trail.skin-unlucky { --t1: #8fc8db; --t2: #d8f3fa; --t-bg: #615847; }
