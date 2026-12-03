@@ -3,9 +3,14 @@ import { getSettings, onSettingsChange } from './settings';
 const MUSIC_GAIN = 0.5;
 const NORMAL_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha.mp3`;
 const CHRISTMAS_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha-christmas.mp3`;
+const BOARD_TRACKS = {
+  'board.wellspring': `${process.env.PUBLIC_URL || ''}/audio/marralhinha-wellspring.mp3`,
+  'board.blitz': `${process.env.PUBLIC_URL || ''}/audio/marralhinha-blitz.mp3`,
+};
 
 let track = null;
 let christmas = false;
+let board = null;
 let source = null;
 let hidden = false;
 let duck = 1;
@@ -32,6 +37,8 @@ function applySettings() {
   applyPlayback();
 }
 
+const currentTrack = () => BOARD_TRACKS[board] || (christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
+
 function selectTrack(next) {
   if (!track || source === next) return;
   source = next;
@@ -42,7 +49,14 @@ function selectTrack(next) {
 export function setChristmasMusic(enabled) {
   if (christmas === enabled) return;
   christmas = enabled;
-  selectTrack(christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
+  selectTrack(currentTrack());
+}
+
+export function setBoardMusic(itemId) {
+  const next = BOARD_TRACKS[itemId] ? itemId : null;
+  if (board === next) return;
+  board = next;
+  selectTrack(currentTrack());
 }
 
 function fadeTo(volume, ms) {
@@ -92,9 +106,10 @@ export function startMusic() {
   track.preload = 'auto';
   track.volume = targetVolume();
   track.addEventListener('error', () => {
-    if (track.error && source === CHRISTMAS_TRACK) selectTrack(NORMAL_TRACK);
+    if (!track.error || source === NORMAL_TRACK) return;
+    selectTrack(source === CHRISTMAS_TRACK ? NORMAL_TRACK : christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
   });
-  selectTrack(christmas ? CHRISTMAS_TRACK : NORMAL_TRACK);
+  selectTrack(currentTrack());
   onSettingsChange(applySettings);
   document.addEventListener('visibilitychange', () => {
     hidden = document.hidden;

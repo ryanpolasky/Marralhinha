@@ -1,5 +1,7 @@
 const NORMAL = '/audio/marralhinha.mp3';
 const CHRISTMAS = '/audio/marralhinha-christmas.mp3';
+const WELLSPRING = '/audio/marralhinha-wellspring.mp3';
+const BLITZ = '/audio/marralhinha-blitz.mp3';
 
 const audioInstances = [];
 const originalAudio = global.Audio;
@@ -78,6 +80,27 @@ test('seasonal selection is gesture gated, falls back on a missing asset, and re
   expect(player.path).toBe(NORMAL);
   music.setChristmasMusic(false);
   music.setChristmasMusic(true);
+  expect(player.path).toBe(CHRISTMAS);
+  music.setChristmasMusic(false);
+  expect(player.path).toBe(NORMAL);
+});
+
+test('board music wins over seasonal music and follows live board swaps', () => {
+  music.setChristmasMusic(true);
+  const player = startPlayer();
+  expect(player.path).toBe(CHRISTMAS);
+  music.setBoardMusic('board.wellspring');
+  expect(player.path).toBe(WELLSPRING);
+  music.setChristmasMusic(false);
+  expect(player.path).toBe(WELLSPRING);
+  music.setBoardMusic('board.blitz');
+  expect(player.path).toBe(BLITZ);
+  music.setChristmasMusic(true);
+  expect(player.path).toBe(BLITZ);
+  music.setBoardMusic('board.oak');
+  expect(player.path).toBe(CHRISTMAS);
+  music.setBoardMusic('board.wellspring');
+  music.setBoardMusic(null);
   expect(player.path).toBe(CHRISTMAS);
   music.setChristmasMusic(false);
   expect(player.path).toBe(NORMAL);

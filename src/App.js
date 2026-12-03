@@ -10,7 +10,7 @@ import { getSettings, updateSettings, useSettings } from './game/settings';
 import { LocaleContext, translate, useLanguage } from './i18n';
 import PingMenu from './components/PingMenu';
 import Toast from './components/Toast';
-import { setChristmasMusic, startMusic } from './game/music';
+import { setBoardMusic, setChristmasMusic, startMusic } from './game/music';
 import { useChristmasEnabled } from './game/christmas';
 import { CURRENCY } from './game/catalog';
 import { warmBoardSkin } from './game/skinWarm';
@@ -595,6 +595,8 @@ const App = () => {
   // A Dev's mid-game pick wins over the starter's board
   const tableBoard = game?.boardOverride || (game && game.boardSeat !== null && boardRevealed ? view.seats[game.boardSeat]?.cosmetics?.board : null);
   const boardSkinId = tableBoard || account?.equipped?.board;
+  const musicBoard = game && (boardRevealed || game.boardOverride) ? tableBoard : null;
+  useEffect(() => setBoardMusic(musicBoard), [musicBoard]);
   // The dev kit takes a seated dev's color, mine first; red when no dev is playing
   const devSeats = inRoom ? [0, 1, 2, 3].filter((s) => view.seats[s]?.tags?.includes('dev')) : [];
   const devSeat = devSeats.includes(mySeat) ? mySeat : devSeats[0] ?? -1;
