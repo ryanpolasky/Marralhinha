@@ -350,6 +350,36 @@ test('a results screen with one tab still connected closes after sitting idle', 
   assert.strictEqual(room.isAbandoned(now + 60 * 60 * 1000), false, 'a live game with someone connected stays open');
 });
 
+test('an untouched results tab still closes through reconnects and profile pushes', () => {
+  const manager = new RoomManager({ onChange: () => {} });
+  const room = manager.create();
+  ['u1', 'u2'].forEach((u, i) => {
+    room.join({ userId: u, name: `P${i}` });
+    room.attach(u, `s${i}`);
+  });
+  room.start('u1');
+  room.game.phase = 'over';
+  room.game.winners = [0];
+  room.changed();
+  const ended = Date.now();
+  assert.ok(room.lastActive >= ended - 50, 'the game ending starts the results clock');
+  room.lastActive = ended - 11 * 60 * 1000;
+  room.detach('u1', 's0');
+  room.join({ userId: 'u1', name: 'P0' });
+  room.attach('u1', 's9');
+  room.updateUser({ userId: 'u1', name: 'P0 again' });
+  room.thanksClock('u1', false, 's9');
+  room.join({ userId: 'w1', name: 'Watcher' });
+  room.attach('w1', 'w0');
+  room.detach('w1', 'w0');
+  room.join({ userId: 'w1', name: 'Watcher' });
+  room.attach('w1', 'w1');
+  room.changed();
+  assert.strictEqual(room.isAbandoned(), true);
+  room.rematch('u1');
+  assert.strictEqual(room.isAbandoned(), false, 'heading back to the lobby is activity');
+});
+
 test('quick play rooms with nobody connected are swept after minutes, other rooms keep their grace', () => {
   const manager = new RoomManager({ onChange: () => {} });
   const make = (options) => {

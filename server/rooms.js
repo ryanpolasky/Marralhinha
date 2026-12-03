@@ -243,7 +243,6 @@ class Room {
   // `spectate` joins as a watcher even when a lobby seat is free (used by the admin "spectate" button)
   // `prefer` is the player's favourite colour (seat 0-3): used when it's free, otherwise the usual order
   join(info, { spectate = false, prefer = null } = {}) {
-    this.touch();
     const existing = this.findByUser(info.userId);
     if (existing) {
       Object.assign(existing.player, { name: info.name, avatar: info.avatar, cosmetics: info.cosmetics, level: info.level, tags: info.tags, badges: info.badges, painterColor: info.painterColor });
@@ -259,10 +258,12 @@ class Room {
     const seat = this.game || spectate ? undefined : (favourite ?? SEAT_ORDER.find((s) => !this.seats[s]));
     if (seat === undefined && this.spectators.size >= 32) throw new UserError('That room is full, including spectators');
     const player = { id: newId(), ...info, isBot: false, connected: false, sockets: new Set(), clients: new Map(), blitz: false, goneAt: Date.now() };
+    // Spectators drop out of the room on disconnect, so their rejoin can't tell a reconnect from a new arrival
     if (seat === undefined) this.spectators.set(info.userId, player);
     else {
       this.seats[seat] = player;
       if (!this.hostId) this.setHost(player);
+      this.touch();
     }
     return player;
   }
@@ -290,7 +291,6 @@ class Room {
       if (host && !host.isBot && !host.connected) this.scheduleHostHandoff();
       else if (!host && this.seats.includes(player)) this.setHost(player);
     }
-    this.touch();
     this.changed();
   }
 
@@ -1202,11 +1202,16 @@ class Room {
         }
       });
     }
-    this.touch();
     this.maybeFireDiceStorm();
     this.updatePause();
     this.fastFinish();
     this.scheduleAutoplay();
+    // Reconnects, profile pushes and timers aren't activity, but a game starting or ending is
+    const stage = !this.game ? 'lobby' : this.game.phase === 'over' ? 'over' : 'playing';
+    if (stage !== this.stage) {
+      this.stage = stage;
+      this.touch();
+    }
     this.hooks.onChange(this);
   }
 

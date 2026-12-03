@@ -22,6 +22,8 @@ const { renderRoomPngQueued } = require('./ogqueue');
 
 const PORT = Number(process.env.PORT) || 3001;
 const ROOMS_FILE = process.env.ROOMS_SNAPSHOT_PATH || path.join(path.dirname(path.resolve(DB_FILE)), 'rooms-snapshot.json');
+// Fired by the client on its own (popups, stunt preloads), so they don't count as someone being at the table
+const PASSIVE_EVENTS = new Set(['game:thanksClock', 'game:stuntWarm']);
 const BUILD_DIR = path.join(__dirname, '..', 'build');
 const allowedOrigins = process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim()) : null;
 const isAllowedOrigin = (origin) => (allowedOrigins ? allowedOrigins.includes(origin) : process.env.NODE_ENV !== 'production');
@@ -349,7 +351,9 @@ io.on('connection', (socket) => {
     socket.on(event, (payload, ack) => {
       const reply = typeof ack === 'function' ? ack : () => {};
       try {
-        reply({ ok: true, ...(fn(payload && typeof payload === 'object' ? payload : {}) || {}) });
+        const result = fn(payload && typeof payload === 'object' ? payload : {}) || {};
+        if (/^(lobby|game):/.test(event) && !PASSIVE_EVENTS.has(event)) rooms.rooms.get(socket.data.code)?.touch();
+        reply({ ok: true, ...result });
       } catch (err) {
         if (!(err instanceof UserError)) console.error(`[${event}]`, err);
         reply({ ok: false, error: err instanceof UserError ? err.message : 'Something went wrong' });
