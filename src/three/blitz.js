@@ -53,7 +53,7 @@ export function blitzBoard(layout) {
   const deck = deckCanvas(layout);
   const turn = { value: new THREE.Color(TURN_IDLE[0]) };
   return {
-    canvas: deck, repeat: BOARD_R, pixel: true, pixelSeats: true,
+    canvas: deck, repeat: BOARD_R, pixel: true, pixelSeats: true, nes: true,
     side: BLITZ.side, dish: BLITZ.deck, dishSide: BLITZ.side, cup: BLITZ.hole, core: '#000000',
     feltCanvas: backdropCanvas(BACKDROP),
     dishCanvas: deck, dishRepeat: BOARD_R,
