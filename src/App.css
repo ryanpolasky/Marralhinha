@@ -12755,6 +12755,72 @@ body {
   --t1: #f4f2ee;
   --t2: #c9c5bf;
 }
+.thumb.skin-wellspring {
+  --well-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0354b' d='M2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h5v1H0zM1 3h3v1H1zM2 4h1v1H2z'/%3E%3Cpath fill='%23f4efe6' d='M2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+}
+.thumb-marble.skin-wellspring {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(42.86% 0, 57.14% 0, 57.14% 14.29%, 71.43% 14.29%, 71.43% 28.57%, 85.71% 28.57%, 85.71% 42.86%, 100% 42.86%, 100% 57.14%, 85.71% 57.14%, 85.71% 71.43%, 71.43% 71.43%, 71.43% 85.71%, 57.14% 85.71%, 57.14% 100%, 42.86% 100%, 42.86% 85.71%, 28.57% 85.71%, 28.57% 71.43%, 14.29% 71.43%, 14.29% 57.14%, 0 57.14%, 0 42.86%, 14.29% 42.86%, 14.29% 28.57%, 28.57% 28.57%, 28.57% 14.29%, 42.86% 14.29%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0 10%, transparent 10%),
+    linear-gradient(90deg, transparent 0 48%, rgba(244, 239, 230, 0.28) 48% 52%, transparent 52%),
+    linear-gradient(0deg, transparent 0 39%, rgba(7, 7, 10, 0.26) 39% 42%, transparent 42%),
+    linear-gradient(135deg, var(--seat-light) 0 20%, var(--seat) 20% 62%, var(--seat-dark) 62%);
+  box-shadow: none;
+  filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.45));
+}
+.thumb-marble.skin-wellspring::before {
+  content: '';
+  position: absolute;
+  left: 34px;
+  top: 10px;
+  width: 3px;
+  height: 3px;
+  background: #f4efe6;
+  box-shadow: -3px 3px 0 #f4efe6, 0 3px 0 #f4efe6, 3px 3px 0 #f4efe6, 0 6px 0 #f4efe6;
+}
+.thumb-board.skin-wellspring {
+  background: url('./assets/wellspring-board-thumb.png') center / 100% 100% no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.thumb-dice.skin-wellspring {
+  --face: #07070a;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 3px #2b2a35, inset 0 0 0 4px #514c59, 0 5px 0 rgba(0, 0, 0, 0.3), 0 8px 14px rgba(0, 0, 0, 0.35);
+}
+.thumb-dice.skin-wellspring .thumb-pips {
+  background-image: var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem);
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+  background-position: 22% 22%, 78% 22%, 50% 50%, 22% 78%, 78% 78%;
+  image-rendering: pixelated;
+}
+.thumb-fx.skin-wellspring {
+  background: url('./assets/wellspring-fx-thumb.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.thumb-fx.skin-wellspring::before,
+.thumb-fx.skin-wellspring::after {
+  content: none;
+}
+.thumb-trail.skin-wellspring {
+  background: url('./assets/wellspring-trail-thumb.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.thumb-trail.skin-wellspring::before,
+.thumb-trail.skin-wellspring::after {
+  content: none;
+}
+.thumb-nameplate.skin-wellspring .plate {
+  padding: 0;
+  overflow: hidden;
+}
+.thumb-nameplate.skin-wellspring .wellspring-name {
+  flex: none;
+  line-height: 15px;
+  text-align: center;
+}
 .plate-wellspring {
   --plate-ink: #f4efe6;
   color: #f4efe6 !important;
