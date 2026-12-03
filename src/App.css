@@ -12293,10 +12293,7 @@ body {
 .locker-unobtainable > summary:hover { color: var(--ink); }
 .locker-sets > summary { color: #ffb43c; }
 
-.locker-sets-grid { display: flex; gap: 10px; padding: 4px 4px 10px; overflow-x: auto; }
-
-.locker-sets-grid .item-card { flex: 0 0 132px; }
-
+.locker-sets-grid,
 .locker-unobtainable-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding-top: 4px; }
 
 @media (max-width: 720px) {
@@ -12304,8 +12301,8 @@ body {
 }
 
 @media (max-width: 560px) {
+  .locker-sets-grid,
   .locker-unobtainable-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-  .locker-sets-grid .item-card { flex-basis: 118px; }
 }
 
 .item-note { font-style: italic; }
