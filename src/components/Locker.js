@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SLOTS, SLOT_KEYS, ITEMS, TAGS, VISIBLE_TAG_KEYS, itemsForSlot, canUse, collectible, unobtainable, SETS } from '../game/catalog';
 import { SEAT_COLORS } from '../game/geometry';
-import { ItemCard, PreviewStage, RarityTag, TagBadge, visibleTags } from './Economy';
+import { ItemCard, MusicBadge, PreviewStage, RarityTag, TagBadge, visibleTags } from './Economy';
 import { warmBoardSkin } from '../game/skinWarm';
 import { Close } from './Icons';
 import { useT } from '../i18n';
@@ -115,7 +115,10 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                 )}
                 <div className="locker-item-info">
                   <RarityTag item={item} />
-                  <h3>{item.name}</h3>
+                  <h3>
+                    {item.name}
+                    {item.music && <MusicBadge />}
+                  </h3>
                   <p className="muted">{t(item.desc)}</p>
                   {item.note && <p className="muted item-note">{item.note}</p>}
                   {owns(item.id) ? (
