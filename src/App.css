@@ -12793,17 +12793,17 @@ body {
   position: absolute;
   inset: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle, #07070a 0 32%, #17151e 33% 38%, #494650 39% 47%, #716c69 48% 55%, #aaa499 56% 61%, transparent 62%);
+  background: radial-gradient(circle, #07070a 0 42%, #17151e 43% 48%, #494650 49% 55%, #716c69 56% 61%, #aaa499 62% 66%, transparent 67%);
   box-shadow: 0 0 0 1px #07070a;
 }
 .thumb-board.skin-wellspring::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: var(--well-gem), var(--well-gem), var(--well-gem);
+  background-image: var(--well-gem), var(--well-gem);
   background-repeat: no-repeat;
-  background-size: 7px 7px, 5px 5px, 4px 4px;
-  background-position: 26px 24px, 33px 30px, 23px 31px;
+  background-size: 5px 5px, 3px 3px;
+  background-position: 27px 25px, 29px 31px;
   image-rendering: pixelated;
 }
 .thumb-dice.skin-wellspring {
@@ -12827,10 +12827,10 @@ body {
   border-radius: 0;
   -webkit-mask: none;
   mask: none;
-  background-image: var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem);
+  background-image: var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem);
   background-repeat: no-repeat;
-  background-size: 8px 8px, 6px 6px, 7px 7px, 5px 5px, 6px 6px;
-  background-position: 8px 9px, 34px 8px, 38px 32px, 12px 35px, 24px 5px;
+  background-size: 6px 6px;
+  background-position: 11px 11px, 33px 11px, 11px 33px, 33px 33px, 22px 7px, 22px 37px;
   image-rendering: pixelated;
 }
 .thumb-fx.skin-wellspring::after {
@@ -12845,25 +12845,25 @@ body {
   background: radial-gradient(circle, #17151e 0 24%, #07070a 72%);
 }
 .thumb-trail.skin-wellspring::before {
-  left: 9%;
+  left: 8%;
   top: 61%;
-  width: 62%;
+  width: 68%;
   height: 4px;
   border-radius: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 3px, var(--seat) 3px 6px);
+  background: repeating-linear-gradient(90deg, transparent 0 2px, var(--seat) 2px 5px);
 }
 .thumb-trail.skin-wellspring::after {
-  left: 62%;
-  top: 28%;
-  width: 10px;
-  height: 20px;
+  left: 61%;
+  top: 29%;
+  width: 8px;
+  height: 16px;
   border-radius: 0;
   background-image: var(--well-missile);
   background-repeat: no-repeat;
   background-size: 100% 100%;
   box-shadow: none;
   image-rendering: pixelated;
-  transform: rotate(55deg);
+  transform: rotate(64deg);
 }
 .thumb-nameplate.skin-wellspring .plate {
   padding: 0;
