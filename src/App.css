@@ -12295,6 +12295,8 @@ body {
 
 .locker-divider { grid-column: 1 / -1; margin-top: 6px; margin-bottom: 6px; border-top: 1px solid color-mix(in srgb, var(--ink-dim) 30%, transparent); }
 
+.locker-sets:not([open]) + .locker-divider { margin-top: -6px; }
+
 .locker-sets-grid,
 .locker-unobtainable-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding-top: 4px; }
 
