@@ -158,6 +158,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
                 <div className="locker-sets-grid">{mythic.map((i, idx) => card(i, standard.length + idx))}</div>
               </details>
             )}
+            {mythic.length > 0 && exclusives.length > 0 && <div className="locker-divider" />}
             {exclusives.map((i, idx) => card(i, standard.length + mythic.length + idx))}
             {gone.length > 0 && (
               <details key={slot} className="locker-unobtainable" open={gone.some((i) => owns(i.id))}>
