@@ -841,6 +841,7 @@ const messages = {
   'Epic': ['Destansı', 'Épico', null, 'Épico', 'Épique', 'Episch', 'Эпический'],
   'Legendary': ['Efsanevi', 'Lendário', null, 'Legendario', 'Légendaire', 'Legendär', 'Легендарный'],
   'Mythic': ['Mitik', 'Mítico', null, 'Mítico', 'Mythique', 'Mythisch', 'Мифический'],
+  'Mythic sets': ['Mitik setler', 'Conjuntos míticos', null, 'Conjuntos míticos', 'Ensembles mythiques', 'Mythische Sets', 'Мифические наборы'],
   'Exclusive': ['Özel', 'Exclusivo', null, 'Exclusivo', 'Exclusif', 'Exklusiv', 'Эксклюзивный'],
   'Owned': ['Sende var', 'Na coleção', null, 'En tu colección', 'Possédé', 'Im Besitz', 'Есть'],
   'Equipped': ['Takılı', 'Equipado', null, 'Equipado', 'Équipé', 'Angelegt', 'Надето'],

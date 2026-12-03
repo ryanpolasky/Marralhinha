@@ -64,6 +64,9 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
   const slotItems = (key) => itemsForSlot(key).filter((i) => pool.includes(i));
   const gone = itemsForSlot(slot).filter((i) => unobtainable(i));
   const listed = itemsForSlot(slot).filter((i) => !unobtainable(i));
+  const standard = listed.filter((i) => !i.set && !i.tag);
+  const exclusives = listed.filter((i) => !i.set && i.tag);
+  const mythic = listed.filter((i) => i.set);
   const card = (i, idx) => (
     <ItemCard key={i.id} thumbLoading={idx >= shown} itemId={i.id} seat={seat} owned={owns(i.id)} equipped={account.equipped[slot] === i.id} selected={selected === i.id} onClick={() => pick(i.id)} onPointerEnter={slot === 'board' ? () => warmBoardSkin(i.id) : undefined} />
   );
@@ -143,7 +146,19 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
             )}
           </div>
           <div className="item-grid">
-            {listed.map(card)}
+            {standard.map(card)}
+            {mythic.length > 0 && (
+              <details key={`${slot}-sets`} className="locker-sets" open={mythic.some((i) => account.equipped[slot] === i.id)}>
+                <summary>
+                  {t('Mythic sets')}
+                  <span className="tab-count">
+                    {mythic.filter((i) => owns(i.id)).length}/{mythic.length}
+                  </span>
+                </summary>
+                <div className="locker-sets-grid">{mythic.map((i, idx) => card(i, standard.length + idx))}</div>
+              </details>
+            )}
+            {exclusives.map((i, idx) => card(i, standard.length + mythic.length + idx))}
             {gone.length > 0 && (
               <details key={slot} className="locker-unobtainable" open={gone.some((i) => owns(i.id))}>
                 <summary>
