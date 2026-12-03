@@ -148,7 +148,7 @@ export default function Locker({ account, onClose, onEquip, onTagLoadout, onShop
           <div className="item-grid">
             {standard.map(card)}
             {mythic.length > 0 && (
-              <details key={`${slot}-sets`} className="locker-sets" open={mythic.some((i) => account.equipped[slot] === i.id)}>
+              <details key={`${slot}-sets`} className="locker-sets" open>
                 <summary>
                   {t('Mythic sets')}
                   <span className="tab-count">
