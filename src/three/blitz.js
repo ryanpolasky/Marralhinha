@@ -13,7 +13,7 @@ function deckCanvas(layout) {
   const S = Math.round(PX / BOARD_R), C = S / 2;
   const [canvas, ctx] = makeCanvas(S, S);
   const img = ctx.createImageData(S, S);
-  const holes = [...layout.RING, ...layout.HOME.flat(), [0, 0]];
+  const holes = [...layout.RING, ...layout.HOME.flat(), ...layout.BASE.flat(), [0, 0]];
   const [deck, grain, white] = [BLITZ.deck, BLITZ.grain, BLITZ.white].map(rgb);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) img.data.set([...(y % 3 === 0 ? grain : deck), 255], (y * S + x) * 4);
   for (const [hr, hc] of holes) {
@@ -50,11 +50,13 @@ const TURN_RING = `{
 }`;
 
 export function blitzBoard(layout) {
+  const deck = deckCanvas(layout);
   const turn = { value: new THREE.Color(TURN_IDLE[0]) };
   return {
-    canvas: deckCanvas(layout), repeat: BOARD_R, pixel: true, pixelSeats: true,
+    canvas: deck, repeat: BOARD_R, pixel: true, pixelSeats: true,
     side: BLITZ.side, dish: BLITZ.deck, dishSide: BLITZ.side, cup: BLITZ.hole, core: '#000000',
     feltCanvas: backdropCanvas(BACKDROP),
+    dishCanvas: deck, dishRepeat: BOARD_R,
     roughness: 0.85, clearcoat: 0, params: { specularIntensity: 0.2 },
     accent: { color: BLITZ.white, metalness: 0, roughness: 0.9 },
     shaderCommon: 'uniform vec3 uBlitzTurn;', uniforms: { uBlitzTurn: turn },
@@ -71,17 +73,43 @@ export function blitzMarble(c) {
     onBeforeCompile: (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `{
         vec3 n = normalize(normal);
-        vec2 q = floor(n.xy * 7.0 + 0.5) / 7.0;
-        float rim = length(q);
+        vec2 px = floor(vec2(8.0 + n.x * 6.6, 8.0 - n.y * 6.6)) + 0.5;
+        vec2 d = px - 8.0;
+        float r = length(d);
         vec3 ink = vec3(${tone(c.main)});
-        if (q.y < -0.3 && q.x > -0.15) ink = vec3(${tone(c.dark)});
-        if (distance(q, vec2(-0.43, 0.43)) < 0.2) ink = vec3(1.0);
-        if (rim > 0.62 && rim < 0.8 && q.x - q.y > 0.95) ink = vec3(1.0);
-        if (rim > 0.86) ink = vec3(0.0);
+        if (distance(px, vec2(5.822)) <= 1.98 || (r > 4.4 && r <= 5.6 && d.x > 1.65 && d.y > 1.65)) ink = vec3(1.0);
+        if (r > 5.6) ink = vec3(0.0);
         outgoingLight = ink;
       }
       #include <opaque_fragment>`);
     },
     customProgramCacheKey: () => `marble-blitz-${c.main}`,
   };
+}
+
+export const BLITZ_SPARKS = [
+  ['...#....', '...#....', '...#....', '###+####', '...#....', '...#....', '...#....', '...#....'],
+  ['#......#', '.#....#.', '..#..#..', '...++...', '...++...', '..#..#..', '.#....#.', '#......#'],
+];
+
+const GLYPHS = {
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  '!': ['..#..', '..#..', '..#..', '..#..', '..#..', '.....', '..#..'],
+};
+
+export function drawBlitzWord(g, word, size) {
+  const w = size / (word.length * 6 + 3), h = w * 2;
+  const x0 = -(word.length * 6 - 1) * w / 2, y0 = -3.5 * h;
+  g.fillStyle = '#000000';
+  g.fillRect(x0 - 2 * w, y0 - h, (word.length * 6 + 3) * w, 9 * h);
+  g.fillStyle = '#ffffff';
+  [...word].forEach((ch, i) => GLYPHS[ch].forEach((row, y) => [...row].forEach((ink, x) => {
+    if (ink === '#') g.fillRect(x0 + (i * 6 + x) * w, y0 + y * h, w, h);
+  })));
 }

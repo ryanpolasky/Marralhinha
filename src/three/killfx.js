@@ -14,7 +14,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const off = (at, dx = 0, dy = 0, dz = 0) => [at[0] + dx, at[1] + dy, at[2] + dz];
 const ground = (at, dx = 0, dz = 0) => [at[0] + dx, 0.1, at[2] + dz];
 const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-export const TILE = { glow: 0, smoke: 1, star: 2, drop: 3, petal: 4, square: 5, flame: 6, bubble: 7, ghost: 8, bat: 9, flare: 10, streak: 11, ring: 12, foot: 13, grass: 14, alert: 15, wellGem: 16, wellSoul: 17, wellMissile: 18 };
+export const TILE = { glow: 0, smoke: 1, star: 2, drop: 3, petal: 4, square: 5, flame: 6, bubble: 7, ghost: 8, bat: 9, flare: 10, streak: 11, ring: 12, foot: 13, grass: 14, alert: 15, wellGem: 16, wellSoul: 17, wellMissile: 18, blitzPlus: 19, blitzCross: 20, blitzCapture: 21 };
 
 // Timers ride the bus clock so they pause with the frame loop and die with the scene
 const timeline = (bus) => {
@@ -325,14 +325,14 @@ const KILL_FX = {
     sfx('glitch');
   },
 
-  // The cart's capture: a white flash, plus/x sparks bursting out in both colors, and the screen shake
-  blitz: (emit, { at, by, victim, sfx, seq }) => {
-    const sparks = [col(victim).main, col(by).main, '#fefefe'];
-    emit('spr', { position: at, px: true, tile: TILE.square, c: ['#fefefe'], rot: 0, size: 1.1, size2: 0, life: 0.1, jitter: 0, fadeIn: 0 });
-    emit('spr', { position: at, n: 16, px: true, tile: TILE.star, c: sparks, rot: 0, speed: 3.2, up: 1.8, uj: 0.4, size: 0.62, size2: 0.28, life: 0.55, drag: 1.6, flick: 16, jitter: 0, fadeIn: 0 });
-    emit('spr', { position: at, n: 24, px: true, add: false, tile: TILE.square, c: sparks, rot: 0, speed: 2.4, up: 3, size: 0.22, size2: 0.16, life: 0.8, grav: 1.2, land: true, fade: 0.3 });
-    seq(4, 70, (k, i) => emit('ring', { position: ground(at), color: i % 2 ? col(by).main : '#fefefe', size: 1.2 + k * 1.4, life: 0.18 }));
-    emit('shake', { amount: 0.35 });
+  // The cart's capture: CAPTURE! pops over the hole, sparks in the victim's color arc out and fall, and the screen judders
+  blitz: (emit, { at, victim, sfx, seq }) => {
+    const spark = { px: true, add: false, c: [col(victim).main], rot: 0, speed: 1.6, up: 3.2, uj: 1.2, grav: 2.6, size: 0.6, size2: 0.5, life: 0.9, jitter: 0, fadeIn: 0, flick: 14, a: 1 };
+    emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzPlus });
+    emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzCross });
+    seq(8, 40, (k) => emit('spr', { position: off(at, 0, 0.75 + Math.sin(k * Math.PI) * 0.2), tile: TILE.blitzCapture, add: false, c: ['#fefefe'], rot: 0, size: 3.4, size2: 3.4, life: 0.06, jitter: 0, fadeIn: 0, a: 1 }));
+    seq(14, 50, (k, i) => emit('spr', { position: off(at, 0, 0.95), tile: TILE.blitzCapture, add: false, c: [i % 4 < 2 ? '#fefefe' : col(victim).light], rot: 0, size: 3.4, size2: 3.4, life: 0.07, jitter: 0, fadeIn: 0, a: 1 }), 320);
+    emit('shake', { amount: 0.3 });
     sfx('crunch');
   },
 
