@@ -13,7 +13,7 @@ import * as net from './net/socket';
 import * as netApi from './net/api';
 import { getSettings, updateSettings } from './game/settings';
 import { ITEMS, VISIBLE_TAG_KEYS, canUse, collectible, itemsForSlot, unobtainable } from './game/catalog';
-import { setChristmasMusic } from './game/music';
+import { setBoardMusic, setChristmasMusic } from './game/music';
 import { LocaleContext } from './i18n';
 import { visibleTags } from './components/Economy';
 
@@ -50,7 +50,7 @@ jest.mock('./net/auth', () => ({
   onPreviewMode: () => () => {},
 }));
 jest.mock('./three/Scene', () => () => null);
-jest.mock('./game/music', () => ({ startMusic: () => {}, setChristmasMusic: jest.fn() }));
+jest.mock('./game/music', () => ({ startMusic: () => {}, setChristmasMusic: jest.fn(), setBoardMusic: jest.fn() }));
 
 test('holding Luckiest alone does not unlock the Luckiest set', () => {
   const account = { tags: ['lucky'], inventory: [], lucky: { setOwned: [] } };
@@ -365,6 +365,40 @@ test('signs in as a guest and renders the home screen with the account bar', asy
   expect(screen.getByRole('dialog', { name: /report/i })).toBeInTheDocument();
   expect(await screen.findByText('Example report')).toBeInTheDocument();
   expect(screen.getByRole('radio', { name: 'Found a bug' })).toHaveFocus();
+});
+
+test('active board music follows the revealed board and admin board swaps', async () => {
+  const on = jest.spyOn(net.socket, 'on');
+  const listener = (event) => on.mock.calls.find(([name]) => name === event)?.[1];
+  const seats = [
+    { id: 'p1', name: 'Ana', connected: true, cosmetics: { board: 'board.wellspring' } },
+    { id: 'p2', name: 'Rui', connected: true, cosmetics: { board: 'board.oak' } },
+    null,
+    null,
+  ];
+  const game = {
+    phase: 'roll', mode: 'solo', turn: 0, active: [0, 1], marbles: [[], [], [], []], log: [],
+    pick: { t: Date.now() - 20000, seat: 0, reason: 'wheel' }, boardSeat: 0, boardOverride: null,
+  };
+  const state = (nextGame) => ({
+    code: 'MUSIC', hostId: 'p1', seats, spectators: [], swapOffers: [], teams: false, variant: 'classic', turnSeconds: 30, game: nextGame,
+  });
+  try {
+    render(<App />);
+    expect(await screen.findByRole('button', { name: /vs\. bots/i })).toBeInTheDocument();
+    act(() => listener('room:joined')({ code: 'MUSIC', playerId: 'p1' }));
+    act(() => listener('room:state')(state(game)));
+    await waitFor(() => expect(setBoardMusic).toHaveBeenLastCalledWith('board.wellspring'));
+    act(() => listener('room:state')(state({ ...game, boardOverride: 'board.blitz' })));
+    await waitFor(() => expect(setBoardMusic).toHaveBeenLastCalledWith('board.blitz'));
+    act(() => listener('room:state')(state({ ...game, boardOverride: 'board.neon' })));
+    await waitFor(() => expect(setBoardMusic).toHaveBeenLastCalledWith('board.neon'));
+    act(() => listener('room:state')(state(null)));
+    await waitFor(() => expect(setBoardMusic).toHaveBeenLastCalledWith(null));
+  } finally {
+    on.mockRestore();
+    localStorage.removeItem('marralhinha:room');
+  }
 });
 
 test('Christmas preview styles the home screen only', async () => {

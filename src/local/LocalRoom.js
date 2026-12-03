@@ -202,7 +202,8 @@ export class LocalRoom {
     if (!this.humans().length) throw new Error('Seat at least one human');
     const last = rematch ? this.game?.winners?.[0] : null;
     const starter = last !== undefined && last !== null && this.seats[last] ? { seat: last, reason: 'winner' } : { seat: this.active()[Math.floor(Math.random() * this.active().length)], reason: 'wheel' };
-    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat: null, variant: this.variant, houseRules: this.houseRules });
+    const boardSeat = this.seats.findIndex((p) => p && !p.isBot);
+    this.game = rules.createGame(this.seats, { teams: this.teams, starter, boardSeat, variant: this.variant, houseRules: this.houseRules });
     this.changed();
   }
 
