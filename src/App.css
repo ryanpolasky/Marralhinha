@@ -12293,7 +12293,7 @@ body {
 .locker-unobtainable > summary:hover { color: var(--ink); }
 .locker-sets > summary { color: #ffb43c; }
 
-.locker-divider { grid-column: 1 / -1; border-top: 1px solid color-mix(in srgb, var(--ink-dim) 30%, transparent); }
+.locker-divider { grid-column: 1 / -1; margin-top: 6px; margin-bottom: 2px; border-top: 1px solid color-mix(in srgb, var(--ink-dim) 30%, transparent); }
 
 .locker-sets-grid,
 .locker-unobtainable-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding-top: 4px; }
