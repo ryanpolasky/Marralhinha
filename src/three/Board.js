@@ -217,7 +217,7 @@ function Divots({ points, geometry, material, color, y = 0, post }) {
   }, [points, y]);
   return (
     <instancedMesh key={points.length} ref={ref} args={[geometry, null, points.length]} {...(material ? { material } : {})} receiveShadow>
-      {!material && <meshStandardMaterial color={color} roughness={0.8} side={THREE.DoubleSide} {...post} />}
+      {!material && <meshStandardMaterial color={color} roughness={0.8} side={THREE.DoubleSide} key={post ? 'nes' : 'std'} {...post} />}
     </instancedMesh>
   );
 }
@@ -231,14 +231,14 @@ const ENTRY_SQUARE_GEO = (() => {
 
 const EntrySquare = ({ at, color, post }) => (
   <mesh position={[at[1], 0.004, at[0]]} rotation-x={-Math.PI / 2} geometry={ENTRY_SQUARE_GEO}>
-    <meshStandardMaterial color={color} roughness={0.6} polygonOffset polygonOffsetFactor={-2} {...post} />
+    <meshStandardMaterial color={color} roughness={0.6} polygonOffset polygonOffsetFactor={-2} key={post ? 'nes' : 'std'} {...post} />
   </mesh>
 );
 
 const Ring = ({ at, inner, outer, color, material, y = 0.004, post }) => (
   <mesh position={[at[1], y, at[0]]} rotation-x={-Math.PI / 2} material={material}>
     <ringGeometry args={[inner, outer, 40]} />
-    {!material && <meshStandardMaterial color={color} roughness={0.45} polygonOffset polygonOffsetFactor={-2} {...post} />}
+    {!material && <meshStandardMaterial color={color} roughness={0.45} polygonOffset polygonOffsetFactor={-2} key={post ? 'nes' : 'std'} {...post} />}
   </mesh>
 );
 
@@ -277,7 +277,7 @@ function Dish({ seat, color = SEAT_COLORS[seat], geometry, material, side, activ
         <mesh geometry={geometry} material={side ? [material, side] : material} castShadow receiveShadow />
         <mesh ref={rimRef} position={[0, 0.01, 0]} rotation-x={-Math.PI / 2}>
           <ringGeometry args={[dishR - 0.2, dishR - 0.04, 64]} />
-          <meshStandardMaterial color={seatColor(color, active)} emissive={color.main} emissiveIntensity={0} roughness={0.4} polygonOffset polygonOffsetFactor={-2} {...post} />
+          <meshStandardMaterial color={seatColor(color, active)} emissive={color.main} emissiveIntensity={0} roughness={0.4} polygonOffset polygonOffsetFactor={-2} key={post ? 'nes' : 'std'} {...post} />
         </mesh>
       </group>
       {active && name && <NameTag name={name} color={color.baseMain || color.main} position={[c, 1.45, r]} />}
@@ -544,7 +544,7 @@ export default function Board({ active, names, turn, showNames, skin, colors: se
             <Divots points={seatHoles[s]} geometry={DIVOT_LIPPED_GEO} color={seatColor(col, seated)} post={materials.nesProps} />
             {!materials.pixelSeats && (
               <mesh geometry={stripGeometry} rotation-y={(s * Math.PI) / 2} position-y={0.003}>
-                <meshStandardMaterial color={seatColor(col, seated)} roughness={0.5} polygonOffset polygonOffsetFactor={-1} {...materials.nesProps} />
+                <meshStandardMaterial color={seatColor(col, seated)} roughness={0.5} polygonOffset polygonOffsetFactor={-1} key={materials.nesProps ? 'nes' : 'std'} {...materials.nesProps} />
               </mesh>
             )}
             {materials.pixelSeats ? <EntrySquare at={layout.RING[entryIdx(s, layout)]} color={seatColor(col, seated)} post={materials.nesProps} /> : <Ring at={layout.RING[entryIdx(s, layout)]} inner={HOLE_R + 0.03} outer={HOLE_R + 0.09} color={seatColor(col, seated)} post={materials.nesProps} />}
