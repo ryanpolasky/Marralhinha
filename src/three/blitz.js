@@ -65,11 +65,11 @@ export function blitzBoard(layout) {
 
 // The cart's 16px marble sprite, drawn flat in view space so the highlight stays put while it rolls
 export function blitzMarble(c) {
-  const tone = (hex) => rgb(hex).map((v) => (v / 255).toFixed(4)).join(', ');
+  const tone = (hex) => new THREE.Color(hex).toArray().map((v) => v.toFixed(4)).join(', ');
   return {
-    color: c.main, roughness: 1,
+    color: c.main, roughness: 1, toneMapped: false,
     onBeforeCompile: (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', `{
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `{
         vec3 n = normalize(normal);
         vec2 q = floor(n.xy * 7.0 + 0.5) / 7.0;
         float rim = length(q);
@@ -78,8 +78,9 @@ export function blitzMarble(c) {
         if (distance(q, vec2(-0.43, 0.43)) < 0.2) ink = vec3(1.0);
         if (rim > 0.62 && rim < 0.8 && q.x - q.y > 0.95) ink = vec3(1.0);
         if (rim > 0.86) ink = vec3(0.0);
-        gl_FragColor = vec4(ink, gl_FragColor.a);
-      }`);
+        outgoingLight = ink;
+      }
+      #include <opaque_fragment>`);
     },
     customProgramCacheKey: () => `marble-blitz-${c.main}`,
   };
