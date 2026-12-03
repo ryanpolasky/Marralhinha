@@ -258,12 +258,13 @@ class Room {
     const seat = this.game || spectate ? undefined : (favourite ?? SEAT_ORDER.find((s) => !this.seats[s]));
     if (seat === undefined && this.spectators.size >= 32) throw new UserError('That room is full, including spectators');
     const player = { id: newId(), ...info, isBot: false, connected: false, sockets: new Set(), clients: new Map(), blitz: false, goneAt: Date.now() };
+    // Spectators drop out of the room on disconnect, so their rejoin can't tell a reconnect from a new arrival
     if (seat === undefined) this.spectators.set(info.userId, player);
     else {
       this.seats[seat] = player;
       if (!this.hostId) this.setHost(player);
+      this.touch();
     }
-    this.touch();
     return player;
   }
 
@@ -1201,16 +1202,16 @@ class Room {
         }
       });
     }
+    this.maybeFireDiceStorm();
+    this.updatePause();
+    this.fastFinish();
+    this.scheduleAutoplay();
     // Reconnects, profile pushes and timers aren't activity, but a game starting or ending is
     const stage = !this.game ? 'lobby' : this.game.phase === 'over' ? 'over' : 'playing';
     if (stage !== this.stage) {
       this.stage = stage;
       this.touch();
     }
-    this.maybeFireDiceStorm();
-    this.updatePause();
-    this.fastFinish();
-    this.scheduleAutoplay();
     this.hooks.onChange(this);
   }
 

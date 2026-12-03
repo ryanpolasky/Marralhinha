@@ -369,6 +369,11 @@ test('an untouched results tab still closes through reconnects and profile pushe
   room.attach('u1', 's9');
   room.updateUser({ userId: 'u1', name: 'P0 again' });
   room.thanksClock('u1', false, 's9');
+  room.join({ userId: 'w1', name: 'Watcher' });
+  room.attach('w1', 'w0');
+  room.detach('w1', 'w0');
+  room.join({ userId: 'w1', name: 'Watcher' });
+  room.attach('w1', 'w1');
   room.changed();
   assert.strictEqual(room.isAbandoned(), true);
   room.rematch('u1');
