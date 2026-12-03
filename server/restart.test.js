@@ -128,6 +128,34 @@ test('releasing two missing players from a finished activity game survives the r
   assert.ok(!back.seats.some((p) => p && ['u3', 'u4'].includes(p.userId)));
 });
 
+test('an empty room keeps its cleanup clocks across a restart', (t) => {
+  const before = new RoomManager(hooks());
+  const room = before.create();
+  room.join({ userId: 'u1', name: 'Ana' });
+  room.attach('u1', 's1');
+  room.detach('u1', 's1');
+  room.emptyAt = 1e6;
+  room.lastActive = 1e6;
+  t.after(() => room.dispose());
+
+  const snapshot = before.snapshot();
+  assert.strictEqual(snapshot[0].emptyAt, 1e6);
+  const after = new RoomManager(hooks());
+  after.restore(snapshot, 1e6 + 60_000);
+  const back = after.get(room.code);
+  t.after(() => back.dispose());
+  assert.strictEqual(back.emptyAt, 1e6);
+  assert.strictEqual(back.lastActive, 1e6);
+  assert.strictEqual(back.isAbandoned(1e6 + 10 * 60 * 1000 + 1), true);
+
+  delete snapshot[0].emptyAt;
+  const legacy = new RoomManager(hooks());
+  legacy.restore(snapshot, 1e6 + 60_000);
+  const migrated = legacy.get(room.code);
+  t.after(() => migrated.dispose());
+  assert.strictEqual(migrated.emptyAt, 1e6);
+});
+
 test('stale or broken snapshots are ignored and cleaned up', () => {
   const file = tmpFile();
   fs.writeFileSync(file, JSON.stringify({ savedAt: Date.now() - MAX_AGE_MS - 1, rooms: [{ code: 'OLD1', seats: [] }] }));

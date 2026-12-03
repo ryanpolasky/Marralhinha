@@ -56,7 +56,7 @@ const HIT_KEEP_MS = 10000;
 const HIT_LINE_MAX = 80;
 
 // Live-only state: timers, socket bookkeeping and log diffing start fresh after a restart
-const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'prepTimer', 'pauseTimer', 'pausedAt', 'hostTimer', 'restoreTimer', 'banterTimers', 'thanksHolds', 'warmSockets', 'emptyAt', 'returningSpectators', 'lastLogEntries', 'logRevN', 'logPatch']);
+const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'prepTimer', 'pauseTimer', 'pausedAt', 'hostTimer', 'restoreTimer', 'banterTimers', 'thanksHolds', 'warmSockets', 'returningSpectators', 'lastLogEntries', 'logRevN', 'logPatch']);
 const savedPlayer = ({ sockets, clients, ...player }) => player;
 
 const teamSeats = (seat) => [seat, rules.partnerOf(seat)];
@@ -1346,11 +1346,13 @@ class Room {
     const room = new Room(data.code, hooks, data);
     const revive = (p) => p && (p.isBot ? p : { ...p, connected: false, sockets: new Set(), clients: new Map(), goneAt: now });
     const { spectators = [], rematchVotes = [], ...rest } = data;
+    const wasEmpty = ![...rest.seats, ...spectators].some((p) => p && !p.isBot && p.connected);
+    const emptyAt = typeof rest.emptyAt === 'number' ? rest.emptyAt : wasEmpty && typeof rest.lastActive === 'number' ? rest.lastActive : now;
     Object.assign(room, rest, {
       seats: rest.seats.map(revive),
       rematchVotes: new Set(rematchVotes),
       returningSpectators: new Set(spectators.map((p) => p.userId)),
-      emptyAt: now,
+      emptyAt,
     });
     if (room.instanceId) room.restoreTimer = setTimeout(() => room.releaseMissing(), AWAY_GRACE_MS);
     return room;
@@ -1532,7 +1534,9 @@ class RoomManager {
         const room = Room.restore(data, this.hooks, now);
         this.rooms.set(room.code, room);
         if (room.instanceId) this.instances.set(room.instanceId, room.code);
+        const lastActive = room.lastActive;
         room.changed();
+        room.lastActive = lastActive;
         restored += 1;
       } catch (err) {
         console.error('[rooms] restore', data?.code, err);
