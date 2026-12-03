@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ITEMS, CURRENCY, TAGS, skinKey, rarityOf } from '../game/catalog';
 import { SEAT_COLORS } from '../game/geometry';
 import WellspringName from './WellspringName';
+import { MusicNote } from './Icons';
 import { useT } from '../i18n';
 
 const ItemPreview = lazy(() => import('../three/Preview'));
@@ -63,6 +64,15 @@ export function RarityTag({ rarity, item }) {
   return (
     <span className={`rarity-tag rarity-${item?.rarity || rarity}${item?.tag ? ` tag-${item.tag}` : ''}`} style={{ '--rarity': r.color }}>
       {t(r.label)}
+    </span>
+  );
+}
+
+export function MusicBadge() {
+  const t = useT();
+  return (
+    <span className="music-badge" role="img" aria-label={t('Music')} title={t('Music')}>
+      <MusicNote />
     </span>
   );
 }
@@ -276,7 +286,10 @@ export function ItemCard({ itemId, owned = true, equipped = false, selected = fa
       aria-disabled={disabled || undefined}
     >
       <span className="item-thumb-slot">{thumbLoading ? <span className="thumb thumb-loading" /> : <ItemThumb itemId={itemId} seat={seat} />}</span>
-      <span className="item-name">{item.name}</span>
+      <span className="item-name">
+        {item.name}
+        {item.music && <MusicBadge />}
+      </span>
       <span className="item-rarity">{t(rarity.short || rarity.label)}</span>
       {equipped && <span className="item-badge">{t('Equipped')}</span>}
       {!owned && !footer && <span className="item-lock">{item.id === 'dice.lucky' ? t('7 days as Luckiest') : item.tag ? t('{tag} only', { tag: TAGS[item.tag]?.label || rarity.short }) : t('Locked')}</span>}

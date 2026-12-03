@@ -5227,6 +5227,18 @@ img.emote-glyph {
   text-align: center;
 }
 
+.music-badge {
+  display: inline-flex;
+  margin-left: 0.28em;
+  color: var(--teal);
+  vertical-align: -0.08em;
+}
+
+.music-badge svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+
 .item-rarity {
   margin-bottom: 4px;
   font-size: 11px;

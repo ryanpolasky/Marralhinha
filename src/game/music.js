@@ -1,12 +1,10 @@
 import { getSettings, onSettingsChange } from './settings';
+import catalog from '../shared/cosmetics.json';
 
 const MUSIC_GAIN = 0.5;
 const NORMAL_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha.mp3`;
 const CHRISTMAS_TRACK = `${process.env.PUBLIC_URL || ''}/audio/marralhinha-christmas.mp3`;
-const BOARD_TRACKS = {
-  'board.wellspring': `${process.env.PUBLIC_URL || ''}/audio/marralhinha-wellspring.mp3`,
-  'board.blitz': `${process.env.PUBLIC_URL || ''}/audio/marralhinha-blitz.mp3`,
-};
+const BOARD_TRACKS = Object.fromEntries(catalog.items.filter((item) => item.music).map((item) => [item.id, `${process.env.PUBLIC_URL || ''}/audio/${item.music}`]));
 
 let track = null;
 let christmas = false;
