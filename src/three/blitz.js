@@ -53,7 +53,7 @@ export function blitzBoard(layout) {
   const deck = deckCanvas(layout);
   const turn = { value: new THREE.Color(TURN_IDLE[0]) };
   return {
-    canvas: deck, repeat: BOARD_R, pixel: true, pixelSeats: true,
+    canvas: deck, repeat: BOARD_R, pixel: true, pixelSeats: true, nes: true,
     side: BLITZ.side, dish: BLITZ.deck, dishSide: BLITZ.side, cup: BLITZ.hole, core: '#000000',
     feltCanvas: backdropCanvas(BACKDROP),
     dishCanvas: deck, dishRepeat: BOARD_R,
@@ -65,7 +65,8 @@ export function blitzBoard(layout) {
   };
 }
 
-// The cart's 16px marble sprite, drawn flat in view space so the highlight stays put while it rolls
+// The cart's 16px marble sprite, drawn flat in view space so the highlight stays put while it rolls; cells that would
+// cross the sphere's edge are dropped so the silhouette steps in whole sprite pixels
 export function blitzMarble(c) {
   const tone = (hex) => new THREE.Color(hex).toArray().map((v) => v.toFixed(4)).join(', ');
   return {
@@ -73,11 +74,12 @@ export function blitzMarble(c) {
     onBeforeCompile: (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `{
         vec3 n = normalize(normal);
-        vec2 px = floor(vec2(8.0 + n.x * 6.6, 8.0 - n.y * 6.6)) + 0.5;
+        vec2 px = floor(vec2(8.0 + n.x * 7.4, 8.0 - n.y * 7.4)) + 0.5;
         vec2 d = px - 8.0;
         float r = length(d);
         vec3 ink = vec3(${tone(c.main)});
         if (distance(px, vec2(5.822)) <= 1.98 || (r > 4.4 && r <= 5.6 && d.x > 1.65 && d.y > 1.65)) ink = vec3(1.0);
+        if (r > 6.7) discard;
         if (r > 5.6) ink = vec3(0.0);
         outgoingLight = ink;
       }

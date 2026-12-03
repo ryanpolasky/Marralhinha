@@ -123,6 +123,50 @@ vec3 arcadeQuant(vec3 c) {
 }`;
 const ARCADE_POST = '#include <dithering_fragment>\ngl_FragColor.rgb = arcadeQuant(gl_FragColor.rgb);';
 
+// NES post step: keeps each surface's own color and crunches its lighting into three flat shades, dithered on the deck's own pixel grid
+const NES_GLSL = `
+float nesBayer(vec2 p) {
+  p = mod(floor(p), 4.0);
+  vec2 lo = mod(p, 2.0);
+  vec2 hi = floor(p / 2.0);
+  return (4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0)) / 16.0;
+}`;
+const NES_SHADE = `{
+  vec3 lum = vec3(0.299, 0.587, 0.114);
+  float shade = dot(outgoingLight, lum) / max(dot(diffuseColor.rgb, lum), 0.004);
+  vec3 cell = floor(vNesPos * 16.0);
+  #ifdef NES_FLAT
+    float step3 = floor(shade * 3.0 + 0.5) / 3.0;
+  #else
+    float step3 = floor(shade * 3.0 + nesBayer(cell.xz + cell.y * vec2(1.0, 2.0))) / 3.0;
+  #endif
+  outgoingLight = diffuseColor.rgb * clamp(step3, 1.0 / 3.0, 4.0 / 3.0);
+}
+#include <opaque_fragment>`;
+const nesCompile = (shader, flat = false) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vNesPos;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 nesPos = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        nesPos = instanceMatrix * nesPos;
+      #endif
+      vNesPos = (modelMatrix * nesPos).xyz;`);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${flat ? '#define NES_FLAT\n' : ''}varying vec3 vNesPos;\n${NES_GLSL}`).replace('#include <opaque_fragment>', NES_SHADE);
+};
+export const NES_PROPS = { onBeforeCompile: (shader) => nesCompile(shader), customProgramCacheKey: () => 'nes-shade' };
+export function nesPatch(material, { flat = false } = {}) {
+  const prev = material.onBeforeCompile;
+  const own = Object.prototype.hasOwnProperty.call(material, 'customProgramCacheKey') ? material.customProgramCacheKey : null;
+  const key = own ? own.call(material) : String(prev);
+  material.onBeforeCompile = (shader, renderer) => {
+    prev.call(material, shader, renderer);
+    nesCompile(shader, flat);
+  };
+  material.customProgramCacheKey = () => `${own ? own.call(material) : key}|nes-shade${flat ? '-flat' : ''}`;
+  return material;
+}
+
 const HEART = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
 const STAR = ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '1100011'];
 const COIN = ['00111100', '01111110', '11110011', '11110011', '11110011', '11110011', '01111110', '00111100'];
@@ -2343,6 +2387,7 @@ export function diceSkin(itemId) {
         hueSpin(material, tint[0], 'uDevTint', 'tint', tint[1]);
         material.userData.devTint = tint;
       }
+      if (key === 'blitz') nesPatch(material, { flat: true });
       return material;
     });
     if (key === 'christmas') {
@@ -6117,6 +6162,10 @@ export function boardSkin(itemId, layout = layoutFor('classic')) {
       mats.surfaces.push(blanket);
     }
     if (spec.core) mats.core = new THREE.MeshBasicMaterial({ color: spec.core });
+    if (spec.nes) {
+      [...new Set([...mats.surfaces, mats.side, mats.dishSide, mats.cup, mats.brass])].filter(Boolean).forEach(nesPatch);
+      mats.nesProps = NES_PROPS;
+    }
     if (spec.animate) mats.animate = spec.animate;
     if (resolved === 'dev') {
       mats.devTint = [{ value: 0 }, { value: 1 }];

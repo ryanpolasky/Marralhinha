@@ -326,12 +326,11 @@ const KILL_FX = {
   },
 
   // The cart's capture: CAPTURE! pops over the hole, sparks in the victim's color arc out and fall, and the screen judders
-  blitz: (emit, { at, victim, sfx, seq }) => {
+  blitz: (emit, { at, victim, sfx }) => {
     const spark = { px: true, add: false, c: [col(victim).main], rot: 0, speed: 1.6, up: 3.2, uj: 1.2, grav: 2.6, size: 0.6, size2: 0.5, life: 0.9, jitter: 0, fadeIn: 0, flick: 14, a: 1 };
     emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzPlus });
     emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzCross });
-    seq(8, 40, (k) => emit('spr', { position: off(at, 0, 0.75 + Math.sin(k * Math.PI) * 0.2), tile: TILE.blitzCapture, add: false, c: ['#fefefe'], rot: 0, size: 3.4, size2: 3.4, life: 0.06, jitter: 0, fadeIn: 0, a: 1 }));
-    seq(14, 50, (k, i) => emit('spr', { position: off(at, 0, 0.95), tile: TILE.blitzCapture, add: false, c: [i % 4 < 2 ? '#fefefe' : col(victim).light], rot: 0, size: 3.4, size2: 3.4, life: 0.07, jitter: 0, fadeIn: 0, a: 1 }), 320);
+    emit('spr', { position: off(at, 0, 0.8), tile: TILE.blitzCapture, add: false, c: ['#fefefe'], rot: 0, up: 0.35, uj: 0, size: 3.4, size2: 3.4, life: 1.1, a: 1, fade: 0.25, fadeIn: 0.04, jitter: 0 });
     emit('shake', { amount: 0.3 });
     sfx('crunch');
   },
