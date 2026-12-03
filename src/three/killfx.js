@@ -14,7 +14,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const off = (at, dx = 0, dy = 0, dz = 0) => [at[0] + dx, at[1] + dy, at[2] + dz];
 const ground = (at, dx = 0, dz = 0) => [at[0] + dx, 0.1, at[2] + dz];
 const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-export const TILE = { glow: 0, smoke: 1, star: 2, drop: 3, petal: 4, square: 5, flame: 6, bubble: 7, ghost: 8, bat: 9, flare: 10, streak: 11, ring: 12, foot: 13, grass: 14, alert: 15, wellGem: 16, wellSoul: 17, wellMissile: 18 };
+export const TILE = { glow: 0, smoke: 1, star: 2, drop: 3, petal: 4, square: 5, flame: 6, bubble: 7, ghost: 8, bat: 9, flare: 10, streak: 11, ring: 12, foot: 13, grass: 14, alert: 15, wellGem: 16, wellSoul: 17, wellMissile: 18, blitzPlus: 19, blitzCross: 20, blitzCapture: 21 };
 
 // Timers ride the bus clock so they pause with the frame loop and die with the scene
 const timeline = (bus) => {
@@ -323,6 +323,17 @@ const KILL_FX = {
     emit('ring', { position: ground(at), color: '#ff4fd8', size: 1.7, life: 0.35, delay: 0.12 });
     emit('shake', { amount: 0.4 });
     sfx('glitch');
+  },
+
+  // The cart's capture: CAPTURE! pops over the hole, sparks in the victim's color arc out and fall, and the screen judders
+  blitz: (emit, { at, victim, sfx, seq }) => {
+    const spark = { px: true, add: false, c: [col(victim).main], rot: 0, speed: 1.6, up: 3.2, uj: 1.2, grav: 2.6, size: 0.6, size2: 0.5, life: 0.9, jitter: 0, fadeIn: 0, flick: 14, a: 1 };
+    emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzPlus });
+    emit('spr', { ...spark, position: at, n: 4, tile: TILE.blitzCross });
+    seq(8, 40, (k) => emit('spr', { position: off(at, 0, 0.75 + Math.sin(k * Math.PI) * 0.2), tile: TILE.blitzCapture, add: false, c: ['#fefefe'], rot: 0, size: 3.4, size2: 3.4, life: 0.06, jitter: 0, fadeIn: 0, a: 1 }));
+    seq(14, 50, (k, i) => emit('spr', { position: off(at, 0, 0.95), tile: TILE.blitzCapture, add: false, c: [i % 4 < 2 ? '#fefefe' : col(victim).light], rot: 0, size: 3.4, size2: 3.4, life: 0.07, jitter: 0, fadeIn: 0, a: 1 }), 320);
+    emit('shake', { amount: 0.3 });
+    sfx('crunch');
   },
 
   // Whirlpool of foam and bubbles drags the marble under

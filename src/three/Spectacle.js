@@ -6,6 +6,7 @@ import { ARCADE_GLSL } from './skins';
 import { clipToBoard } from './boardClip';
 import { Holes, Warps } from './Gravity';
 import { WELL_GEM, WELL_FLAMES, WELL_MISSILE } from './wellspring';
+import { BLITZ_SPARKS, drawBlitzWord } from './blitz';
 import { yarnU, YARN_MAP } from './yarn';
 import GiftWrap from './GiftWrap';
 
@@ -189,7 +190,8 @@ const makeAtlas = () => {
     g.arc(0, 20, 6, 0, Math.PI * 2);
     g.fill();
   });
-  [WELL_GEM, WELL_FLAMES[0], WELL_MISSILE].forEach((rows, index) => tile(16 + index, () => {
+  tile(21, () => drawBlitzWord(g, 'CAPTURE!', T));
+  [WELL_GEM, WELL_FLAMES[0], WELL_MISSILE, ...BLITZ_SPARKS].forEach((rows, index) => tile(16 + index, () => {
     const x0 = Math.floor((8 - rows[0].length) / 2), y0 = Math.floor((8 - rows.length) / 2);
     rows.forEach((row, y) => [...row].forEach((ink, x) => {
       if (ink === '.') return;

@@ -13239,3 +13239,32 @@ body {
 .thank-ok { color: #7bdc8b; }
 .thank-history { color: #ffd166; font-weight: 700; }
 .thank-offers select.admin-input { width: min(240px, 60%); }
+.plate-blitz {
+  --plate-ink: #fefefe;
+  color: #fefefe !important;
+  background: #000 !important;
+  border: 3px solid #9c4c12 !important;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%239c4c12' d='M1 0h7v1H1zM1 8h7v1H1zM0 1h1v7H0zM8 1h1v7H8z'/%3E%3Cpath fill='%23fefefe' d='M1 1h1v1H1zM7 7h1v1H7z'/%3E%3C/svg%3E") 3 stretch !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+.plate-blitz > span:not(.avatar),
+.plate-blitz .account-name,
+.plate-blitz .chip-name,
+.plate-blitz .seat-name-text {
+  font-family: 'Courier New', ui-monospace, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--seat, #fefefe);
+  text-shadow: 2px 2px 0 #000;
+}
+.chip.plate-blitz.turn:not(.viewing, :focus-visible) {
+  animation: blitz-plate 0.5s steps(1) infinite;
+}
+@keyframes blitz-plate {
+  50% { border-color: #fefefe !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.plate-blitz.turn { animation: none; }
+}

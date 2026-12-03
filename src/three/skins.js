@@ -6,6 +6,7 @@ import { rainbowHue } from '../game/rainbow';
 import { makeCanvas, seeded, finish, makeWoodCanvas, makeFeltTexture, makeSwirlCanvas, finishMarble } from './textures';
 import { blockCanvas, oreBlockCanvases, firstNightCanvas, stumpCanvas, grassFieldCanvas, workbenchFace, workbenchPips } from './minecraft';
 import { wellMarble, wellBoard, wellPips } from './wellspring';
+import { blitzBoard, blitzMarble } from './blitz';
 import pingBadge from '../assets/discord-ping.png';
 
 const cache = new Map();
@@ -348,6 +349,7 @@ function handKnit(c, seat, motif) {
 
 const MARBLES = {
   wellspring: (c) => wellMarble(c),
+  blitz: (c) => blitzMarble(c),
   // Each face of an invisible cube gets the 16px ore block, projected from object space so it rolls with the marble
   minecraft: (c, seat) => {
     const [base, glow] = oreBlockCanvases(seat, c !== SEAT_COLORS[seat] ? c : null);
@@ -1561,12 +1563,13 @@ const DICE = {
   disco: { bg: 'disco', pip: '#ff4fd8', one: '#4fe3ff', roughness: 0.12, metalness: 0.9, glow: 1.3 },
   wild: { bg: 'scanner', pip: '#16201c', one: '#16201c', roughness: 0.35, clearcoat: 0.8 },
   train: { bg: 'crossing', pip: '#4a0c09', one: '#4a0c09', roughness: 0.35, clearcoat: 0.6 },
+  blitz: { bg: 'blitz', pip: '#000000', one: '#000000', roughness: 0.9 },
   ping: { bg: 'ping', pip: '#7289da', one: '#ea4644', roughness: 0.72, clearcoat: 0.03, extra: { envMapIntensity: 0.25, specularIntensity: 0.25 } },
 };
 
 const SCANNER_LEDS = [['#7a1010', 85, 0.19], ['#7a6a10', 170, 0.25], ['#1a6a20', 255, 0.31]];
-const ANIMATED_DICE = ['dev', 'holo', 'lucky', 'supporter', 'arcade', 'halloween', 'defuse', 'minecraft', 'wild', 'train', 'wellspring'];
-const MOTION_SAFE_DICE = ['supporter', 'arcade', 'halloween', 'defuse', 'minecraft', 'wild', 'train', 'wellspring'];
+const ANIMATED_DICE = ['dev', 'holo', 'lucky', 'supporter', 'arcade', 'halloween', 'defuse', 'minecraft', 'wild', 'train', 'wellspring', 'blitz'];
+const MOTION_SAFE_DICE = ['supporter', 'arcade', 'halloween', 'defuse', 'minecraft', 'wild', 'train', 'wellspring', 'blitz'];
 
 const gemPips = (ctx, value, size, color) => workbenchPips(ctx, PIPS[value], size, color === '#fff' ? color : { dark: mix(color, '#000000', 0.85), main: color, light: mix(color, '#ffffff', 0.7) });
 
@@ -1645,6 +1648,10 @@ function grid(ctx, size, step, color, width = 1) {
 function dieBackground(ctx, style, size, value) {
   const rand = seeded(200 + value);
   if (style === 'clear') ctx.clearRect(0, 0, size, size);
+  else if (style === 'blitz') {
+    ctx.fillStyle = '#fefefe';
+    ctx.fillRect(0, 0, size, size);
+  }
   else if (style === 'wood') ctx.drawImage(makeWoodCanvas({ base: '#b9824a', grain: '80,40,15', seed: 30 + value, size: 256 }), 0, 0);
   else if (style === 'jade') {
     ctx.fillStyle = '#2e7d54';
@@ -2125,7 +2132,7 @@ export function diceSkin(itemId) {
       const [canvas, ctx] = makeCanvas(size, size);
       dieBackground(ctx, spec.bg, size, value);
       if (key === 'wellspring') wellPips(ctx, value, size, PIPS[value]);
-      else if (key !== 'christmas') ({ arcade: blockPips, defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips, ping: pingPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
+      else if (key !== 'christmas') ({ arcade: blockPips, blitz: (c, v, sz, col) => blockPips(c, v, sz, col, false), defuse: keypadPips, minecraft: gemPips, sugar: sugarPips, fuzzy: fuzzyPips, train: visorPips, unlucky: glassPips, ping: pingPips }[key] || drawPips)(ctx, value, size, value === 1 ? spec.one : spec.pip);
       const map = new THREE.CanvasTexture(canvas);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
@@ -2138,7 +2145,7 @@ export function diceSkin(itemId) {
         };
         img.src = pingBadge;
       }
-      if (key === 'arcade' || key === 'wellspring') crisp(map);
+      if (key === 'arcade' || key === 'wellspring' || key === 'blitz') crisp(map);
       if (key === 'minecraft') pixelMips(map);
       const params = { map, roughness: spec.roughness, metalness: spec.metalness || 0, clearcoat: spec.clearcoat || 0, ...(spec.extra || {}) };
       if (spec.glow) {
@@ -2155,7 +2162,7 @@ export function diceSkin(itemId) {
         mctx.fillRect(0, 0, size, size);
         mctx.fillStyle = '#fff';
         if (key === 'wellspring') wellPips(mctx, value, size, PIPS[value]);
-        else if (key === 'arcade') blockPips(mctx, value, size, '#fff', false);
+        else if (key === 'arcade' || key === 'blitz') blockPips(mctx, value, size, '#fff', false);
         else if (key === 'minecraft') gemPips(mctx, value, size, '#fff');
         else if (key === 'wild') scannerMask(mctx, value, size);
         else PIPS[value].forEach(([x, y]) => {
@@ -2181,7 +2188,14 @@ export function diceSkin(itemId) {
             .replace('#include <common>', `#include <common>\nuniform float uSkinTime;\nuniform float uFacePhase;${key === 'arcade' ? ARCADE_GLSL : key === 'halloween' ? SKIN_NOISE_GLSL : ''}`)
             .replace('#include <dithering_fragment>', key === 'arcade' ? ARCADE_POST : '#include <dithering_fragment>')
             .replace('#include <color_fragment>', '#include <color_fragment>')
-            .replace('#include <emissivemap_fragment>', key === 'wellspring' ? `{
+            .replace('#include <emissivemap_fragment>', key === 'blitz' ? `{
+              vec2 uv = vMapUv;
+              float edge = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+              float lap = uv.y < 0.0625 ? uv.x : uv.x > 0.9375 ? 1.0 + uv.y : uv.y > 0.9375 ? 3.0 - uv.x : 4.0 - uv.y;
+              float lit = step(mod(floor(lap * 8.0 - uSkinTime * 6.0 + uFacePhase * 4.0), 4.0), 1.5);
+              if (edge < 0.0625) diffuseColor.rgb = lit > 0.5 ? vec3(0.82, 0.08, 0.07) : vec3(0.35, 0.03, 0.03);
+              totalEmissiveRadiance = edge < 0.0625 ? vec3(0.9, 0.1, 0.08) * lit * 0.6 : vec3(0.0);
+            }` : key === 'wellspring' ? `{
               vec2 uv = floor(vMapUv * 64.0) / 64.0;
               vec3 ink = texture2D(map, vMapUv).rgb;
               float tick = floor(uSkinTime * 5.0 + uFacePhase);
@@ -5775,6 +5789,7 @@ function uglySweater(layout, body, dish, trim, motif, deer, dark) {
 
 const SPECIAL_BOARDS = {
   wellspring: wellBoard,
+  blitz: blitzBoard,
   // An oak deck with a log rim, stump trays with bark sides, and a crafting table in the middle.
   // Outer walls get bark; hole walls carry the planks down into the divots
   minecraft: (layout) => {
@@ -5989,7 +6004,7 @@ const SPECIAL_BOARDS = {
   }),
 };
 
-const LAYOUT_BOARDS = new Set(['dev', 'beta', 'supporter', 'arcade', 'halloween', 'christmas', 'christmas-fir', 'defuse', 'picnic', 'minecraft', 'lucky', 'unlucky', 'wild', 'cardboard', 'glass', 'wellspring']);
+const LAYOUT_BOARDS = new Set(['dev', 'beta', 'supporter', 'arcade', 'halloween', 'christmas', 'christmas-fir', 'defuse', 'picnic', 'minecraft', 'lucky', 'unlucky', 'wild', 'cardboard', 'glass', 'wellspring', 'blitz']);
 
 function patchSkinShader(material, { body, common = '', uniforms = {}, key, post = false }) {
   const time = { value: 0 };
@@ -6066,6 +6081,7 @@ export function boardSkin(itemId, layout = layoutFor('classic')) {
       brass: new THREE.MeshStandardMaterial({ color: '#e0b05a', metalness: 0.85, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -2, ...(spec.accent || {}) }),
       felt: spec.feltCanvas ? finish(spec.feltCanvas, 10) : makeFeltTexture(spec.felt),
       noTable: !!spec.noTable,
+      pixelSeats: !!spec.pixelSeats,
     };
     // Cups take the planks straight down in board space, so the deck runs on into each divot and darkens with depth
     if (spec.cupMap) {
@@ -6116,11 +6132,11 @@ export function tintTable(material, materials) {
 }
 
 // tint is the owner's seat color for skins that follow it; null keeps the skin's own colors
-export function animateBoardSkin(materials, t, tint = null) {
+export function animateBoardSkin(materials, t, tint = null, turnColor = null) {
   materials.surfaces.forEach((m) => {
     const time = m.userData.skinTime;
     if (time) time.value = m.userData.reducedMotion?.matches ? 0 : t;
   });
-  materials.animate?.(materials, t);
+  materials.animate?.(materials, t, turnColor);
   if (materials.devTint) setDevTint(materials.devTint, tint);
 }
