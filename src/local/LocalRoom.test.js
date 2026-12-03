@@ -91,6 +91,20 @@ test('refuses to start without two seats or a human', () => {
   expect(() => room.action('game:start')).toThrow(/Seat at least one human/);
 });
 
+test('a bot starter still puts a human board on the local table', () => {
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+  const room = new LocalRoom();
+  try {
+    room.action('local:seat', { seat: 0, kind: 'bot' });
+    room.action('game:start');
+    expect(room.seats[room.game.turn].isBot).toBe(true);
+    expect(room.game.boardSeat).toBe(2);
+  } finally {
+    random.mockRestore();
+    room.dispose();
+  }
+});
+
 test('humans cannot act on a bot turn', () => {
   const room = new LocalRoom();
   room.action('local:seat', { seat: 2, kind: 'bot' });
