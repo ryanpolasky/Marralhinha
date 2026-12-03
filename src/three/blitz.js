@@ -15,14 +15,13 @@ function deckCanvas(layout) {
   const img = ctx.createImageData(S, S);
   const holes = [...layout.RING, ...layout.HOME.flat(), [0, 0]];
   const [deck, grain, white] = [BLITZ.deck, BLITZ.grain, BLITZ.white].map(rgb);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const c = (x + 0.5 - C) / PX, r = (y + 0.5 - C) / PX;
-    let col = y % 3 === 0 ? grain : deck;
-    for (const [hr, hc] of holes) {
-      const dx = (c - hc) * PX, dy = (r - hr) * PX, d = Math.hypot(dx, dy);
-      if (d > 6.6 && d <= 7.8 && dx + dy > 2) { col = white; break; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) img.data.set([...(y % 3 === 0 ? grain : deck), 255], (y * S + x) * 4);
+  for (const [hr, hc] of holes) {
+    const hx = C + hc * PX, hy = C + hr * PX;
+    for (let y = Math.max(0, Math.floor(hy - 8)); y < Math.min(S, hy + 8); y++) for (let x = Math.max(0, Math.floor(hx - 8)); x < Math.min(S, hx + 8); x++) {
+      const dx = x + 0.5 - hx, dy = y + 0.5 - hy, d = Math.hypot(dx, dy);
+      if (d > 6.6 && d <= 7.8 && dx + dy > 2) img.data.set([...white, 255], (y * S + x) * 4);
     }
-    img.data.set([...col, 255], (y * S + x) * 4);
   }
   ctx.putImageData(img, 0, 0);
   return canvas;
