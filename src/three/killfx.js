@@ -325,6 +325,17 @@ const KILL_FX = {
     sfx('glitch');
   },
 
+  // The cart's capture: a white flash, plus/x sparks bursting out in both colors, and the screen shake
+  blitz: (emit, { at, by, victim, sfx, seq }) => {
+    const sparks = [col(victim).main, col(by).main, '#fefefe'];
+    emit('spr', { position: at, px: true, tile: TILE.square, c: ['#fefefe'], rot: 0, size: 1.1, size2: 0, life: 0.1, jitter: 0, fadeIn: 0 });
+    emit('spr', { position: at, n: 16, px: true, tile: TILE.star, c: sparks, rot: 0, speed: 3.2, up: 1.8, uj: 0.4, size: 0.62, size2: 0.28, life: 0.55, drag: 1.6, flick: 16, jitter: 0, fadeIn: 0 });
+    emit('spr', { position: at, n: 24, px: true, add: false, tile: TILE.square, c: sparks, rot: 0, speed: 2.4, up: 3, size: 0.22, size2: 0.16, life: 0.8, grav: 1.2, land: true, fade: 0.3 });
+    seq(4, 70, (k, i) => emit('ring', { position: ground(at), color: i % 2 ? col(by).main : '#fefefe', size: 1.2 + k * 1.4, life: 0.18 }));
+    emit('shake', { amount: 0.35 });
+    sfx('crunch');
+  },
+
   // Whirlpool of foam and bubbles drags the marble under
   supporter: (emit, { at, by, sfx, seq }) => {
     const base = ground(at);

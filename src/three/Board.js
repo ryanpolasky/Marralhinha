@@ -222,6 +222,19 @@ function Divots({ points, geometry, material, color, y = 0 }) {
   );
 }
 
+const ENTRY_SQUARE_GEO = (() => {
+  const s = 0.47;
+  const shape = new THREE.Shape([[-s, -s], [s, -s], [s, s], [-s, s]].map(([x, y]) => new THREE.Vector2(x, y)));
+  shape.holes.push(new THREE.Path().absarc(0, 0, HOLE_R + 0.03, 0, Math.PI * 2, true));
+  return new THREE.ShapeGeometry(shape, 24);
+})();
+
+const EntrySquare = ({ at, color }) => (
+  <mesh position={[at[1], 0.004, at[0]]} rotation-x={-Math.PI / 2} geometry={ENTRY_SQUARE_GEO}>
+    <meshStandardMaterial color={color} roughness={0.6} polygonOffset polygonOffsetFactor={-2} />
+  </mesh>
+);
+
 const Ring = ({ at, inner, outer, color, material, y = 0.004 }) => (
   <mesh position={[at[1], y, at[0]]} rotation-x={-Math.PI / 2} material={material}>
     <ringGeometry args={[inner, outer, 40]} />
@@ -481,7 +494,7 @@ export default function Board({ active, names, turn, showNames, skin, colors: se
 
   const [shownSkin, wave] = useSkinTransition(skin, table, prepareSkin);
   const materials = useMemo(() => (shownSkin === null ? null : boardSkin(shownSkin, layout)), [shownSkin, layout]);
-  useFrame(({ clock }) => materials && animateBoardSkin(materials, clock.elapsedTime, tint));
+  useFrame(({ clock }) => materials && animateBoardSkin(materials, clock.elapsedTime, tint, turn === null || turn === undefined ? null : (colors[turn] || SEAT_COLORS[turn]).main));
   const { board: boardGeometry, dishes: dishGeometries, strip: stripGeometry, blanket: blanketGeometry } = layoutGeometries(layout);
   const seatHoles = useMemo(
     () => SEATS.map((s) => [[...layout.RING[entryIdx(s, layout)]], ...layout.HOME[s], ...layout.BASE[s]]),
@@ -529,10 +542,12 @@ export default function Board({ active, names, turn, showNames, skin, colors: se
           <group key={s}>
             <Divots points={seatHoles[s]} geometry={DIVOT_PLAIN_GEO} material={materials.cup} y={-BEVEL * 0.9} />
             <Divots points={seatHoles[s]} geometry={DIVOT_LIPPED_GEO} color={seatColor(col, seated)} />
-            <mesh geometry={stripGeometry} rotation-y={(s * Math.PI) / 2} position-y={0.003}>
-              <meshStandardMaterial color={seatColor(col, seated)} roughness={0.5} polygonOffset polygonOffsetFactor={-1} />
-            </mesh>
-            <Ring at={layout.RING[entryIdx(s, layout)]} inner={HOLE_R + 0.03} outer={HOLE_R + 0.09} color={seatColor(col, seated)} />
+            {!materials.pixelSeats && (
+              <mesh geometry={stripGeometry} rotation-y={(s * Math.PI) / 2} position-y={0.003}>
+                <meshStandardMaterial color={seatColor(col, seated)} roughness={0.5} polygonOffset polygonOffsetFactor={-1} />
+              </mesh>
+            )}
+            {materials.pixelSeats ? <EntrySquare at={layout.RING[entryIdx(s, layout)]} color={seatColor(col, seated)} /> : <Ring at={layout.RING[entryIdx(s, layout)]} inner={HOLE_R + 0.03} outer={HOLE_R + 0.09} color={seatColor(col, seated)} />}
             <Dish seat={s} color={col} geometry={dishGeometries[s]} material={materials.dishes[s]} side={materials.dishSide} active={seated} isTurn={turn === s} name={showNames ? names[s] : null} layout={layout} />
           </group>
         );
@@ -544,7 +559,7 @@ export default function Board({ active, names, turn, showNames, skin, colors: se
         return (
           <group key={i}>
             <Ring at={layout.RING[i]} inner={HOLE_R + 0.03} outer={HOLE_R + 0.12} material={materials.brass} />
-            {(skinKey(shownSkin).startsWith('wellspring') ? [] : [0.3, 0.5, 0.7]).map((t) => (
+            {(/^(wellspring|blitz)/.test(skinKey(shownSkin)) ? [] : [0.3, 0.5, 0.7]).map((t) => (
               <mesh key={t} position={[c * t, 0.01, r * t]} rotation-x={-Math.PI / 2} rotation-z={Math.PI / 4} material={materials.brass}>
                 <planeGeometry args={[0.14, 0.14]} />
               </mesh>
