@@ -17,18 +17,13 @@ const account = {
 
 const renderLocker = (overrides = {}) => render(<Locker account={{ ...account, ...overrides }} onClose={() => {}} onEquip={() => {}} onTagLoadout={() => {}} onShop={() => {}} />);
 
-test('mythic pieces collapse into a shelf before tag exclusives', () => {
+test('mythic pieces sit in an expanded shelf before tag exclusives', () => {
   const { container } = renderLocker();
   const shelf = screen.getByText('Mythic sets').closest('details');
-  expect(shelf.open).toBe(false);
+  expect(shelf.open).toBe(true);
   expect(screen.getByText('7/7')).toBeInTheDocument();
   expect(screen.getByText('Sol').compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const divider = container.querySelector('.locker-divider');
   expect(shelf.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(divider.compareDocumentPosition(screen.getByText('Molten')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-});
-
-test('the mythic shelf opens when the equipped piece is inside', () => {
-  renderLocker({ equipped: { ...account.equipped, marble: 'marble.arcade' } });
-  expect(screen.getByText('Mythic sets').closest('details').open).toBe(true);
 });
