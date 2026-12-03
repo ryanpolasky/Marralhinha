@@ -153,7 +153,7 @@ export function ItemThumb({ itemId, seat = 0, color: colorProp = null }) {
   const color = colorProp || SEAT_COLORS[seat];
   return (
     <span className={`thumb thumb-${item.slot} skin-${key}`} style={{ '--seat': color.main, '--seat-light': color.light, '--seat-dark': color.dark }}>
-      {item.slot === 'nameplate' && <Nameplate plate={itemId}>Aa</Nameplate>}
+      {item.slot === 'nameplate' && <Nameplate plate={itemId}>{itemId === 'plate.wellspring' ? <WellspringName name="Aa" pixel={3} compact /> : 'Aa'}</Nameplate>}
       {item.slot === 'dice' && <span className="thumb-pips" />}
       {item.slot === 'emotes' && (
         <span className="emote-quad">
