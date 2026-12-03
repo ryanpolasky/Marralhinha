@@ -215,7 +215,7 @@ const TRAILS = {
   // blips that tick up off every hop on the cart's grid
   blitz: (emit, p, { by = 0, n }) => {
     const at = [snap(p[0]), p[1], snap(p[2])];
-    emit('spr', { position: at, n: 2, px: true, add: false, tile: TILE.square, c: [n % 2 ? '#fefefe' : col(by).main, col(by).light], rot: 0, radius: 0.12, size: 0.24, size2: 0.24, life: 0.55, up: 0.9, uj: 0, jitter: 0, fadeIn: 0, flick: 12 });
+    emit('spr', { position: at, n: 2, px: true, add: false, tile: TILE.square, c: [n % 2 ? '#fefefe' : col(by).main, col(by).light], rot: 0, radius: 0.14, size: 0.34, size2: 0.3, life: 0.7, a: 1, up: 0.9, uj: 0, jitter: 0, fadeIn: 0, flick: 12 });
     if (n % 3 === 0) emit('spr', { position: at, px: true, add: false, tile: TILE.star, c: ['#fefefe'], rot: 0, size: 0.5, size2: 0.16, life: 0.45, up: 0.3, jitter: 0, fadeIn: 0 });
   },
 

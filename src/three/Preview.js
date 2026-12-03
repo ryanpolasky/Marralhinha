@@ -95,6 +95,8 @@ const FLIGHTS = ['deflate', 'stage', 'anvil', 'claw', 'wild', 'train', 'unlucky'
 const VICTIM_AT = new THREE.Vector3(0, 0.07, 0);
 const ACROSS = new THREE.Vector3(0, 0, -1);
 
+const SET_PREVIEWS = new Set(['wellspring', 'blitz']);
+
 function flightAt({ segs, from: initial = VICTIM_AT }, t) {
   let from = initial;
   let scale = [1, 1, 1];
@@ -119,8 +121,9 @@ function FxPreview({ itemId, seat, replay, timeScale }) {
   const victim = (seat + 1) % 4;
   useMemo(() => warmKillFx(itemId), [itemId]);
   const wellspring = skinKey(itemId) === 'wellspring';
-  const attackerSkin = marbleSkin(wellspring ? 'marble.wellspring' : 'marble.classic', seat);
-  const victimSkin = marbleSkin(wellspring ? 'marble.wellspring' : 'marble.classic', victim);
+  const set = SET_PREVIEWS.has(skinKey(itemId)) ? skinKey(itemId) : null;
+  const attackerSkin = marbleSkin(set ? `marble.${set}` : 'marble.classic', seat);
+  const victimSkin = marbleSkin(set ? `marble.${set}` : 'marble.classic', victim);
   const attacker = useRef();
   const target = useRef();
   const fired = useRef(false);
@@ -179,7 +182,7 @@ function FxPreview({ itemId, seat, replay, timeScale }) {
   return (
     <group rotation-y={-Math.PI / 2}>
       <group position={[-2, 0, -4]}>
-        <Board active={[0, 1, 2, 3]} names={[]} turn={null} skin={wellspring ? 'board.wellspring' : 'board.oak'} table={false} />
+        <Board active={[0, 1, 2, 3]} names={[]} turn={null} skin={set ? `board.${set}` : 'board.oak'} table={false} />
       </group>
       <mesh ref={target} geometry={victimSkin.geometry || MARBLE_GEO} material={victimSkin.material} position={[0, 0.07, 0]} castShadow />
       <mesh ref={attacker} geometry={attackerSkin.geometry || MARBLE_GEO} material={attackerSkin.material} position={[0, 0.07, LANE]} castShadow />
@@ -199,8 +202,9 @@ const BLOCKER = [[0, 1]];
 // Same lane as the kill fx stage, but the stand-in sits one cell into the path so the runner stacks onto it and hops off like a real over-jump
 function TrailPreview({ itemId, seat, replay, timeScale }) {
   const bus = useMemo(() => makeFxBus(), [replay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skin = marbleSkin('marble.classic', seat);
-  const blockerSkin = marbleSkin('marble.classic', (seat + 1) % 4);
+  const set = skinKey(itemId) === 'blitz' ? 'blitz' : null;
+  const skin = marbleSkin(set ? `marble.${set}` : 'marble.classic', seat);
+  const blockerSkin = marbleSkin(set ? `marble.${set}` : 'marble.classic', (seat + 1) % 4);
   const m = useRef();
   const last = useRef(null);
   const prevI = useRef(-1);
@@ -243,7 +247,7 @@ function TrailPreview({ itemId, seat, replay, timeScale }) {
   return (
     <group rotation-y={-Math.PI / 2}>
       <group position={[-2, 0, -4]}>
-        <Board active={[0, 1, 2, 3]} names={[]} turn={null} skin="board.oak" table={false} />
+        <Board active={[0, 1, 2, 3]} names={[]} turn={null} skin={set ? `board.${set}` : 'board.oak'} table={false} />
       </group>
       <mesh geometry={blockerSkin.geometry || MARBLE_GEO} material={blockerSkin.material} position={[0, 0.07, 1]} castShadow />
       <mesh ref={m} geometry={skin.geometry || MARBLE_GEO} material={skin.material} position={[0, 0.07, RUN]} castShadow />
