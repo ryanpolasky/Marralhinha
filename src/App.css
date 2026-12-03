@@ -12757,7 +12757,6 @@ body {
 }
 .thumb.skin-wellspring {
   --well-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0354b' d='M2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h5v1H0zM1 3h3v1H1zM2 4h1v1H2z'/%3E%3Cpath fill='%23f4efe6' d='M2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
-  --well-missile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0354b' d='M1 0h1v1H1zM1 1h1v1H1zM0 2h1v1H0zM2 2h1v1H2zM0 3h1v1H0zM2 3h1v1H2zM0 4h1v1H0zM2 4h1v1H2zM1 5h1v1H1z'/%3E%3Cpath fill='%23f4efe6' d='M1 2h1v1H1zM1 3h1v1H1zM1 4h1v1H1z'/%3E%3C/svg%3E");
 }
 .thumb-marble.skin-wellspring {
   position: relative;
@@ -12781,29 +12780,8 @@ body {
   box-shadow: -3px 3px 0 #f4efe6, 0 3px 0 #f4efe6, 3px 3px 0 #f4efe6, 0 6px 0 #f4efe6;
 }
 .thumb-board.skin-wellspring {
-  position: relative;
-  background: linear-gradient(90deg, transparent 0 7px, #07070a 7px 8px, transparent 8px 16px) 0 0 / 16px 10px,
-    linear-gradient(90deg, transparent 0 7px, #07070a 7px 8px, transparent 8px 16px) 8px 5px / 16px 10px,
-    repeating-linear-gradient(0deg, transparent 0 4px, #07070a 4px 5px),
-    linear-gradient(135deg, #514c59, #3d3947 55%, #2b2a35);
+  background: url('./assets/wellspring-board-thumb.png') center / 100% 100% no-repeat;
   box-shadow: none;
-}
-.thumb-board.skin-wellspring::before {
-  content: '';
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #07070a 0 42%, #17151e 43% 48%, #494650 49% 55%, #716c69 56% 61%, #aaa499 62% 66%, transparent 67%);
-  box-shadow: 0 0 0 1px #07070a;
-}
-.thumb-board.skin-wellspring::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--well-gem), var(--well-gem);
-  background-repeat: no-repeat;
-  background-size: 5px 5px, 3px 3px;
-  background-position: 27px 25px, 29px 31px;
   image-rendering: pixelated;
 }
 .thumb-dice.skin-wellspring {
@@ -12819,51 +12797,20 @@ body {
   image-rendering: pixelated;
 }
 .thumb-fx.skin-wellspring {
-  --fx-bg: #07070a;
-  background: radial-gradient(circle, #17151e 0 30%, #07070a 72%);
-}
-.thumb-fx.skin-wellspring::before {
-  inset: 0;
-  border-radius: 0;
-  -webkit-mask: none;
-  mask: none;
-  background-image: var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem), var(--well-gem);
-  background-repeat: no-repeat;
-  background-size: 6px 6px;
-  background-position: 11px 11px, 33px 11px, 11px 33px, 33px 33px, 22px 7px, 22px 37px;
+  background: url('./assets/wellspring-fx-thumb.png') center / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
+.thumb-fx.skin-wellspring::before,
 .thumb-fx.skin-wellspring::after {
-  width: 9px;
-  height: 9px;
-  border-radius: 0;
-  background: #f4efe6;
-  box-shadow: 0 0 0 2px #f0354b, 0 0 10px #f0354b;
+  content: none;
 }
 .thumb-trail.skin-wellspring {
-  --t-bg: #07070a;
-  background: radial-gradient(circle, #17151e 0 24%, #07070a 72%);
-}
-.thumb-trail.skin-wellspring::before {
-  left: 8%;
-  top: 61%;
-  width: 68%;
-  height: 4px;
-  border-radius: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 2px, var(--seat) 2px 5px);
-}
-.thumb-trail.skin-wellspring::after {
-  left: 61%;
-  top: 29%;
-  width: 8px;
-  height: 16px;
-  border-radius: 0;
-  background-image: var(--well-missile);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  box-shadow: none;
+  background: url('./assets/wellspring-trail-thumb.png') center / 100% 100% no-repeat;
   image-rendering: pixelated;
-  transform: rotate(64deg);
+}
+.thumb-trail.skin-wellspring::before,
+.thumb-trail.skin-wellspring::after {
+  content: none;
 }
 .thumb-nameplate.skin-wellspring .plate {
   padding: 0;
