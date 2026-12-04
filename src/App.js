@@ -242,11 +242,12 @@ const App = () => {
       sfx.pop();
       setTimeout(() => setReactions((list) => list.filter((r) => r.id !== id)), reaction.text ? 4500 : 2600);
     };
-    const onRoomLeft = ({ code, reason }) => {
+    const onRoomLeft = ({ code, reason, rejoin }) => {
       if (sessionRef.current?.code !== code) return;
       saveSession(null);
       setUrl(null);
       if (reason) notify(reason, 'good');
+      if (rejoin && IS_ACTIVITY && instanceRef.current) resume();
     };
     // Newest two pings per sender; your own always show, others respect the "Show pings" setting
     const onPing = (ping) => {
