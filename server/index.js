@@ -175,8 +175,9 @@ const rooms = new RoomManager({
   onTeam: emitToSeats,
   onPing: (room, ping, seats) => (seats ? emitToSeats(room, seats, 'room:ping', ping) : io.to(room.code).emit('room:ping', ping)),
   onExpired: (room) => rooms.close(room),
-  onClosed: (room) => {
-    io.to(room.code).emit('room:left', { code: room.code, reason: 'The table closed' });
+  onInactive: (room, minutes) => io.to(room.code).emit('room:inactive', { minutes }),
+  onClosed: (room, reason) => {
+    io.to(room.code).emit('room:left', { code: room.code, reason });
     [...room.seats, ...room.spectators.values()].forEach((p) =>
       [...(p?.sockets || [])].forEach((id) => {
         const socket = io.sockets.sockets.get(id);

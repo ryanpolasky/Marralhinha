@@ -347,7 +347,36 @@ test('a results screen with one tab still connected closes after sitting idle', 
   room.lastActive = now + 9 * 60 * 1000;
   assert.strictEqual(room.isAbandoned(now + 11 * 60 * 1000), false, 'activity on the results screen resets the clock');
   room.game.phase = 'roll';
-  assert.strictEqual(room.isAbandoned(now + 60 * 60 * 1000), false, 'a live game with someone connected stays open');
+  room.lastActive = now;
+  assert.strictEqual(room.isAbandoned(now + 14 * 60 * 1000), false, 'a live game with someone connected stays open while active');
+  assert.strictEqual(room.isAbandoned(now + 16 * 60 * 1000), true, 'a live game with nobody playing closes');
+  room.lastActive = now + 10 * 60 * 1000;
+  assert.strictEqual(room.isAbandoned(now + 16 * 60 * 1000), false, 'fresh table activity resets the clock');
+});
+
+test('a live table warns once before closing for inactivity', () => {
+  const warnings = [];
+  const closed = [];
+  const manager = new RoomManager({ onChange: () => {}, onInactive: (room, minutes) => warnings.push(minutes), onClosed: (room, reason) => closed.push(reason) });
+  const room = manager.create();
+  ['u1', 'u2'].forEach((u, i) => {
+    room.join({ userId: u, name: `P${i}` });
+    room.attach(u, `s${i}`);
+  });
+  room.start('u1');
+  room.lastActive = Date.now() - 10 * 60 * 1000;
+  manager.sweep();
+  assert.deepStrictEqual(warnings, [5]);
+  assert.strictEqual(manager.rooms.has(room.code), true);
+  manager.sweep();
+  assert.deepStrictEqual(warnings, [5], 'the warning only fires once per quiet stretch');
+  room.touch();
+  manager.sweep();
+  assert.deepStrictEqual(warnings, [5], 'activity resets the warning');
+  room.lastActive = Date.now() - 15 * 60 * 1000 - 1000;
+  manager.sweep();
+  assert.strictEqual(manager.rooms.has(room.code), false);
+  assert.deepStrictEqual(closed, ['The table closed after 15 minutes of inactivity']);
 });
 
 test('an untouched results tab still closes through reconnects and profile pushes', () => {

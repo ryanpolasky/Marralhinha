@@ -292,6 +292,7 @@ const App = () => {
       notify(id === sessionRef.current?.playerId ? 'You ended the game. Back to lobby.' : `${name} ended the game. Back to lobby.`, 'good');
       sfx.pop();
     };
+    const onInactive = ({ minutes }) => notify(`This table closes in about ${minutes} minute${minutes === 1 ? '' : 's'} if nobody plays.`);
     const listeners = {
       connect: onConnect,
       disconnect: onDisconnect,
@@ -306,6 +307,7 @@ const App = () => {
       'room:host': onHost,
       'room:rematch': onRematchVote,
       'room:tableEnded': onTableEnded,
+      'room:inactive': onInactive,
       'account:update': setAccount,
       'account:merged': onMerged,
       'luckiest:change': onLuckyChange,
