@@ -37,6 +37,8 @@ const QUICK_PLAY_TTL_MS = 4 * 60 * 1000;
 const IDLE_ROOM_TTL_MS = 10 * 60 * 1000;
 // A table where everyone stepped away closes after this long instead of idling forever
 const PAUSE_TTL_MS = 20 * 60 * 1000;
+const INACTIVE_GAME_TTL_MS = 15 * 60 * 1000;
+const INACTIVE_GAME_WARN_MS = 5 * 60 * 1000;
 const REACTION_COOLDOWN_MS = 1200;
 // Beta testers and Devs get a hair-trigger reactions panel for emote spam
 const TESTER_REACTION_COOLDOWN_MS = 250;
@@ -1314,10 +1316,25 @@ class Room {
     return this.seats.some((p) => p && !p.isBot) || [...this.spectators.values()].some((p) => p.connected);
   }
 
+  inactiveIn(now = Date.now()) {
+    if (!this.game || this.game.phase === 'over' || this.paused || !this.anyoneConnected()) return null;
+    return this.lastActive + INACTIVE_GAME_TTL_MS - now;
+  }
+
+  inactiveWarning(now = Date.now()) {
+    const remaining = this.inactiveIn(now);
+    if (remaining === null || remaining <= 0 || remaining > INACTIVE_GAME_WARN_MS) return null;
+    if (this.inactiveWarnedFor === this.lastActive) return null;
+    this.inactiveWarnedFor = this.lastActive;
+    return remaining;
+  }
+
   isAbandoned(now = Date.now()) {
     if (!this.hasHumans()) return true;
     if (this.paused && now - this.pausedAt > PAUSE_TTL_MS) return true;
     if ((!this.game || this.game.phase === 'over') && now - this.lastActive > IDLE_ROOM_TTL_MS) return true;
+    const inactiveIn = this.inactiveIn(now);
+    if (inactiveIn !== null && inactiveIn <= 0) return true;
     if (this.anyoneConnected()) return false;
     // Everyone's gone: the room dies ROOM_TTL_MS after the last human left, even if bots keep moving marbles
     return now - (this.emptyAt ?? this.lastActive) > (this.quickPlay ? QUICK_PLAY_TTL_MS : ROOM_TTL_MS);
@@ -1514,12 +1531,12 @@ class RoomManager {
     }
   }
 
-  close(room) {
+  close(room, reason = 'The table closed') {
     if (this.rooms.get(room.code) !== room) return;
     room.dispose();
     this.rooms.delete(room.code);
     if (room.instanceId) this.instances.delete(room.instanceId);
-    this.hooks.onClosed?.(room);
+    this.hooks.onClosed?.(room, reason);
   }
 
   snapshot() {
@@ -1545,9 +1562,12 @@ class RoomManager {
     return restored;
   }
 
-  sweep() {
+  sweep(now = Date.now()) {
     for (const room of this.rooms.values()) {
-      if (room.isAbandoned()) this.close(room);
+      const warning = room.inactiveWarning(now);
+      if (warning !== null) this.hooks.onInactive?.(room, Math.ceil(warning / 60000));
+      const inactiveIn = room.inactiveIn(now);
+      if (room.isAbandoned(now)) this.close(room, inactiveIn !== null && inactiveIn <= 0 ? 'The table closed after 15 minutes of inactivity' : 'The table closed');
     }
   }
 }

@@ -242,11 +242,12 @@ const App = () => {
       sfx.pop();
       setTimeout(() => setReactions((list) => list.filter((r) => r.id !== id)), reaction.text ? 4500 : 2600);
     };
-    const onRoomLeft = ({ code, reason }) => {
+    const onRoomLeft = ({ code, reason, rejoin }) => {
       if (sessionRef.current?.code !== code) return;
       saveSession(null);
       setUrl(null);
       if (reason) notify(reason, 'good');
+      if (rejoin && IS_ACTIVITY && instanceRef.current) resume();
     };
     // Newest two pings per sender; your own always show, others respect the "Show pings" setting
     const onPing = (ping) => {
@@ -292,6 +293,7 @@ const App = () => {
       notify(id === sessionRef.current?.playerId ? 'You ended the game. Back to lobby.' : `${name} ended the game. Back to lobby.`, 'good');
       sfx.pop();
     };
+    const onInactive = ({ minutes }) => notify(`This table closes in about ${minutes} minute${minutes === 1 ? '' : 's'} if nobody plays.`);
     const listeners = {
       connect: onConnect,
       disconnect: onDisconnect,
@@ -306,6 +308,7 @@ const App = () => {
       'room:host': onHost,
       'room:rematch': onRematchVote,
       'room:tableEnded': onTableEnded,
+      'room:inactive': onInactive,
       'account:update': setAccount,
       'account:merged': onMerged,
       'luckiest:change': onLuckyChange,
