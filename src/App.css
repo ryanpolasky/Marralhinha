@@ -7384,7 +7384,7 @@ img.emote-glyph {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px 6px 14px;
+  padding: 8px 10px 8px 18px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--glass-line);
@@ -7397,7 +7397,7 @@ img.emote-glyph {
   min-width: 0;
   border: none;
   background: transparent;
-  padding: 8px 0;
+  padding: 8px 2px;
   font-size: 16px;
   color: var(--ink);
 }
@@ -7457,9 +7457,15 @@ img.emote-glyph {
 .admin-row-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   font-weight: 700;
   font-size: 15px;
+  max-width: 100%;
+}
+
+.admin-row-name .tag-badge {
+  margin-left: 0;
 }
 
 .admin-row-meta {
