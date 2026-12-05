@@ -7457,15 +7457,20 @@ img.emote-glyph {
 .admin-row-name {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 6px;
   font-weight: 700;
   font-size: 15px;
   max-width: 100%;
 }
 
-.admin-row-name .tag-badge {
+.admin-row-name :is(.tag-badge, .badge) {
+  flex: none;
   margin-left: 0;
+}
+
+.admin-row-name .admin-tag-overflow {
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .admin-row-meta {

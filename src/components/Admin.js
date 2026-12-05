@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, post } from '../net/api';
 import { CURRENCY, BOXES, DROPPABLE, ITEMS, SLOTS, SLOT_KEYS, TAGS, TAG_KEYS, rarityOf } from '../game/catalog';
 import { sfx } from '../game/sound';
-import { Coin, Coins, TagBadges } from './Economy';
+import { Coin, Coins, TagBadge, TagBadges, visibleTags } from './Economy';
 import { Close, Search, DiscordMark, Bug } from './Icons';
 import { ask } from './Dialog';
 import { giftLabel, KIND_LABEL, PACK_LABEL, StatusPill } from './Reports';
@@ -37,6 +37,21 @@ const LinkBadge = ({ user }) =>
   );
 
 const PHASE_LABEL = { playing: 'Playing', lobby: 'Lobby', over: 'Results' };
+
+const ROW_TAGS = 3;
+
+function RowTags({ tags }) {
+  const all = visibleTags(tags);
+  const hidden = all.slice(ROW_TAGS);
+  return (
+    <>
+      {all.slice(0, ROW_TAGS).map((tag, i) => <TagBadge key={tag} tag={tag} small icon={i > 0} />)}
+      {hidden.length > 0 && (
+        <span className="badge admin-tag-overflow" title={hidden.map((tag) => TAGS[tag]?.label || tag).join(', ')}>+{hidden.length}</span>
+      )}
+    </>
+  );
+}
 
 // Every room with a human in it, refreshed while the panel is open; Spectate drops you in as a watcher
 function ActiveGames({ currentCode, onSpectate, notify }) {
@@ -847,7 +862,7 @@ export default function Admin({ account, onClose, notify, currentCode, onSpectat
                     <span className="admin-row-name">
                       <AccountMark user={u} />
                       {u.name}
-                      <TagBadges tags={u.tags} small full />
+                      <RowTags tags={u.tags} />
                       {u.fresh && <span className="badge gold">new</span>}
                     </span>
                     <span className="admin-row-meta">
