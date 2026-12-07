@@ -1371,7 +1371,7 @@ class Room {
     const room = new Room(data.code, hooks, data);
     const revive = (p) => p && (p.isBot ? p : { ...p, connected: false, sockets: new Set(), clients: new Map(), goneAt: now });
     const { spectators = [], rematchVotes = [], ...rest } = data;
-    const wasEmpty = !rest.seats.some((p) => p && !p.isBot && p.connected);
+    const wasEmpty = ![...rest.seats, ...spectators].some((p) => p && !p.isBot && p.connected);
     const emptyAt = typeof rest.emptyAt === 'number' ? rest.emptyAt : wasEmpty && typeof rest.lastActive === 'number' ? rest.lastActive : now;
     Object.assign(room, rest, {
       seats: rest.seats.map(revive),
