@@ -285,7 +285,6 @@ class Room {
     player.sockets.add(socketId);
     player.connected = true;
     player.goneAt = null;
-    this.emptyAt = null;
     if (player.id === this.hostId) this.cancelHostHandoff();
     else {
       // Someone arrived while the host is gone: (re)start the handoff countdown so the lobby is never hostless
@@ -314,7 +313,6 @@ class Room {
         if (player.id === this.hostId) this.scheduleHostHandoff();
         this.maybeRematch();
       }
-      if (!this.anyoneConnected()) this.emptyAt = Date.now();
     }
     this.checkWarm();
     this.changed();
@@ -322,7 +320,17 @@ class Room {
 
   // Is at least one human (seated or spectating) actually connected right now
   anyoneConnected() {
-    return this.seats.some((p) => p && !p.isBot && p.connected) || [...this.spectators.values()].some((p) => p.connected);
+    return this.playersConnected() || [...this.spectators.values()].some((p) => p.connected);
+  }
+
+  // Spectators never move the close timers, so watching a table can't shorten or stretch its life
+  playersConnected() {
+    return this.seats.some((p) => p && !p.isBot && p.connected);
+  }
+
+  syncEmpty() {
+    if (this.playersConnected()) this.emptyAt = null;
+    else this.emptyAt ??= Date.now();
   }
 
   // The countdown runs from goneAt, so a host gone past the grace period yields on the spot
@@ -392,7 +400,6 @@ class Room {
       this.seats[seat] = { id: player.id, name: placed ? player.name : `${player.name} (bot)`, isBot: true, connected: true, cosmetics: player.cosmetics, level: player.level, standIn: true };
       rules.addLog(this.game, placed ? `${player.name} left` : `${player.name} left, a bot takes over`, seat);
     } else this.seats[seat] = null;
-    if (!this.anyoneConnected()) this.emptyAt = Date.now();
     this.maybeRematch();
     this.checkWarm();
     this.changed();
@@ -1196,6 +1203,7 @@ class Room {
   }
 
   changed() {
+    this.syncEmpty();
     if (!this.game && !this.painterOn()) {
       [...this.seats, ...this.spectators.values()].forEach((player) => {
         if (player) {
@@ -1317,7 +1325,7 @@ class Room {
   }
 
   inactiveIn(now = Date.now()) {
-    if (!this.game || this.game.phase === 'over' || this.paused || !this.anyoneConnected()) return null;
+    if (!this.game || this.game.phase === 'over' || this.paused || !this.playersConnected()) return null;
     return this.lastActive + INACTIVE_GAME_TTL_MS - now;
   }
 
@@ -1335,7 +1343,7 @@ class Room {
     if ((!this.game || this.game.phase === 'over') && now - this.lastActive > IDLE_ROOM_TTL_MS) return true;
     const inactiveIn = this.inactiveIn(now);
     if (inactiveIn !== null && inactiveIn <= 0) return true;
-    if (this.anyoneConnected()) return false;
+    if (this.playersConnected()) return false;
     // Everyone's gone: the room dies ROOM_TTL_MS after the last human left, even if bots keep moving marbles
     return now - (this.emptyAt ?? this.lastActive) > (this.quickPlay ? QUICK_PLAY_TTL_MS : ROOM_TTL_MS);
   }
