@@ -354,6 +354,32 @@ test('a results screen with one tab still connected closes after sitting idle', 
   assert.strictEqual(room.isAbandoned(now + 16 * 60 * 1000), false, 'fresh table activity resets the clock');
 });
 
+test('spectators never start, stop or reset the close timers', () => {
+  const warnings = [];
+  const manager = new RoomManager({ onChange: () => {}, onInactive: (room, minutes) => warnings.push(minutes), onClosed: () => {} });
+  const room = manager.create();
+  room.join({ userId: 'p', name: 'P' });
+  room.attach('p', 's1');
+  room.addBot('p', 2);
+  room.start('p');
+  room.detach('p', 's1');
+  const gone = Date.now() - 11 * 60 * 1000;
+  room.lastActive = gone;
+  room.emptyAt = gone;
+  room.join({ userId: 'w', name: 'Watcher' }, { spectate: true });
+  room.attach('w', 's2');
+  manager.sweep();
+  assert.deepStrictEqual(warnings, [], 'a spectator arriving does not start the inactivity countdown');
+  assert.strictEqual(room.emptyAt, gone);
+  room.detach('w', 's2');
+  assert.strictEqual(room.emptyAt, gone, 'a spectator leaving does not restart the empty clock');
+  room.emptyAt = Date.now() - 16 * 60 * 1000;
+  room.join({ userId: 'w', name: 'Watcher' }, { spectate: true });
+  room.attach('w', 's3');
+  manager.sweep();
+  assert.strictEqual(manager.rooms.has(room.code), false, 'a watched table still closes once its players are long gone');
+});
+
 test('a live table warns once before closing for inactivity', () => {
   const warnings = [];
   const closed = [];
