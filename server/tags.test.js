@@ -978,7 +978,7 @@ test('search finds by id, discord id and name; merging keeps tags from both acco
   assert.equal(accounts.search('').length, 2, 'empty query lists recent players');
   assert.equal(accounts.search('', 40, { guests: false }).length, 0, 'fresh guests are hidden without the guests flag');
   assert.equal(accounts.search('%').length, 0, 'wildcards are escaped');
-  assert.deepEqual(accounts.userCount(), { total: 2, throwaway: 2 });
+  assert.deepEqual(accounts.userCount(), { total: 2, throwaway: 2, linked: 0 });
   accounts.setTags(ana.id, ['beta']);
   assert.deepEqual(accounts.search('#tagged').map((u) => u.id), [ana.id]);
   assert.deepEqual(accounts.search('', 40, { guests: false }).map((u) => u.id), [ana.id], 'a tag makes a guest a real player');
@@ -986,6 +986,7 @@ test('search finds by id, discord id and name; merging keeps tags from both acco
 
   const linked = accounts.loginDiscord({ id: '777', username: 'ana' }, ana.id);
   assert.deepEqual(accounts.search('777').map((u) => u.id), [linked.id]);
+  assert.equal(accounts.userCount().linked, 1);
 
   const guest = accounts.createUser({ name: 'Guest' });
   accounts.setTags(guest.id, ['dev']);

@@ -403,9 +403,9 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     admin,
     handle((req) => {
       const users = accounts.search(req.query.q, 40, { guests: req.query.guests === '1' }).map((u) => accounts.adminView(u));
-      const { total, throwaway } = accounts.userCount();
+      const { total, throwaway, linked } = accounts.userCount();
       const newSince = accounts.newSince();
-      return { users, total, throwaway, newSince, newCount: accounts.newCount(newSince) };
+      return { users, total, throwaway, linked, newSince, newCount: accounts.newCount(newSince) };
     })
   );
 
