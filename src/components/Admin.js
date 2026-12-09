@@ -802,7 +802,13 @@ export default function Admin({ account, onClose, notify, currentCode, onSpectat
         <div className="modal-head admin-head">
           <h2>Admin</h2>
           <span className="muted admin-count">
-            {result && tab === 'players' ? `${(result.total - result.throwaway).toLocaleString()} players · ${result.throwaway.toLocaleString()} drive-by guests` : ''}
+            {result && tab === 'players' ? (
+              <span title={`${result.throwaway.toLocaleString()} drive-by guest accounts not counted as players`}>
+                {result.linked.toLocaleString()} on Discord · {(result.total - result.throwaway).toLocaleString()} players total
+              </span>
+            ) : (
+              ''
+            )}
             {tab === 'players' && result?.newCount > 0 && (
               <button type="button" className="btn tiny secondary admin-new-count" onClick={markSeen} title="Accounts created since you last checked. Click to clear the NEW badges.">
                 {result.newCount} new · mark seen

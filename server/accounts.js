@@ -145,7 +145,7 @@ class Accounts {
       ipBans: db.prepare('SELECT * FROM ip_bans ORDER BY created_at DESC'),
       addIpBan: db.prepare('INSERT INTO ip_bans (ip, name, reason, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(ip) DO UPDATE SET name = excluded.name, reason = excluded.reason'),
       removeIpBan: db.prepare('DELETE FROM ip_bans WHERE ip = ?'),
-      count: db.prepare(`SELECT COUNT(*) AS n, SUM(${THROWAWAY}) AS throwaway FROM users`),
+      count: db.prepare(`SELECT COUNT(*) AS n, SUM(${THROWAWAY}) AS throwaway, SUM(discord_id IS NOT NULL) AS linked FROM users`),
     };
     this.raceQueries = Object.fromEntries(Object.entries(RACES).map(([key, race]) => [key, {
       holder: db.prepare(`SELECT * FROM ${race.reigns} WHERE ended_at IS NULL ORDER BY id DESC LIMIT 1`),
@@ -709,7 +709,7 @@ class Accounts {
 
   userCount() {
     const row = this.q.count.get();
-    return { total: row.n, throwaway: row.throwaway || 0 };
+    return { total: row.n, throwaway: row.throwaway || 0, linked: row.linked || 0 };
   }
 
   // When the admin last checked for new accounts; first-ever call sets the baseline to now
