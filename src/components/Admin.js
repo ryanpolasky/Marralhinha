@@ -803,8 +803,8 @@ export default function Admin({ account, onClose, notify, currentCode, onSpectat
           <h2>Admin</h2>
           <span className="muted admin-count">
             {result && tab === 'players' ? (
-              <span title={`${result.throwaway.toLocaleString()} drive-by guest accounts not counted as players`}>
-                {result.linked.toLocaleString()} on Discord · {(result.total - result.throwaway).toLocaleString()} players total
+              <span title="Players have Discord linked or progress; drive-by guests do not yet">
+                {result.linked.toLocaleString()} on Discord · {(result.total - result.throwaway).toLocaleString()} players total · {result.throwaway.toLocaleString()} drive-by guests
               </span>
             ) : (
               ''
