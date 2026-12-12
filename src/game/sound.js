@@ -545,7 +545,6 @@ export const sfx = {
     noise({ dur: 0.32, vol: 0.14, freq: 1800, to: 400, q: 1.6, delay: 0.04 });
     tone({ freq: 220, to: 90, type: 'sine', dur: 0.22, vol: 0.12, delay: 0.05 });
   },
-  jingle: () => [0, 0.05, 0.11, 0.16].forEach((d, i) => ring({ freq: [2637, 3136, 2794, 3520][i], vol: 0.035, hold: 0.02, fade: 0.35, delay: d, type: 'triangle' })),
   spooky: () => {
     tone({ freq: 620, to: 240, type: 'sine', dur: 0.9, vol: 0.1 });
     tone({ freq: 311, to: 466, type: 'sine', dur: 0.7, vol: 0.05, delay: 0.15 });

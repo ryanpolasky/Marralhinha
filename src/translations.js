@@ -1082,14 +1082,14 @@ const messages = {
     'Grobstrick, vier Rentiere und ein in der Mitte eingenähter Akku. Die Nasen leuchten.',
     'Плотная вязка, четыре оленя и аккумулятор, пришитый посередине. Носы светятся.',
   ],
-  'Knitted, stuffed, and it jingles. Just as fair as every other die.': [
-    'Örgü, içi dolgulu, bir de çıngırdıyor. Diğer zarlar kadar adil.',
-    'Tricotado, recheado e com um guizo. Tão justo quanto qualquer outro dado.',
-    'Tricotado, almofadado e com um guizo. Tão justo como qualquer outro dado.',
-    'De punto, mullido y con cascabel. Tan justo como cualquier otro dado.',
-    'Tricoté, rembourré, et il tinte. Aussi équitable que n\'importe quel autre dé.',
-    'Gestrickt, gefüllt und es klimpert. Genau so fair wie jeder andere Würfel.',
-    'Связан, набит и звенит. Такой же честный, как любой другой кубик.',
+  'Knitted, stuffed, and somehow still rolls.': [
+    'Örülmüş, doldurulmuş ve yine de yuvarlanıyor.',
+    'Tricotado, recheado e ainda assim rola.',
+    'Tricotado, almofadado e ainda assim rola.',
+    'De punto, relleno y aun así rueda.',
+    'Tricoté, rembourré, et il roule quand même.',
+    'Gestrickt, gefüllt und rollt trotzdem.',
+    'Связан, набит и всё равно катится.',
   ],
   'Your name, knitted in. Itches a little.': [
     'Adın ilmek ilmek işlenmiş. Biraz kaşındırıyor.',
