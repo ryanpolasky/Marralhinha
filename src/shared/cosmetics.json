@@ -151,7 +151,7 @@
     { "id": "dice.minecraft", "slot": "dice", "name": "Workbench", "rarity": "mythic", "set": "voxel", "desc": "Nine slots, six recipes. Every roll lands in the crafting grid as glinting gems. Just as fair as every other die." },
     { "id": "dice.defuse", "slot": "dice", "name": "Armed", "rarity": "mythic", "set": "bombsite", "desc": "Taped-up putty with a keypad that keeps typing the same seven digits. Just as fair as every other die." },
     { "id": "dice.halloween", "slot": "dice", "name": "Ask Again Later", "rarity": "exclusive", "tag": "halloween", "desc": "Cloudy spirits, candlelit pips. Just as fair as every other die." },
-    { "id": "dice.christmas", "slot": "dice", "name": "Pom Pom", "rarity": "exclusive", "tag": "christmas", "desc": "Knitted, stuffed, and it jingles. Just as fair as every other die." },
+    { "id": "dice.christmas", "slot": "dice", "name": "Pom Pom", "rarity": "exclusive", "tag": "christmas", "desc": "Knitted, stuffed, and somehow still rolls." },
     { "id": "dice.beta", "slot": "dice", "name": "Test Build", "rarity": "exclusive", "tag": "beta", "desc": "May contain bugs. Rolls anyway." },
     { "id": "dice.dev", "slot": "dice", "name": "Overclock", "rarity": "exclusive", "tag": "dev", "desc": "Runs hot. Pips glow to prove it." },
     { "id": "dice.supporter", "slot": "dice", "name": "Beacon", "rarity": "exclusive", "tag": "supporter", "desc": "Brushed midnight metal with luminous porcelain faces and crisp turquoise pips. Just as fair as every other die." },
