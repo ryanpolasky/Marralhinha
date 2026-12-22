@@ -201,7 +201,14 @@ const App = () => {
           }
           // A reconnect claims its old seat back (prefer) instead of landing as a spectator after a restart
           const seat = mySeatRef.current;
-          const res = await request('room:joinInstance', { ...base, code: sessionRef.current?.code || undefined, seated: seat >= 0, prefer: seat >= 0 ? seat : favorite() });
+          const prevCode = sessionRef.current?.code || undefined;
+          const res = await request('room:joinInstance', {
+            ...base,
+            code: prevCode,
+            seated: seat >= 0,
+            spectate: prevCode ? seat < 0 : undefined,
+            prefer: seat >= 0 ? seat : favorite(),
+          });
           request('room:listInstance', base).then((list) => setVcTables(list.tables || [])).catch(() => {});
           return enter(res);
         }
