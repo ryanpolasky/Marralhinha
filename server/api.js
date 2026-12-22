@@ -364,12 +364,16 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     const boards = matches.leaders();
     const cz = discord.chillZoneConfig();
     const chillZone = cz.guildId
-      ? {
-          inviteUrl: cz.inviteUrl || null,
-          startAt: cz.startAt,
-          endAt: cz.endAt,
-          ...matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt }),
-        }
+      ? (() => {
+          const board = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt });
+          return {
+            inviteUrl: cz.inviteUrl || null,
+            startAt: cz.startAt,
+            endAt: cz.endAt,
+            ...board,
+            rows: board.rows.map(({ discordId, ...row }) => row),
+          };
+        })()
       : null;
     return { boards, chillZone };
   }));
