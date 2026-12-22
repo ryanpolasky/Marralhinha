@@ -10,12 +10,17 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
   const t = useT();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [rewardsOpen, setRewardsOpen] = useState(false);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (rewardsOpen) setRewardsOpen(false);
+      else onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, rewardsOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,11 +60,16 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
                 {daysLeft !== null && (daysLeft > 0 ? ` · ${daysLeft}d left` : ' · ended')}
               </span>
             </div>
-            {data.inviteUrl && (
-              <ExternalLink href={data.inviteUrl} className="btn cz-join-btn small">
-                Join Chill Zone
-              </ExternalLink>
-            )}
+            <div className="cz-banner-actions">
+              <button type="button" className="btn secondary small cz-rewards-btn" onClick={() => setRewardsOpen(true)}>
+                Check rewards
+              </button>
+              {data.inviteUrl && (
+                <ExternalLink href={data.inviteUrl} className="btn cz-join-btn small">
+                  Join Chill Zone
+                </ExternalLink>
+              )}
+            </div>
           </div>
         )}
 
@@ -93,6 +103,54 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
           })}
         </div>
       </div>
+
+      {rewardsOpen && (
+        <div className="modal-backdrop cz-rewards-backdrop" onClick={(e) => { e.stopPropagation(); setRewardsOpen(false); }}>
+          <div className="panel modal cz-modal cz-rewards-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Chill Zone Event Rewards">
+            <div className="modal-head">
+              <h3 className="cz-modal-title">
+                <span className="cz-head-mark" aria-hidden="true">
+                  <img src={czMark} alt="" />
+                </span>
+                Event Rewards
+              </h3>
+              <button className="icon-close" onClick={() => setRewardsOpen(false)} aria-label={t('Close')}>
+                <Close />
+              </button>
+            </div>
+            <div className="cz-rewards-list">
+              <div className="cz-reward-item">
+                <span className="cz-reward-tier">1st Place</span>
+                <div>
+                  <strong>1 Year of Discord Nitro</strong>
+                  <p>Top points finisher on the Chill Zone leaderboard at the end of the event.</p>
+                </div>
+              </div>
+              <div className="cz-reward-item">
+                <span className="cz-reward-tier">Top 3</span>
+                <div>
+                  <strong>Mythic Set Pick or Marbucks</strong>
+                  <p>Podium finishers choose a full 6-piece Mythic set or an in-game Marbucks bundle.</p>
+                </div>
+              </div>
+              <div className="cz-reward-item">
+                <span className="cz-reward-tier">Raffle</span>
+                <div>
+                  <strong>1 Month of Discord Nitro</strong>
+                  <p>1 ticket per completed Chill Zone VC game (up to 5 tickets per day).</p>
+                </div>
+              </div>
+              <div className="cz-reward-item">
+                <span className="cz-reward-tier">Everyone</span>
+                <div>
+                  <strong>Chill Zone Marble</strong>
+                  <p>Unlocked automatically in your Locker when you play from a Chill Zone voice channel.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

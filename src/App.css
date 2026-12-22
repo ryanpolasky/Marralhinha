@@ -13540,11 +13540,70 @@ body {
   background: linear-gradient(135deg, rgba(255, 115, 173, 0.16), rgba(255, 253, 230, 0.08));
   border-color: rgba(255, 115, 173, 0.42);
 }
-.cz-board-banner > div {
+.cz-board-banner > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 2px;
   color: #fffde6;
+}
+.cz-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cz-rewards-btn {
+  border-color: rgba(255, 253, 230, 0.35);
+  color: #fffde6;
+}
+.cz-rewards-btn:hover {
+  border-color: #ff73ad;
+}
+.cz-rewards-backdrop {
+  z-index: 20;
+}
+.cz-rewards-modal {
+  width: min(440px, 92vw);
+}
+.cz-rewards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.cz-reward-item {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 115, 173, 0.25);
+}
+.cz-reward-tier {
+  display: inline-flex;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2b1020;
+  background: linear-gradient(120deg, #ff73ad, #fffde6);
+}
+.cz-reward-item strong {
+  display: block;
+  color: #fffde6;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.cz-reward-item p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgba(255, 253, 230, 0.78);
 }
 .cz-board-banner .small-text {
   color: rgba(255, 253, 230, 0.78);
