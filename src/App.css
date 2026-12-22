@@ -591,6 +591,7 @@ button.pronounce:hover {
 }
 
 .mode-option {
+  position: relative;
   padding: 8px 10px;
   border: none;
   border-radius: 10px;
@@ -601,6 +602,37 @@ button.pronounce:hover {
   font-weight: 600;
   cursor: pointer;
   transition: background 0.18s, transform 0.12s;
+}
+
+.mode-option[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(12, 20, 24, 0.96);
+  border: 1px solid var(--glass-line);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.mode-option[data-tip]:hover::after,
+.mode-option[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .mode-option:not(:disabled):hover {
@@ -7997,7 +8029,8 @@ select.admin-input optgroup {
 }
 
 .lobby-table,
-.lobby-controls { display: contents; }
+.lobby-controls,
+.lobby-controls-foot { display: contents; }
 
 /* Desktop, tablets and landscape phones get the activity lobby's split: seats on the left, table settings on the right */
 @media (min-width: 901px), (max-height: 500px) and (orientation: landscape) {
@@ -8006,7 +8039,7 @@ select.admin-input optgroup {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 14px 26px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .lobby:not(.activity-lobby) > .lobby-table,
@@ -8015,6 +8048,13 @@ select.admin-input optgroup {
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+  }
+
+  .lobby:not(.activity-lobby) .lobby-controls-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
   }
 }
 
@@ -8100,6 +8140,13 @@ select.admin-input optgroup {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+
+.activity-lobby .lobby-controls-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .activity-lobby .lobby-head { margin-bottom: 4px; }
