@@ -245,7 +245,7 @@ function PackArtwork({ kind, shop, className }) {
   );
 }
 
-function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
+function PeekInfo({ itemId, offer, owned, buying, onBuy, inviteUrl }) {
   const t = useT();
   const item = ITEMS[itemId];
   return (
@@ -262,6 +262,11 @@ function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
           {t('Buy')} <Coin size={16} /> {offer.price.toLocaleString()}
         </button>
       ))}
+      {!offer && inviteUrl && (
+        <button type="button" className="btn cz-join-btn block" onClick={() => openExternal(inviteUrl)}>
+          Join Chill Zone
+        </button>
+      )}
     </div>
   );
 }
@@ -618,7 +623,16 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
         {peek && (
           <PeekPop peek={peek}>
             <PreviewStage itemId={peek.id} playerName={account.name} />
-            {peek.via === 'tap' && <PeekInfo itemId={peek.id} offer={peek.offer} owned={peek.offer && canUse(account, peek.id)} buying={buying} onBuy={() => { peeker.close(); buy(peek.offer); }} />}
+            {peek.via === 'tap' && (
+              <PeekInfo
+                itemId={peek.id}
+                offer={peek.offer}
+                owned={peek.offer && canUse(account, peek.id)}
+                buying={buying}
+                onBuy={() => { peeker.close(); buy(peek.offer); }}
+                inviteUrl={peek.id === 'marble.chillzone' ? shop?.chillZone?.inviteUrl : null}
+              />
+            )}
           </PeekPop>
         )}
         <p className="muted small-text center">{t('Featured items and chests use {currency} earned by playing. No pay-to-win.', { currency: CURRENCY })}</p>
