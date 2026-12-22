@@ -3,7 +3,7 @@
 **Marralhinha Online**
 Effective date: September 30, 2026
 
-Marralhinha Online ("the game") is a free-to-play hobby project with an optional cosmetic Supporter Pack, made and run by Ryan ("I", "me"). This policy explains what the game collects, why, and what you can do about it. The short version: the game keeps what it needs to save your progress and verify optional purchases through Discord; there are no ads or trackers.
+Marralhinha Online ("the game") is a free-to-play hobby project with an optional cosmetic Supporter Pack, made and run by Ryan Polasky ("I", "me"). This policy explains what the game collects, why, and what you can do about it. The short version: the game keeps what it needs to save your progress and verify optional purchases through Discord; there are no ads or trackers.
 
 ## What the game collects
 
@@ -55,7 +55,7 @@ I never sell or rent your information.
 Account data is kept until you ask me to delete it, or until I shut the game down. Guest accounts that have not been used in a long time may be removed. In-game rooms are deleted from memory once they have been inactive.
 
 ## Your choices
-- **Delete your data:** reach out on the [Marralhinha Discord](https://discord.gg/T4Efqprrd8) or send an in-game report and I'll delete your account and progress. For a Discord-linked account, include your Discord username so I can find it.
+- **Delete your data:** email me at [ryan@polasky.net](mailto:ryan@polasky.net) and I'll delete your account and progress. For a Discord-linked account, include your Discord username so I can find it.
 - **Guest accounts:** clearing your browser's site data signs you out and abandons the guest account.
 - **Disconnect Discord:** you can remove the game's access at any time under Discord's User Settings, in Authorized Apps.
 
@@ -69,4 +69,4 @@ Login tokens are stored only as hashes, and the game only asks Discord for the m
 If this policy changes, I'll update it here and change the effective date above. Continuing to play after an update means you accept the new version.
 
 ## Contact
-Questions? Reach out on the [Marralhinha Discord](https://discord.gg/T4Efqprrd8) or use the in-game Report button.
+Questions? Email [ryan@polasky.net](mailto:ryan@polasky.net).

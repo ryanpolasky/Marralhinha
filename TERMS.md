@@ -3,7 +3,7 @@
 **Marralhinha Online**
 Effective date: September 30, 2026
 
-Marralhinha Online ("the game") is a free-to-play hobby project with an optional cosmetic Supporter Pack, made and run by Ryan ("I", "me"). By playing, you agree to these terms. If you don't agree, please don't play.
+Marralhinha Online ("the game") is a free-to-play hobby project with an optional cosmetic Supporter Pack, made and run by Ryan Polasky ("I", "me"). By playing, you agree to these terms. If you don't agree, please don't play.
 
 ## Who can play
 You must be at least 13 years old, or the minimum age to use Discord where you live if that is higher. If you play through Discord, you also have to follow Discord's [Terms of Service](https://discord.com/terms) and [Community Guidelines](https://discord.com/guidelines).
@@ -30,7 +30,7 @@ Don't:
 I may rename, reset, suspend or delete accounts that break these rules, and I may remove anyone from the game at any time.
 
 ## The game itself
-Marralhinha is a traditional board game from Terceira, in the Açores. This digital version (its software, design and artwork) was made by Ryan.
+Marralhinha is a traditional board game from Terceira, in the Açores. This digital version (its software, design and artwork) was made by Ryan Polasky. The source code is published on [GitHub](https://github.com/ryanpolasky/Marralhinha).
 
 The game isn't made by, endorsed by, or affiliated with Discord.
 
@@ -47,4 +47,4 @@ How your data is handled is explained in the [Privacy Policy](PRIVACY.md).
 If these terms change, I'll update them here and change the effective date above. Continuing to play after an update means you accept the new terms.
 
 ## Contact
-Questions? Reach out on the [Marralhinha Discord](https://discord.gg/T4Efqprrd8) or use the in-game Report button.
+Questions? Email [ryan@polasky.net](mailto:ryan@polasky.net).
