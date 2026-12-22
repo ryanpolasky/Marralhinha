@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../net/api';
 import { TagBadges } from './Economy';
 import { Close } from './Icons';
@@ -11,6 +11,11 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [rewardsOpen, setRewardsOpen] = useState(false);
+  const rewardsCloseRef = useRef(null);
+
+  useEffect(() => {
+    if (rewardsOpen) rewardsCloseRef.current?.focus();
+  }, [rewardsOpen]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -38,7 +43,7 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal board-modal cz-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Chill Zone Leaderboard">
+      <div className="panel modal board-modal cz-modal" inert={rewardsOpen ? '' : undefined} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Chill Zone Leaderboard">
         <div className="modal-head cz-modal-head">
           <h2 className="cz-modal-title">
             <span className="cz-head-mark" aria-hidden="true">
@@ -114,7 +119,7 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
                 </span>
                 Event Rewards
               </h3>
-              <button className="icon-close" onClick={() => setRewardsOpen(false)} aria-label={t('Close')}>
+              <button ref={rewardsCloseRef} className="icon-close" onClick={() => setRewardsOpen(false)} aria-label={t('Close')}>
                 <Close />
               </button>
             </div>
