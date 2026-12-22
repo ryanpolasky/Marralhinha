@@ -35,9 +35,6 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG_FILE="$LOG_DIR/stress-$STAMP.log"
 
 ARGS=(--url "$URL" --players "$PLAYERS" --duration "$DURATION" --batch "$BATCH")
-if [[ -n "$STRESS_KEY" ]]; then
-  ARGS+=(--stress-key "$STRESS_KEY")
-fi
 if [[ "$AUTO" -eq 0 && -n "$ROOMS" ]]; then
   ARGS+=(--rooms "$ROOMS")
 else
@@ -49,6 +46,6 @@ fi
   echo "Marralhinha Stress Test ($STAMP)"
   echo "Log file: $LOG_FILE"
   echo "============================================================"
-  node "$ROOT_DIR/scripts/stress-rooms.js" "${ARGS[@]}"
+  STRESS_TEST_KEY="$STRESS_KEY" node "$ROOT_DIR/scripts/stress-rooms.js" "${ARGS[@]}"
   echo "Saved log: $LOG_FILE"
 } 2>&1 | tee "$LOG_FILE"
