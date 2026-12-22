@@ -1537,7 +1537,7 @@ const MARBLES = {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D uCzMap;\nuniform vec3 uCzTint;\nuniform vec3 uCzDeep;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             vec3 czN = normalize(normal);
             vec3 czV = normalize(vViewPosition);
