@@ -13630,6 +13630,77 @@ body {
   align-items: center;
   gap: 12px;
 }
+
+[data-chillzone-ui] {
+  --cz-panel: #261621;
+  --cz-field: #1b0f18;
+  --cz-line: rgba(255, 115, 173, 0.45);
+  --cz-main: #e2508f;
+  --cz-edge: #932656;
+  --cz-secondary: #4a2a3e;
+  --cz-secondary-edge: #2d1725;
+  --cz-cream: #fffde6;
+  --accent: var(--cz-main);
+  --gold: var(--cz-cream);
+  --glass-line: var(--cz-line);
+}
+[data-chillzone-ui] :is(.panel, .modal, .sheet, .action-panel, .brand-chip, .chip.plate-basic, .feed-toggle, .rotate-hint, .toast, .board-picker-pop, .spectators-pop, .stickers, .ping-menu, .away-banner) {
+  background-color: var(--cz-panel);
+}
+[data-chillzone-ui] :is(.panel, .modal, .sheet, .action-panel:not(.mine), .brand-chip, .chip.plate-basic:not(.turn)) {
+  border-color: var(--cz-line);
+}
+[data-chillzone-ui] :is(.panel, .modal) {
+  box-shadow: inset 0 1px 0 rgba(255, 253, 230, 0.08), 0 16px 34px rgba(14, 6, 12, 0.55);
+}
+[data-chillzone-ui] :is(.mode-picker, .seat:not(.filled), .sheet-tool:not(.on), .settings-group select) {
+  background-color: var(--cz-field);
+  border-color: rgba(255, 115, 173, 0.28);
+}
+[data-chillzone-ui] .switch-row input:checked + .switch {
+  background: var(--cz-main);
+}
+[data-chillzone-ui] .btn.ghost {
+  --btn: var(--cz-field);
+  --btn-edge: #110910;
+}
+[data-chillzone-ui] .btn.primary {
+  --btn: var(--cz-main);
+  --btn-edge: var(--cz-edge);
+}
+[data-chillzone-ui] .btn.secondary {
+  --btn: var(--cz-secondary);
+  --btn-edge: var(--cz-secondary-edge);
+}
+[data-chillzone-ui] :is(.bar-btn, .icon-btn) {
+  background-color: var(--cz-panel);
+  border-color: var(--cz-line);
+}
+[data-chillzone-ui] :is(.bar-btn, .icon-btn):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--cz-panel) 84%, #ff73ad);
+}
+[data-chillzone-ui] .bar-btn.shop,
+[data-chillzone-ui] .roll-btn {
+  background: var(--cz-main);
+  box-shadow: 0 4px 0 var(--cz-edge);
+}
+[data-chillzone-ui] .roll-btn:not(:disabled) {
+  box-shadow: 0 7px 0 var(--cz-edge), 0 12px 24px rgba(0, 0, 0, 0.42);
+}
+[data-chillzone-ui] .roll-btn.ready:active {
+  box-shadow: 0 2px 0 var(--cz-edge);
+}
+[data-chillzone-ui] .bar-btn.daily.ready {
+  background: var(--cz-secondary);
+  box-shadow: 0 4px 0 var(--cz-secondary-edge);
+}
+[data-chillzone-ui] :is(.reactions-toggle, .away-btn).on {
+  background: var(--cz-main) !important;
+  border-color: var(--cz-cream);
+}
+[data-chillzone-ui] :is(.home, .lobby, .modal, .sheet) input:not([type='range'], [type='checkbox'], [type='radio']) {
+  background: var(--cz-field);
+}
 .cz-event-main {
   flex: 1;
   min-width: 0;

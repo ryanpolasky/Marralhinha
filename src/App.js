@@ -365,10 +365,12 @@ const App = () => {
   }, [enter, saveSession, notify]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const christmas = useChristmasEnabled();
-  useEffect(() => setChristmasMusic(christmas), [christmas]);
+  const inChillZoneVc = Boolean(IS_ACTIVITY && activityGuildId && account?.chillZoneGuildId && activityGuildId === account.chillZoneGuildId);
+  useEffect(() => setChristmasMusic(christmas && !inChillZoneVc), [christmas, inChillZoneVc]);
   useEffect(() => {
-    document.documentElement.toggleAttribute('data-christmas-ui', christmas);
-  }, [christmas]);
+    document.documentElement.toggleAttribute('data-christmas-ui', christmas && !inChillZoneVc);
+    document.documentElement.toggleAttribute('data-chillzone-ui', inChillZoneVc);
+  }, [christmas, inChillZoneVc]);
 
   useEffect(() => {
     const unlock = () => {
@@ -710,7 +712,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onChillZone={IS_ACTIVITY && activityGuildId && account?.chillZoneGuildId && activityGuildId === account.chillZoneGuildId ? () => setModal('chillZone') : undefined}
+      onChillZone={inChillZoneVc ? () => setModal('chillZone') : undefined}
       onMail={account?.thanks && thanksLater === account.thanks.id ? () => { repliesAfterThanks.current = !!account.replies?.length; setThanksLater(null); } : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
@@ -780,7 +782,7 @@ const App = () => {
       />
     );
   } else if (!inRoom) {
-    christmasHome = christmas;
+    christmasHome = christmas && !inChillZoneVc;
     screen = (
       <Home
         name={name}
@@ -932,7 +934,7 @@ const App = () => {
       )}
       {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
-      {modal === 'chillZone' && IS_ACTIVITY && activityGuildId && account?.chillZoneGuildId && activityGuildId === account.chillZoneGuildId && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
+      {modal === 'chillZone' && inChillZoneVc && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'vcHub' && IS_ACTIVITY && account && (
         <VcHub
           modal
