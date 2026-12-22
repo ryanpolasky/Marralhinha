@@ -8,6 +8,7 @@ import { blockCanvas, oreBlockCanvases, firstNightCanvas, stumpCanvas, grassFiel
 import { wellMarble, wellBoard, wellPips } from './wellspring';
 import { blitzBoard, blitzMarble } from './blitz';
 import pingBadge from '../assets/discord-ping.png';
+import czMarkUrl from '../assets/cz-mark.png';
 
 const cache = new Map();
 const cached = (key, build) => {
@@ -1500,6 +1501,125 @@ const MARBLES = {
   christmas: (c, seat) => handKnit(c, seat, KNIT_TREE),
   'christmas-flake': (c, seat) => handKnit(c, seat, SNOWFLAKE),
   'christmas-tree': (c, seat) => handKnit(c, seat, KNIT_TREE),
+  chillzone: (c, seat) => {
+    const [canvas, ctx] = makeCanvas(512, 256);
+    const rand = seeded(2195 + seat * 31);
+    const body = ctx.createLinearGradient(0, 0, 0, 256);
+    body.addColorStop(0, mix(c.dark, '#07090d', 0.72));
+    body.addColorStop(0.5, mix(c.dark, '#0b0e14', 0.35));
+    body.addColorStop(1, mix(c.dark, '#07090d', 0.72));
+    ctx.fillStyle = body;
+    ctx.fillRect(0, 0, 512, 256);
+
+    for (let i = 0; i < 14; i++) {
+      const line = { y0: 18 + i * 18, amp: 12 + rand() * 16, k: 1 + Math.floor(rand() * 2), phase: rand() * TAU, w: 512 };
+      wavyLine(ctx, { ...line, width: 5 + rand() * 9, color: i % 3 === 0 ? c.light : c.main, alpha: i % 3 === 0 ? 0.22 : 0.3 });
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = rand() * 512;
+      const y = rand() * 256;
+      const radius = 0.5 + rand() * 1.4;
+      ctx.fillStyle = rand() > 0.5 ? c.light : 'rgba(255, 253, 230, 0.45)';
+      ctx.globalAlpha = 0.45;
+      for (const dx of [-512, 0, 512]) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y, radius, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const [czCanvas, czCtx] = makeCanvas(512, 512);
+    czCtx.clearRect(0, 0, 512, 512);
+    const czMap = new THREE.CanvasTexture(czCanvas);
+    czMap.colorSpace = THREE.SRGBColorSpace;
+    czMap.anisotropy = 4;
+    if (typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => {
+        const pad = 74;
+        const sz = 512 - pad * 2;
+        const [glowC, gctx] = makeCanvas(512, 512);
+        gctx.drawImage(img, pad, pad, sz, sz);
+        gctx.globalCompositeOperation = 'source-atop';
+        const g = gctx.createLinearGradient(0, pad, 0, 512 - pad);
+        g.addColorStop(0, '#fffde6');
+        g.addColorStop(0.45, '#ff8ec0');
+        g.addColorStop(1, '#ff4d9b');
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 512, 512);
+
+        czCtx.clearRect(0, 0, 512, 512);
+        czCtx.save();
+        czCtx.shadowColor = 'rgba(255, 115, 173, 0.85)';
+        czCtx.shadowBlur = 18;
+        czCtx.drawImage(glowC, 0, 0);
+        czCtx.shadowColor = 'rgba(255, 253, 230, 0.65)';
+        czCtx.shadowBlur = 6;
+        czCtx.drawImage(glowC, 0, 0);
+        czCtx.restore();
+        czMap.needsUpdate = true;
+      };
+      img.src = czMarkUrl;
+    }
+
+    const uniforms = {
+      uCzMap: { value: czMap },
+      uCzTime: { value: 0 },
+      uCzSeat: { value: new THREE.Color(c.light) },
+      uCzMain: { value: new THREE.Color(c.main) },
+    };
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uCzMap;\nuniform float uCzTime;\nuniform vec3 uCzSeat;\nuniform vec3 uCzMain;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            vec3 czN = normalize(normal);
+            vec3 czV = normalize(vViewPosition);
+            float czNdV = max(dot(czN, czV), 0.0);
+            vec3 czRight = normalize(cross(vec3(0.0, 1.0, 0.0), czV));
+            vec3 czUp = cross(czV, czRight);
+            vec3 czR = refract(-czV, czN, 0.82);
+            vec2 czP = vec2(dot(czN, czRight), dot(czN, czUp)) - vec2(dot(czR, czRight), dot(czR, czUp)) * (czNdV * 0.35);
+            vec2 czUv = czP * 0.62 + vec2(0.514, 0.524);
+            float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
+            vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
+            float czLens = smoothstep(0.18, 0.52, czNdV);
+            diffuseColor.rgb = mix(diffuseColor.rgb, czSample.rgb, czSample.a * czLens * 0.92);
+          }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          {
+            vec3 czN = normalize(normal);
+            vec3 czV = normalize(vViewPosition);
+            float czNdV = max(dot(czN, czV), 0.0);
+            float czRim = pow(1.0 - czNdV, 2.3);
+            vec3 czRight = normalize(cross(vec3(0.0, 1.0, 0.0), czV));
+            vec3 czUp = cross(czV, czRight);
+            vec3 czR = refract(-czV, czN, 0.82);
+            vec2 czP = vec2(dot(czN, czRight), dot(czN, czUp)) - vec2(dot(czR, czRight), dot(czR, czUp)) * (czNdV * 0.35);
+            vec2 czUv = czP * 0.62 + vec2(0.514, 0.524);
+            float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
+            vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
+            float czLens = smoothstep(0.18, 0.5, czNdV);
+            float czPulse = 0.92 + 0.08 * sin(uCzTime * 2.2);
+            float czCore = pow(czNdV, 2.8) * 0.24;
+            totalEmissiveRadiance += czSample.rgb * czSample.a * czLens * 0.85 * czPulse + uCzMain * czCore + uCzSeat * czRim * 0.68;
+          }`);
+    };
+    return {
+      map: finishMarble(canvas),
+      roughness: 0.06,
+      metalness: 0.1,
+      clearcoat: 1,
+      clearcoatRoughness: 0.02,
+      iridescence: 0.42,
+      onBeforeCompile,
+      customProgramCacheKey: () => 'marble-chillzone-v4',
+      animate: (m, t) => { uniforms.uCzTime.value = reducedMotion?.matches ? 0 : t + seat * 1.3; },
+    };
+  },
 };
 
 const hueGlsl = (name, sat) => `

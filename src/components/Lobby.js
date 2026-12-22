@@ -268,7 +268,7 @@ function LobbyChat({ open, onOpen, onClose, entries, unread, isMine, onSend }) {
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onTables, vcTableCount = 0, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -327,6 +327,20 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
     }
   };
 
+  const variantTip = (id) =>
+    id === 'blitz'
+      ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.')
+      : t('Classic: 5 marbles, full board, full rewards.');
+
+  const teamsTip = (isTeams) => {
+    if (!isTeams) return t('Every player for themselves.');
+    if (seated === 4) {
+      const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
+      return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
+    }
+    return t("Teams need all 4 seats filled, otherwise it's free-for-all.");
+  };
+
   const rulesControls = (
     <>
       <div className="mode-picker" role="radiogroup" aria-label={t('Board variant')}>
@@ -336,8 +350,9 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
             role="radio"
             aria-checked={(room.variant || 'classic') === spec.id}
             className={`mode-option${(room.variant || 'classic') === spec.id ? ' on' : ''}`}
-            disabled={!isHost}
-            onClick={() => (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
+            data-tip={variantTip(spec.id)}
+            aria-disabled={!isHost || undefined}
+            onClick={() => isHost && (room.variant || 'classic') !== spec.id && onAction('lobby:variant', { variant: spec.id })}
           >
             {t(spec.label)}
           </button>
@@ -353,29 +368,15 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
             role="radio"
             aria-checked={room.teams === value}
             className={`mode-option${room.teams === value ? ' on' : ''}`}
-            disabled={!isHost}
-            onClick={() => room.teams !== value && onAction('lobby:teams', { teams: value })}
+            data-tip={teamsTip(value)}
+            aria-disabled={!isHost || undefined}
+            onClick={() => isHost && room.teams !== value && onAction('lobby:teams', { teams: value })}
           >
             {t(label)}
           </button>
         ))}
       </div>
       <TurnTimer seconds={room.turnSeconds === undefined ? 30 : room.turnSeconds} isHost={isHost} commitOnRelease={!!renderRules} onChange={(seconds) => onAction('lobby:turnTime', { seconds })} />
-      <p className="lobby-mode">
-        {(room.variant || 'classic') === 'blitz' ? t('Blitz: 3 marbles, smaller board, about a third of the time. Pays 60%.') : t('Classic: 5 marbles, full board, full rewards.')}
-      </p>
-      <p className="lobby-mode">
-        {seated < 2
-          ? t('You need at least 2 players. Invite a friend or add a bot.')
-          : !room.teams
-            ? t('Every player for themselves.')
-            : seated === 4
-              ? (() => {
-                  const c = (i) => t(((room.colorMode !== 'classic' && (room.colors?.[i] || room.seats[i]?.color)) || SEAT_COLORS[i]).name);
-                  return t('Partners sit across from each other: {a} & {b} vs {c} & {d}.', { a: c(0), b: c(2), c: c(1), d: c(3) });
-                })()
-              : t("Teams need all 4 seats filled, otherwise it's free-for-all.")}
-      </p>
     </>
   );
 
@@ -410,7 +411,6 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           </div>
         )}
 
-        {spectator && <p className="lobby-notice">{t("You're spectating. If a seat opens up before the game starts, tap Sit to join.")}{isAdmin && ' You can also pick two occupied seats to swap as Dev.'}</p>}
         {offered && (
           <div className="lobby-notice">
             {t('Swap offered to {name}. Waiting for their answer.', { name: room.seats[offered.to]?.name })}
@@ -545,12 +545,19 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           })}
         </div>
 
-        {renderRules ? renderRules(rulesControls) : underSeats}
+        {renderRules && renderRules(rulesControls)}
+        {spectator && <p className="lobby-spectate-hint">{t("You're spectating. If a seat opens up before the game starts, tap Sit to join.")}{isAdmin && ' You can also pick two occupied seats to swap as Dev.'}</p>}
         {!!room.spectators?.length && <p className="lobby-spectators">{t('Spectating: {names}', { names: room.spectators.map((p) => p.name).join(', ') })}</p>}
         </div>
         <div className="lobby-controls">
-        {!renderRules && rulesControls}
+        {!renderRules && (
+          <>
+            {rulesControls}
+            {underSeats}
+          </>
+        )}
 
+        <div className="lobby-controls-foot">
         {isHost && seated < 4 && (
           <button
             className="btn ghost block"
@@ -565,7 +572,12 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
           </button>
         )}
         {isHost ? (
-          <button className={`btn primary big block${seated >= 2 ? ' play-btn' : ''}`} disabled={seated < 2 || busy} onClick={() => act(() => onAction('game:start'))}>
+          <button
+            className={`btn primary big block${seated >= 2 ? ' play-btn' : ''}`}
+            aria-disabled={seated < 2 || busy || undefined}
+            data-tip={seated < 2 ? t('You need at least 2 players. Invite a friend or add a bot.') : undefined}
+            onClick={() => seated >= 2 && !busy && act(() => onAction('game:start'))}
+          >
             {busy ? t('Starting…') : t('Start game')}
           </button>
         ) : (
@@ -573,18 +585,24 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         )}
 
         <div className="row">
+          {onTables && (
+            <button className="btn link" onClick={onTables}>
+              {vcTableCount > 1 ? `Tables (${vcTableCount})` : 'Tables'}
+            </button>
+          )}
           {onLeave ? (
             <button className="btn link" onClick={onLeave}>
               {t('Leave room')}
             </button>
           ) : spectator ? (
-            <span className="muted small-text">{t('Everyone in this voice channel joins this table.')}</span>
+            !onTables && <span className="muted small-text">{t('Everyone in this voice channel joins this table.')}</span>
           ) : (
             <button className="btn link" onClick={() => onAction('lobby:spectate')}>
               {t('Spectate instead')}
             </button>
           )}
           <RulesButton className="btn link" />
+        </div>
         </div>
         </div>
       </div>

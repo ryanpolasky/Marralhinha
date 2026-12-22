@@ -1,5 +1,5 @@
 const express = require('express');
-const { randomBytes } = require('crypto');
+const { randomBytes, timingSafeEqual } = require('crypto');
 const discord = require('./discord');
 const { AccountError } = require('./accounts');
 const { EconomyError } = require('./economy');
@@ -13,6 +13,15 @@ class ApiError extends Error {}
 
 const GUEST_LIMIT_PER_HOUR = 30;
 const randomKey = () => randomBytes(24).toString('base64url');
+
+function hasStressKey(req) {
+  const expected = process.env.STRESS_TEST_KEY;
+  if (!expected) return false;
+  const provided = String(req.get('x-stress-key') || '');
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 function createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange, onBan = () => {}, onMerge = () => {}, syncPurchases, isAllowedOrigin }) {
   const router = express.Router();
@@ -65,7 +74,10 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
 
   const profileOf = (userId) => {
     const user = accounts.getUser(userId);
-    return accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null });
+    return {
+      ...accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null }),
+      chillZoneGuildId: discord.chillZoneConfig().guildId || null,
+    };
   };
   const grantGift = (userId, gift, reason) => {
     if (gift?.type === 'coins') economy.credit(userId, gift.amount, reason);
@@ -92,9 +104,11 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     '/auth/guest',
     handle((req) => {
       if (accounts.ipBanned(req.ip)) throw new ApiError('Your network has been banned');
-      const hits = (guestHits.get(req.ip) || 0) + 1;
-      guestHits.set(req.ip, hits);
-      if (hits > GUEST_LIMIT_PER_HOUR) throw new ApiError('Too many new accounts from this network, try again later');
+      if (!hasStressKey(req)) {
+        const hits = (guestHits.get(req.ip) || 0) + 1;
+        guestHits.set(req.ip, hits);
+        if (hits > GUEST_LIMIT_PER_HOUR) throw new ApiError('Too many new accounts from this network, try again later');
+      }
       const user = accounts.createUser({ name: req.body?.name || 'Player' });
       accounts.noteIp(user, req.ip);
       return { token: accounts.createSession(user.id, { browserLocale: req.body?.locale }), profile: profileOf(user.id) };
@@ -200,6 +214,9 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
       const banned = accounts.banReason(user, req.ip);
       if (banned) throw new ApiError(banned);
       accounts.noteIp(user, req.ip);
+      if (discord.isChillZoneGuild(req.body?.guildId)) {
+        try { accounts.grantItem(user.id, 'marble.chillzone'); } catch {}
+      }
       try { await syncPurchases(user.id); } catch (err) { console.error('[purchases]', err); }
       return { token: accounts.createSession(user.id, { discordLocale: me.locale, browserLocale: req.body.locale }), accessToken: tokens.access_token, profile: profileOf(user.id) };
     })
@@ -356,6 +373,20 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
   );
 
   router.get('/leaderboard', auth, handle(() => ({ boards: matches.leaders() })));
+
+  router.get('/events/chill-zone', auth, handle(() => {
+    const cz = discord.chillZoneConfig();
+    if (!cz.guildId) return { active: false, rows: [], totalMatches: 0, totalTickets: 0, entrants: 0 };
+    const board = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt });
+    return {
+      active: true,
+      inviteUrl: cz.inviteUrl || null,
+      startAt: cz.startAt,
+      endAt: cz.endAt,
+      ...board,
+      rows: board.rows.map(({ discordId, ...row }) => row),
+    };
+  }));
 
   // Another player's public card + recent games, for the in-game and end-screen peeks
   router.get(
@@ -633,6 +664,40 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     auth,
     admin,
     handle((req) => ({ report: reports.reopen(req.params.id) }))
+  );
+
+  router.get(
+    '/admin/events/chill-zone',
+    auth,
+    admin,
+    handle(() => {
+      const cz = discord.chillZoneConfig();
+      if (!cz.guildId) return { configured: false, rows: [], totalMatches: 0, totalTickets: 0, entrants: 0 };
+      return {
+        configured: true,
+        guildId: cz.guildId,
+        inviteUrl: cz.inviteUrl || null,
+        startAt: cz.startAt,
+        endAt: cz.endAt,
+        ...matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, limit: 0 }),
+      };
+    })
+  );
+
+  router.post(
+    '/admin/events/chill-zone/raffle',
+    auth,
+    admin,
+    handle((req) => {
+      const cz = discord.chillZoneConfig();
+      if (!cz.guildId) throw new ApiError('CHILL_ZONE_GUILD_ID is not configured');
+      const excludeIds = Array.isArray(req.body?.excludeIds) ? req.body.excludeIds.map(String) : [];
+      if (req.body?.excludeTop) {
+        const top = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, limit: 1 }).rows[0];
+        if (top) excludeIds.push(top.id);
+      }
+      return matches.drawEventRaffle({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, excludeIds });
+    })
   );
 
   router.use((req, res) => res.status(404).json({ error: 'Not found' }));

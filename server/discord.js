@@ -12,6 +12,11 @@ const config = () => ({
   painterSkuId: process.env.DISCORD_PAINTER_SKU_ID || '',
   guildId: process.env.DISCORD_GUILD_ID || '',
   luckiestWebhookUrl: process.env.DISCORD_LUCKIEST_WEBHOOK_URL || '',
+  chillZoneGuildId: (process.env.CHILL_ZONE_GUILD_ID || '').trim(),
+  chillZoneInviteUrl: (process.env.CHILL_ZONE_INVITE_URL || '').trim(),
+  chillZoneEventStart: process.env.CHILL_ZONE_EVENT_START || '',
+  chillZoneEventEnd: process.env.CHILL_ZONE_EVENT_END || '',
+  chillZoneWebhookUrl: (process.env.CHILL_ZONE_WEBHOOK_URL || '').trim(),
   publicUrl: (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3001}`).replace(/\/$/, ''),
   clientUrl: (process.env.CLIENT_URL || process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3001}`).replace(/\/$/, ''),
 });
@@ -204,4 +209,22 @@ function connectGateway(playing = () => 0) {
   return manager;
 }
 
-module.exports = { PACKS, config, isEnabled, authorizeUrl, exchangeCode, fetchUser, redirectUri, linkedRoleRedirectUri, updateRoleConnection, packConfigured, packEntitlement, supporterConfigured, supporterEntitlement, halloweenConfigured, halloweenEntitlement, packOpen, activeEntitlement, isGuildMember, announceLuckiest, announceUnluckiest, connectGateway };
+const chillZoneConfig = () => {
+  const c = config();
+  const startAt = c.chillZoneEventStart ? Date.parse(c.chillZoneEventStart) : null;
+  const endAt = c.chillZoneEventEnd ? Date.parse(c.chillZoneEventEnd) : null;
+  return {
+    guildId: /^\d{17,20}$/.test(c.chillZoneGuildId) ? c.chillZoneGuildId : '',
+    inviteUrl: c.chillZoneInviteUrl || '',
+    startAt: Number.isFinite(startAt) ? startAt : null,
+    endAt: Number.isFinite(endAt) ? endAt : null,
+    webhookUrl: c.chillZoneWebhookUrl || '',
+  };
+};
+
+const isChillZoneGuild = (guildId) => {
+  const { guildId: cz } = chillZoneConfig();
+  return Boolean(cz && guildId && String(guildId).trim() === cz);
+};
+
+module.exports = { PACKS, config, chillZoneConfig, isChillZoneGuild, isEnabled, authorizeUrl, exchangeCode, fetchUser, redirectUri, linkedRoleRedirectUri, updateRoleConnection, packConfigured, packEntitlement, supporterConfigured, supporterEntitlement, halloweenConfigured, halloweenEntitlement, packOpen, activeEntitlement, isGuildMember, announceLuckiest, announceUnluckiest, connectGateway };

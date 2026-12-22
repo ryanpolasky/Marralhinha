@@ -12,10 +12,10 @@ async function activityLogin() {
   await sdk.ready();
   discordSdk = sdk;
   const { code } = await sdk.commands.authorize({ client_id: clientId, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
-  const { token, accessToken, profile } = await post('/auth/discord/activity', { code, locale: navigator.language });
+  const { token, accessToken, profile } = await post('/auth/discord/activity', { code, locale: navigator.language, guildId: sdk.guildId || null });
   setToken(token);
   await sdk.commands.authenticate({ access_token: accessToken });
-  return { profile, instanceId: sdk.instanceId };
+  return { profile, instanceId: sdk.instanceId, guildId: sdk.guildId || null, channelId: sdk.channelId || null };
 }
 
 async function webLogin(preferredName) {
