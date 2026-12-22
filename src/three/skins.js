@@ -1500,6 +1500,82 @@ const MARBLES = {
   christmas: (c, seat) => handKnit(c, seat, KNIT_TREE),
   'christmas-flake': (c, seat) => handKnit(c, seat, SNOWFLAKE),
   'christmas-tree': (c, seat) => handKnit(c, seat, KNIT_TREE),
+  chillzone: (c) => {
+    const [canvas, ctx] = makeCanvas(512, 256);
+    const body = ctx.createLinearGradient(0, 0, 0, 256);
+    body.addColorStop(0, mix(c.dark, '#06121e', 0.38));
+    body.addColorStop(0.5, c.main);
+    body.addColorStop(1, mix(c.dark, '#06121e', 0.42));
+    ctx.fillStyle = body;
+    ctx.fillRect(0, 0, 512, 256);
+
+    const [czCanvas, czCtx] = makeCanvas(512, 512);
+    czCtx.clearRect(0, 0, 512, 512);
+    czCtx.textAlign = 'center';
+    czCtx.textBaseline = 'middle';
+    czCtx.font = '900 220px "Fredoka", "Nunito", "Poppins", "Montserrat", sans-serif';
+    czCtx.lineJoin = 'round';
+    czCtx.lineWidth = 22;
+    czCtx.strokeStyle = 'rgba(8, 16, 28, 0.55)';
+    czCtx.strokeText('CZ', 256, 266);
+    const fill = czCtx.createLinearGradient(0, 140, 0, 380);
+    fill.addColorStop(0, '#ffffff');
+    fill.addColorStop(0.55, '#eef8ff');
+    fill.addColorStop(1, mix(c.light, '#ffffff', 0.55));
+    czCtx.fillStyle = fill;
+    czCtx.fillText('CZ', 256, 266);
+    const czMap = new THREE.CanvasTexture(czCanvas);
+    czMap.colorSpace = THREE.SRGBColorSpace;
+    czMap.anisotropy = 4;
+
+    const uniforms = {
+      uCzMap: { value: czMap },
+      uCzTint: { value: new THREE.Color(c.light) },
+      uCzDeep: { value: new THREE.Color(mix(c.dark, '#040c16', 0.55)) },
+    };
+    const onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uCzMap;\nuniform vec3 uCzTint;\nuniform vec3 uCzDeep;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            vec3 czN = normalize(normal);
+            vec3 czV = normalize(vViewPosition);
+            float czNdV = max(dot(czN, czV), 0.0);
+            float czRim = pow(1.0 - czNdV, 2.2);
+            vec2 czUv = czN.xy * 0.64 + 0.5;
+            vec2 czShUv = (czN.xy + vec2(-0.045, 0.055)) * 0.64 + 0.5;
+            float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
+            float czShMask = step(0.0, czShUv.x) * step(czShUv.x, 1.0) * step(0.0, czShUv.y) * step(czShUv.y, 1.0);
+            vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
+            float czShadow = texture2D(uCzMap, clamp(czShUv, 0.0, 1.0)).a * czShMask * 0.42;
+            float czFade = smoothstep(0.18, 0.52, czNdV);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uCzDeep, czRim * 0.45 + czShadow * czFade);
+            diffuseColor.rgb = mix(diffuseColor.rgb, czSample.rgb, czSample.a * czFade * 0.94);
+          }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          {
+            vec3 czN = normalize(normal);
+            vec3 czV = normalize(vViewPosition);
+            float czNdV = max(dot(czN, czV), 0.0);
+            float czRim = pow(1.0 - czNdV, 2.8);
+            vec2 czUv = czN.xy * 0.64 + 0.5;
+            float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
+            vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
+            float czFade = smoothstep(0.2, 0.55, czNdV);
+            totalEmissiveRadiance += czSample.rgb * czSample.a * czFade * 0.55 + uCzTint * czRim * 0.28;
+          }`);
+    };
+    return {
+      map: finishMarble(canvas),
+      roughness: 0.08,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      iridescence: 0.22,
+      onBeforeCompile,
+      customProgramCacheKey: () => 'marble-chillzone',
+    };
+  },
 };
 
 const hueGlsl = (name, sat) => `

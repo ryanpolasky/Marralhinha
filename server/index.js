@@ -142,8 +142,28 @@ const announceUnlucky = (change) => {
   new Set([holder, previous, ...champions.map((c) => c.id)].filter(Boolean)).forEach(pushProfile);
 };
 
+const instanceTableSig = new Map();
+const emitInstanceTables = (instanceId) => {
+  if (!instanceId) return;
+  const tables = rooms.listInstance(instanceId);
+  const sig = JSON.stringify(tables.map((t) => [t.code, t.phase, t.variant, t.teams, t.spectators, t.players.map((p) => [p.seat, p.name, p.isBot, p.away])]));
+  if (instanceTableSig.get(instanceId) === sig) return;
+  if (tables.length) instanceTableSig.set(instanceId, sig);
+  else instanceTableSig.delete(instanceId);
+  io.to(`instance:${instanceId}`).emit('instance:tables', { instanceId, tables });
+};
+
+const grantChillZoneMarble = (userId, guildId) => {
+  if (!discord.isChillZoneGuild(guildId) || accounts.owns(userId, 'marble.chillzone')) return;
+  try {
+    accounts.grantItem(userId, 'marble.chillzone');
+    pushProfile(userId);
+  } catch {}
+};
+
 const rooms = new RoomManager({
   onChange: (room) => {
+    if (room.instanceId) emitInstanceTables(room.instanceId);
     const view = room.view();
     const { rev, patch } = room.logState();
     const key = `${room.code}:${rev}`;
@@ -188,6 +208,7 @@ const rooms = new RoomManager({
         }
       })
     );
+    if (room.instanceId) emitInstanceTables(room.instanceId);
   },
   onPlacement: (room, { player, won, botGame }) => {
     try {
@@ -435,11 +456,37 @@ io.on('connection', (socket) => {
     return res;
   });
   handle('room:join', (payload) => enter(rooms.get(payload.code), { spectate: payload.spectate === true, prefer: preferOf(payload) }));
-  // First to open the activity takes a seat, later joins spectate; `seated` hands a reconnect's old seat back
+  const bindInstance = (payload) => {
+    const id = rooms.cleanInstanceId(payload?.instanceId);
+    if (socket.data.instanceId && socket.data.instanceId !== id) socket.leave(`instance:${socket.data.instanceId}`);
+    socket.data.instanceId = id;
+    if (payload?.guildId) socket.data.guildId = payload.guildId;
+    if (payload?.channelId) socket.data.channelId = payload.channelId;
+    socket.join(`instance:${id}`);
+    grantChillZoneMarble(userId, socket.data.guildId);
+    return { id, guildId: socket.data.guildId || null, channelId: socket.data.channelId || null };
+  };
+
+  // First to open the activity takes a seat, later joins spectate unless picking a specific table from the VC hub
   handle('room:joinInstance', (payload) => {
-    const room = rooms.forInstance(payload.instanceId);
-    const taken = room.seats.some((p) => p && !p.isBot);
-    return enter(room, { spectate: taken && payload.seated !== true, prefer: preferOf(payload) });
+    const { id, guildId, channelId } = bindInstance(payload);
+    const room = rooms.forInstance(id, { guildId, channelId, code: payload.code || null });
+    const spectate = payload.code
+      ? payload.spectate === true
+      : room.seats.some((p) => p && !p.isBot) && payload.seated !== true;
+    const res = enter(room, { spectate, prefer: preferOf(payload) });
+    emitInstanceTables(id);
+    return res;
+  });
+  handle('room:createInstance', (payload) => {
+    const { id, guildId, channelId } = bindInstance(payload);
+    const res = enter(() => rooms.createForInstance(id, { guildId, channelId }), { prefer: preferOf(payload) });
+    emitInstanceTables(id);
+    return res;
+  });
+  handle('room:listInstance', (payload) => {
+    const { id } = bindInstance(payload);
+    return { instanceId: id, tables: rooms.listInstance(id) };
   });
   // Lets a second device pick up wherever this account is seated (live games first)
   handle('room:current', () => {

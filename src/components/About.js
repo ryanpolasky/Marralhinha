@@ -6,11 +6,7 @@ import { IS_ACTIVITY } from '../net/config';
 import { useT } from '../i18n';
 
 export const AUTHOR = {
-  name: 'Ryan Polasky',
-  linkedin: 'https://www.linkedin.com/in/ryan-polasky',
-  github: 'https://github.com/ryanpolasky',
-  website: 'https://ryanpolasky.com',
-  email: 'ryan@polasky.net',
+  name: 'Ryan',
 };
 
 const SITE = IS_ACTIVITY ? 'https://marralhinha.app' : '';
@@ -51,31 +47,6 @@ export const Heart = ({ size = 14 }) => (
   </svg>
 );
 
-const LinkedIn = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      fill="currentColor"
-      d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.3 0-2.9-1.8-2.9s-2.1 1.4-2.1 2.8V21h-4z"
-    />
-  </svg>
-);
-
-const GitHub = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      fill="currentColor"
-      d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.8 18.3 5.1 18.3 5.1c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"
-    />
-  </svg>
-);
-
-const Mail = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="14" rx="2.5" />
-    <path d="M3.5 6.5l8.5 6.5 8.5-6.5" />
-  </svg>
-);
-
 export function AboutModal({ onClose }) {
   const t = useT();
   useEffect(() => {
@@ -96,11 +67,7 @@ export function AboutModal({ onClose }) {
         <div className="about-body">
           <div className="about-story">
             <p>
-              Hi, I'm{' '}
-              <ExternalLink href={AUTHOR.website}>
-                <b>{AUTHOR.name}</b>
-              </ExternalLink>
-              ! I played Marralhinha a ton with my mom, who was born in the Açores. It's the kind of game that turns a quiet evening
+              Hi, I'm <b>{AUTHOR.name}</b>! I played Marralhinha a ton with my mom, who was born in the Açores. It's the kind of game that turns a quiet evening
               into hours of lucky sixes, groans, and marbles getting sent back home.
             </p>
             <p>
@@ -113,18 +80,12 @@ export function AboutModal({ onClose }) {
           </div>
           <div className="about-contact">
             <div className="about-links">
-              <ExternalLink className="btn ghost" href={AUTHOR.linkedin}>
-                <LinkedIn /> LinkedIn
+              <ExternalLink className="btn ghost" href={DISCORD_INVITE}>
+                Join the Discord
               </ExternalLink>
-              <ExternalLink className="btn ghost" href={AUTHOR.github}>
-                <GitHub /> GitHub
-              </ExternalLink>
-              <a className="btn ghost" href={`mailto:${AUTHOR.email}`}>
-                <Mail /> Email
-              </a>
             </div>
             <p className="muted small-text">
-              Questions, bugs, or a house rule I got wrong? Write to me at <a href={`mailto:${AUTHOR.email}`}>{AUTHOR.email}</a>.
+              Questions, bugs, or a house rule I got wrong? Drop by the official Discord or send a note with the in-game Report button.
             </p>
           </div>
         </div>

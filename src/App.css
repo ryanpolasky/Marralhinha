@@ -13349,3 +13349,158 @@ body {
 .thumb-trail.skin-blitz::after {
   content: none;
 }
+
+.thumb-marble.skin-chillzone {
+  position: relative;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 22%, transparent 44%),
+    radial-gradient(circle at 50% 54%, var(--seat) 0%, color-mix(in srgb, var(--seat) 62%, #06121e) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -6px 10px rgba(4, 12, 22, 0.55), 0 6px 12px rgba(0, 0, 0, 0.32);
+}
+.thumb-marble.skin-chillzone::after {
+  content: 'CZ';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: -0.04em;
+  color: #f4fbff;
+  text-shadow: 0 2px 3px rgba(4, 12, 22, 0.75), 0 0 6px rgba(255, 255, 255, 0.35);
+}
+
+.pack-card.cz .cz-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(86, 174, 255, 0.22), rgba(10, 20, 34, 0.85));
+}
+.pack-card.cz .cz-art .thumb-marble {
+  width: 56px;
+  height: 56px;
+}
+.pack-card.cz .cz-art .thumb-marble.skin-chillzone::after {
+  font-size: 22px;
+}
+
+.vchub {
+  width: min(520px, 94vw);
+  max-height: min(82dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vchub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.vchub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vchub-row.current {
+  border-color: rgba(255, 209, 102, 0.55);
+  background: rgba(255, 209, 102, 0.08);
+}
+.vchub-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.vchub-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vchub-code {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.vchub-phase,
+.vchub-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.vchub-phase.lobby { background: rgba(74, 222, 128, 0.18); color: #86efac; }
+.vchub-phase.playing { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+.vchub-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.vchub-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.vchub-seat.open { opacity: 0.55; }
+.vchub-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  flex-shrink: 0;
+}
+.vchub-watching {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.vchub-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.vchub-here {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd166;
+}
+
+.cz-board-banner,
+.cz-admin-bar,
+.cz-raffle-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 8px;
+}
+.cz-board-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cz-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cz-raffle-result {
+  border-color: rgba(255, 209, 102, 0.5);
+  background: rgba(255, 209, 102, 0.1);
+}

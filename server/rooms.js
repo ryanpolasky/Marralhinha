@@ -75,11 +75,16 @@ class UserError extends Error {}
 const secureDie = () => randomInt(1, 7);
 const newId = (bytes = 6) => randomBytes(bytes).toString('hex');
 
+const MAX_INSTANCE_ROOMS = 12;
+const cleanSnowflake = (id) => (typeof id === 'string' && /^\d{17,20}$/.test(id.trim()) ? id.trim() : null);
+
 class Room {
-  constructor(code, hooks, { instanceId = null, quickPlay = false, variant = 'classic' } = {}) {
+  constructor(code, hooks, { instanceId = null, guildId = null, channelId = null, quickPlay = false, variant = 'classic' } = {}) {
     this.code = code;
     this.hooks = hooks;
     this.instanceId = instanceId;
+    this.guildId = cleanSnowflake(guildId);
+    this.channelId = cleanSnowflake(channelId);
     this.quickPlay = quickPlay;
     this.seats = [null, null, null, null];
     this.seatColors = [null, null, null, null];
@@ -1470,10 +1475,13 @@ class Room {
     return {
       code: this.code,
       activity: !!this.instanceId,
+      guildId: this.guildId || null,
       empty: !this.anyoneConnected(),
       phase: !game ? 'lobby' : game.phase === 'over' ? 'over' : 'playing',
       teams: this.teams,
       variant: game?.variant || this.variant,
+      openSeats: this.seats.filter((p) => !p).length,
+      humans: this.seats.filter((p) => p && !p.isBot).length,
       players: this.seats.map((p, seat) => p && { seat, name: p.name, isBot: !!p.isBot, away: !p.isBot && (!p.connected || !!p.idle || !!p.away), home: game ? game.marbles[seat]?.filter((m) => m.zone === 'home').length ?? 0 : 0 }).filter(Boolean),
       spectators: this.spectators.size,
       createdAt: this.createdAt,
@@ -1505,14 +1513,65 @@ class RoomManager {
     return room;
   }
 
-  forInstance(instanceId) {
+  cleanInstanceId(instanceId) {
     const id = String(instanceId || '').slice(0, 64);
     if (!/^[\w-]+$/.test(id)) throw new UserError('Invalid activity instance');
-    const existing = this.rooms.get(this.instances.get(id));
-    if (existing) return existing;
-    const room = this.create({ instanceId: id });
-    this.instances.set(id, room.code);
+    return id;
+  }
+
+  trackInstance(room) {
+    if (!room.instanceId) return;
+    let codes = this.instances.get(room.instanceId);
+    if (!codes) {
+      codes = new Set();
+      this.instances.set(room.instanceId, codes);
+    }
+    codes.add(room.code);
+  }
+
+  instanceRooms(instanceId) {
+    const id = this.cleanInstanceId(instanceId);
+    const codes = this.instances.get(id);
+    if (!codes) return [];
+    const list = [];
+    for (const code of codes) {
+      const room = this.rooms.get(code);
+      if (room) list.push(room);
+      else codes.delete(code);
+    }
+    if (!codes.size) this.instances.delete(id);
+    return list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.code.localeCompare(b.code));
+  }
+
+  listInstance(instanceId) {
+    return this.instanceRooms(instanceId).map((room, i) => ({
+      ...room.summary(),
+      tableNumber: i + 1,
+    }));
+  }
+
+  createForInstance(instanceId, { guildId = null, channelId = null } = {}) {
+    const id = this.cleanInstanceId(instanceId);
+    const existing = this.instanceRooms(id);
+    if (existing.length >= MAX_INSTANCE_ROOMS) throw new UserError('Too many tables open in this voice channel');
+    const room = this.create({ instanceId: id, guildId, channelId });
+    this.trackInstance(room);
     return room;
+  }
+
+  forInstance(instanceId, { guildId = null, channelId = null, code = null } = {}) {
+    const id = this.cleanInstanceId(instanceId);
+    const existing = this.instanceRooms(id);
+    if (code) {
+      const wanted = String(code).trim().toUpperCase();
+      const match = existing.find((room) => room.code === wanted);
+      if (!match) throw new UserError('Table not found in this voice channel');
+      return match;
+    }
+    const openLobby = existing.find((room) => !room.game && room.seats.some((p) => !p));
+    if (openLobby) return openLobby;
+    if (existing.length) return existing[0];
+    return this.createForInstance(id, { guildId, channelId });
   }
 
   // Rooms with at least one human in them, live games first without reshuffling on activity
@@ -1543,7 +1602,13 @@ class RoomManager {
     if (this.rooms.get(room.code) !== room) return;
     room.dispose();
     this.rooms.delete(room.code);
-    if (room.instanceId) this.instances.delete(room.instanceId);
+    if (room.instanceId) {
+      const codes = this.instances.get(room.instanceId);
+      if (codes) {
+        codes.delete(room.code);
+        if (!codes.size) this.instances.delete(room.instanceId);
+      }
+    }
     this.hooks.onClosed?.(room, reason);
   }
 
@@ -1558,7 +1623,7 @@ class RoomManager {
         if (this.rooms.has(data.code)) continue;
         const room = Room.restore(data, this.hooks, now);
         this.rooms.set(room.code, room);
-        if (room.instanceId) this.instances.set(room.instanceId, room.code);
+        this.trackInstance(room);
         const lastActive = room.lastActive;
         room.changed();
         room.lastActive = lastActive;

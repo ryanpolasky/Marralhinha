@@ -37,6 +37,7 @@ import Admin from './components/Admin';
 import Profile from './components/Profile';
 import PlayerCard from './components/PlayerCard';
 import Leaderboard from './components/Leaderboard';
+import VcHub from './components/VcHub';
 import LuckyClaim from './components/LuckyClaim';
 import { ReportModal, RepliesModal } from './components/Reports';
 import { ThanksModal } from './components/Thanks';
@@ -161,9 +162,14 @@ const App = () => {
   const [unluckyLater, setUnluckyLater] = useState(false);
   // The player card being peeked at (right-clicked nameplates, end-screen rows, leaderboard rows)
   const [peek, setPeek] = useState(null);
+  const [vcTables, setVcTables] = useState([]);
+  const [vcHubMode, setVcHubMode] = useState(false);
   const mailShown = useRef(false);
   const sessionRef = useRef(null);
   const instanceRef = useRef(null);
+  const guildRef = useRef(null);
+  const channelRef = useRef(null);
+  const vcHubRef = useRef(false);
 
   const notify = useCallback((text, tone = 'bad') => setToast({ text, tone, id: Math.random() }), []);
   const dismissToast = useCallback((id) => setToast((t) => (t && t.id === id ? null : t)), []);
@@ -187,9 +193,17 @@ const App = () => {
     const resume = async () => {
       try {
         if (IS_ACTIVITY && instanceRef.current) {
+          const base = { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current };
+          if (vcHubRef.current) {
+            const res = await request('room:listInstance', base);
+            setVcTables(res.tables || []);
+            return undefined;
+          }
           // A reconnect claims its old seat back (prefer) instead of landing as a spectator after a restart
           const seat = mySeatRef.current;
-          return enter(await request('room:joinInstance', { instanceId: instanceRef.current, seated: seat >= 0, prefer: seat >= 0 ? seat : favorite() }));
+          const res = await request('room:joinInstance', { ...base, code: sessionRef.current?.code || undefined, seated: seat >= 0, prefer: seat >= 0 ? seat : favorite() });
+          request('room:listInstance', base).then((list) => setVcTables(list.tables || [])).catch(() => {});
+          return enter(res);
         }
         const invite = urlCode();
         const saved = sessionRef.current?.code || storedRoom();
@@ -309,6 +323,7 @@ const App = () => {
       'room:rematch': onRematchVote,
       'room:tableEnded': onTableEnded,
       'room:inactive': onInactive,
+      'instance:tables': ({ tables }) => Array.isArray(tables) && setVcTables(tables),
       'account:update': setAccount,
       'account:merged': onMerged,
       'luckiest:change': onLuckyChange,
@@ -317,9 +332,11 @@ const App = () => {
     Object.entries(listeners).forEach(([event, fn]) => socket.on(event, fn));
 
     bootstrapAuth()
-      .then(({ profile, notice, instanceId }) => {
+      .then(({ profile, notice, instanceId, guildId, channelId }) => {
         if (cancelled) return;
         instanceRef.current = instanceId || null;
+        guildRef.current = guildId || null;
+        channelRef.current = channelId || null;
         setAccount(profile);
         setName(profile.name);
         if (notice) notify(notice, 'good');
@@ -719,7 +736,7 @@ const App = () => {
         </div>
       </div>
     );
-  } else if (!localView && (!account || (IS_ACTIVITY && !inRoom))) {
+  } else if (!localView && (!account || (IS_ACTIVITY && !inRoom && !vcHubMode))) {
     screen = (
       <div className="screen">
         <div className="boot-spinner">
@@ -727,6 +744,29 @@ const App = () => {
           <span>{t(account ? 'Joining your friends…' : 'Warming up the marbles…')}</span>
         </div>
       </div>
+    );
+  } else if (!inRoom && IS_ACTIVITY && vcHubMode) {
+    screen = (
+      <VcHub
+        tables={vcTables}
+        busy={busy || !connected}
+        onCreate={() =>
+          run(async () => {
+            const res = await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, prefer: favorite() });
+            vcHubRef.current = false;
+            setVcHubMode(false);
+            enter(res);
+          })
+        }
+        onJoin={(code, spectate) =>
+          run(async () => {
+            const res = await request('room:joinInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, code, spectate, prefer: favorite() });
+            vcHubRef.current = false;
+            setVcHubMode(false);
+            enter(res);
+          })
+        }
+      />
     );
   } else if (!inRoom) {
     christmasHome = christmas;
@@ -760,7 +800,20 @@ const App = () => {
       />
     );
   } else if (!game) {
-    screen = <Lobby room={view} playerId={sess.playerId} isAdmin={account.admin} onAction={onAction} onLeave={IS_ACTIVITY ? null : leave} onReport={() => setModal('report')} onPlayerStats={(p) => p?.userId && setPeek(p)} {...lobbyRules} />;
+    screen = (
+      <Lobby
+        room={view}
+        playerId={sess.playerId}
+        isAdmin={account.admin}
+        onAction={onAction}
+        onLeave={IS_ACTIVITY ? () => { vcHubRef.current = true; setVcHubMode(true); leave(); } : leave}
+        onTables={IS_ACTIVITY ? () => setModal('vcHub') : undefined}
+        vcTableCount={vcTables.length}
+        onReport={() => setModal('report')}
+        onPlayerStats={(p) => p?.userId && setPeek(p)}
+        {...lobbyRules}
+      />
+    );
   } else {
     screen = (
       <Game
@@ -778,6 +831,8 @@ const App = () => {
         onDismissStart={dismissStart}
         onAction={onAction}
         onLeave={IS_ACTIVITY ? null : leave}
+        onTables={IS_ACTIVITY ? () => setModal('vcHub') : undefined}
+        vcTableCount={vcTables.length}
         cameraOff={cameraOff}
         onResetView={() => {
           setViewOverride(null);
@@ -866,6 +921,31 @@ const App = () => {
       )}
       {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
+      {modal === 'vcHub' && IS_ACTIVITY && account && (
+        <VcHub
+          modal
+          tables={vcTables}
+          currentCode={inRoom ? room.code : null}
+          busy={busy || !connected}
+          onClose={() => setModal(null)}
+          onCreate={() =>
+            run(async () => {
+              vcHubRef.current = false;
+              setVcHubMode(false);
+              enter(await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, prefer: favorite() }));
+              setModal(null);
+            })
+          }
+          onJoin={(code, spectate) =>
+            run(async () => {
+              vcHubRef.current = false;
+              setVcHubMode(false);
+              enter(await request('room:joinInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, code, spectate, prefer: favorite() }));
+              setModal(null);
+            })
+          }
+        />
+      )}
       {modal === 'report' && account && <ReportModal onClose={() => setModal(null)} notify={notify} />}
       {showLuckyClaim && <LuckyClaim key={`lucky:${account.lucky.pending[0].month}`} race="lucky" account={account} onClaimed={setAccount} onLater={() => setLuckyLater(true)} notify={(text) => notify(text, 'good')} />}
       {showUnluckyClaim && <LuckyClaim key={`unlucky:${account.unlucky.pending[0].month}`} race="unlucky" account={account} onClaimed={setAccount} onLater={() => setUnluckyLater(true)} notify={(text) => notify(text, 'good')} />}

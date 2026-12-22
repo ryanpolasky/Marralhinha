@@ -200,6 +200,9 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
       const banned = accounts.banReason(user, req.ip);
       if (banned) throw new ApiError(banned);
       accounts.noteIp(user, req.ip);
+      if (discord.isChillZoneGuild(req.body?.guildId)) {
+        try { accounts.grantItem(user.id, 'marble.chillzone'); } catch {}
+      }
       try { await syncPurchases(user.id); } catch (err) { console.error('[purchases]', err); }
       return { token: accounts.createSession(user.id, { discordLocale: me.locale, browserLocale: req.body.locale }), accessToken: tokens.access_token, profile: profileOf(user.id) };
     })
@@ -293,6 +296,7 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
 
   router.get('/shop', auth, handle(() => {
     const config = discord.config();
+    const cz = discord.chillZoneConfig();
     const { clientId } = config;
     return {
       ...economy.shop(),
@@ -300,6 +304,7 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
       halloween: { open: discord.packOpen('halloween'), ...(discord.packConfigured('halloween') ? { skuId: config[discord.PACKS.halloween.sku], clientId } : {}) },
       christmas: { open: discord.packOpen('christmas'), ...(discord.packConfigured('christmas') ? { skuId: config[discord.PACKS.christmas.sku], clientId } : {}) },
       painter: discord.packConfigured('painter') ? { skuId: config[discord.PACKS.painter.sku], clientId } : null,
+      chillZone: cz.inviteUrl || cz.guildId ? { inviteUrl: cz.inviteUrl || null, itemId: 'marble.chillzone' } : null,
     };
   }));
 
@@ -355,7 +360,19 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     })
   );
 
-  router.get('/leaderboard', auth, handle(() => ({ boards: matches.leaders() })));
+  router.get('/leaderboard', auth, handle(() => {
+    const boards = matches.leaders();
+    const cz = discord.chillZoneConfig();
+    const chillZone = cz.guildId
+      ? {
+          inviteUrl: cz.inviteUrl || null,
+          startAt: cz.startAt,
+          endAt: cz.endAt,
+          ...matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt }),
+        }
+      : null;
+    return { boards, chillZone };
+  }));
 
   // Another player's public card + recent games, for the in-game and end-screen peeks
   router.get(
@@ -633,6 +650,40 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     auth,
     admin,
     handle((req) => ({ report: reports.reopen(req.params.id) }))
+  );
+
+  router.get(
+    '/admin/events/chill-zone',
+    auth,
+    admin,
+    handle(() => {
+      const cz = discord.chillZoneConfig();
+      if (!cz.guildId) return { configured: false, rows: [], totalMatches: 0, totalTickets: 0, entrants: 0 };
+      return {
+        configured: true,
+        guildId: cz.guildId,
+        inviteUrl: cz.inviteUrl || null,
+        startAt: cz.startAt,
+        endAt: cz.endAt,
+        ...matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, limit: 0 }),
+      };
+    })
+  );
+
+  router.post(
+    '/admin/events/chill-zone/raffle',
+    auth,
+    admin,
+    handle((req) => {
+      const cz = discord.chillZoneConfig();
+      if (!cz.guildId) throw new ApiError('CHILL_ZONE_GUILD_ID is not configured');
+      const excludeIds = Array.isArray(req.body?.excludeIds) ? req.body.excludeIds.map(String) : [];
+      if (req.body?.excludeTop) {
+        const top = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, limit: 1 }).rows[0];
+        if (top) excludeIds.push(top.id);
+      }
+      return matches.drawEventRaffle({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt, excludeIds });
+    })
   );
 
   router.use((req, res) => res.status(404).json({ error: 'Not found' }));

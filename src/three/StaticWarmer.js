@@ -30,6 +30,7 @@ export const probeMaterials = () => {
   return [...base, marble.material, ...board.surfaces, ...diceSkin('dice.unlucky'), marbleSkin('marble.wellspring', 0).material, ...well.surfaces, ...diceSkin('dice.wellspring'),
     marbleSkin('marble.blitz', 0).material, ...blitz.surfaces, ...diceSkin('dice.blitz'),
     marbleSkin('marble.christmas', 0).material, ...sweater.surfaces, ...diceSkin('dice.christmas'),
+    marbleSkin('marble.chillzone', 0).material,
     TAPE_MATERIAL, SEEP_MATERIAL, ...warmBucket().materials, new THREE.MeshBasicMaterial({ toneMapped: false })];
 };
 

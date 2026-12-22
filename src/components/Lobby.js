@@ -268,7 +268,7 @@ function LobbyChat({ open, onOpen, onClose, entries, unread, isMine, onSend }) {
   );
 }
 
-export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
+export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onTables, vcTableCount = 0, onReport, onPlayerStats, underSeats, renderRules, initialChatSeenAt }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [swapFrom, setSwapFrom] = useState(null);
@@ -573,12 +573,17 @@ export default function Lobby({ room, playerId, isAdmin, onAction, onLeave, onRe
         )}
 
         <div className="row">
+          {onTables && (
+            <button className="btn link" onClick={onTables}>
+              {vcTableCount > 1 ? `Tables (${vcTableCount})` : 'Tables'}
+            </button>
+          )}
           {onLeave ? (
             <button className="btn link" onClick={onLeave}>
               {t('Leave room')}
             </button>
           ) : spectator ? (
-            <span className="muted small-text">{t('Everyone in this voice channel joins this table.')}</span>
+            !onTables && <span className="muted small-text">{t('Everyone in this voice channel joins this table.')}</span>
           ) : (
             <button className="btn link" onClick={() => onAction('lobby:spectate')}>
               {t('Spectate instead')}

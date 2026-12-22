@@ -5,7 +5,7 @@ import { api, post } from '../net/api';
 import { sfx } from '../game/sound';
 import { Coins, ItemCard, ItemThumb, PreviewLoader, PreviewStage, RarityTag, Coin, preloadEmoteImages } from './Economy';
 import { Close } from './Icons';
-import { purchaseDiscordSku, startDiscordLogin } from '../net/auth';
+import { openExternal, purchaseDiscordSku, startDiscordLogin } from '../net/auth';
 import { IS_ACTIVITY } from '../net/config';
 import { useT } from '../i18n';
 
@@ -625,6 +625,32 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               <span className="pack-card-blurb">{t('Jolly badge and 6 hand-knit cosmetics. December only.')}</span>
             </div>
           </button>}
+          {shop?.chillZone && (
+            <button
+              type="button"
+              className="pack-card cz"
+              aria-label={`Chill Zone Marble, ${canUse(account, 'marble.chillzone') ? t('Owned') : 'Free'}`}
+              onClick={() => {
+                if (shop.chillZone.inviteUrl) openExternal(shop.chillZone.inviteUrl);
+              }}
+              {...peeker.bind('marble.chillzone')}
+            >
+              <div className="pack-card-art cz-art" aria-hidden="true">
+                <ItemThumb item={ITEMS['marble.chillzone']} />
+              </div>
+              <div className="pack-card-body">
+                <div className="pack-card-row">
+                  <h3>Chill Zone Marble</h3>
+                  <span className="pack-card-price">{canUse(account, 'marble.chillzone') ? t('Owned') : 'Free'}</span>
+                </div>
+                <span className="pack-card-blurb">
+                  {shop.chillZone.inviteUrl
+                    ? 'Join Chill Zone on Discord and play from a VC to unlock the CZ marble.'
+                    : 'Play from a Chill Zone voice channel on Discord to unlock the CZ marble.'}
+                </span>
+              </div>
+            </button>
+          )}
         </div>
       </div>
 

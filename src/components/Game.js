@@ -1112,7 +1112,7 @@ export function Rewards({ reward, onRevealed }) {
   );
 }
 
-export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat, activeRules }) {
+export default function Game({ room, playerId, reactions = [], floaters = [], teamLog = [], isAdmin = false, cameraOff = false, rollPending = false, stuck = false, handoff = false, startPending = false, onDismissStart, onAction, onLeave, onTables, vcTableCount = 0, onResetView, onShop, onReport, onPlayerStats, coins = 0, viewSeat = 0, onViewSeat, activeRules }) {
   const t = useT();
   const { game, seats } = room;
   const local = !!room.local;
@@ -1535,6 +1535,17 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
               <Help />
               <span>{t('How to play')}</span>
             </button>
+            {onTables && (
+              <button type="button" className="sheet-tool" onClick={fromSheet(onTables)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+                <span>{vcTableCount > 1 ? `Tables (${vcTableCount})` : 'Tables'}</span>
+              </button>
+            )}
             {onLeave && (
               <button type="button" className="sheet-tool" onClick={fromSheet(onLeave)}>
                 <Exit />
@@ -1587,6 +1598,16 @@ export default function Game({ room, playerId, reactions = [], floaters = [], te
           <button className="icon-btn" onClick={() => setRulesOpen(tableSide || true)} aria-label={t('How to play')} title={t('How to play')}>
             <Help />
           </button>
+          {onTables && (
+            <button className="icon-btn" onClick={onTables} aria-label="Tables in this VC" title={vcTableCount > 1 ? `Tables in this VC (${vcTableCount})` : 'Tables in this VC'}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </button>
+          )}
           {onLeave && (
             <button className="icon-btn" onClick={onLeave} aria-label={t('Leave game')} title={t('Leave game')}>
               <Exit />
