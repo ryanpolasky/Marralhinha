@@ -43,3 +43,4 @@ tools/promo/
 
 /.idea
 .devinignore
+/stress-logs

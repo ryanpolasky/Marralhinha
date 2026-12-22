@@ -39,7 +39,7 @@ export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
     };
   }, [boards]);
 
-  const board = BOARDS.find(([key]) => key === tab);
+  const board = BOARDS.find(([key]) => key === tab) || BOARDS[0];
   const rows = data?.[tab] || [];
   const ranks = rows.reduce((acc, u, i) => [...acc, i && board[4](u) === board[4](rows[i - 1]) ? acc[i - 1] : i + 1], []);
   const poised = tab === 'lucky' ? data?.luckyNow : tab === 'unlucky' ? data?.unluckyNow : null;

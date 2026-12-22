@@ -3,6 +3,7 @@ import { Coins, Nameplate, TagBadges } from './Economy';
 import { IS_ACTIVITY } from '../net/config';
 import { ChestIcon, GiftIcon, Hanger, Mail, Shield, Trophy, DiscordMark as DiscordLogo } from './Icons';
 import { SettingsButton } from './Settings';
+import czMark from '../assets/cz-mark.png';
 import { useT } from '../i18n';
 
 // Screens pad their top by the bar's real bottom edge, so a wrapped or resized bar never covers a panel
@@ -84,7 +85,7 @@ function OverflowMenu({ items, alert }) {
   );
 }
 
-export default function AccountBar({ account, discordEnabled, onShop, onLocker, onProfile, onDaily, onDiscord, onSignOut, onAdmin, onBoards, onReport, onMail, onPainterColor }) {
+export default function AccountBar({ account, discordEnabled, onShop, onLocker, onProfile, onDaily, onDiscord, onSignOut, onAdmin, onBoards, onChillZone, onReport, onMail, onPainterColor }) {
   const t = useT();
   const ref = useRef(null);
   useBarHeight(ref);
@@ -96,6 +97,7 @@ export default function AccountBar({ account, discordEnabled, onShop, onLocker, 
         { key: 'shop', label: t('Shop'), icon: <ChestIcon />, onClick: onShop, className: 'bar-btn shop' },
         { key: 'locker', label: t('Locker'), icon: <Hanger />, onClick: onLocker, className: 'bar-btn locker' },
         onBoards && { key: 'boards', label: t('Boards'), icon: <Trophy />, onClick: onBoards, title: t('Leaderboards'), className: 'bar-btn boards' },
+        onChillZone && { key: 'chillzone', label: 'Chill Zone', icon: <img src={czMark} alt="" className="bar-cz-mark" aria-hidden="true" />, onClick: onChillZone, title: 'Chill Zone Event Leaderboard', className: 'bar-btn cz-bar-btn' },
         mailCount > 0 && onMail && { key: 'mail', label: t('Mail'), icon: <Mail />, onClick: onMail, count: mailCount, title: t(mailCount === 1 ? '{count} reply from Ryan' : '{count} replies from Ryan', { count: mailCount }), className: 'bar-btn mail has-mail' },
         account.admin && { key: 'admin', label: 'Admin', icon: <Shield />, onClick: onAdmin, title: 'Manage players and tags', className: 'bar-btn admin-btn' },
       ].filter(Boolean)

@@ -177,6 +177,8 @@ const MIGRATIONS = [
   ['users', 'language', 'TEXT'],
   ['match_players', 'roll_count', 'INTEGER'],
   ['match_players', 'six_count', 'INTEGER'],
+  ['match_players', 'active', 'INTEGER NOT NULL DEFAULT 1'],
+  ['matches', 'guild_id', 'TEXT'],
 ];
 
 function migrate(db) {

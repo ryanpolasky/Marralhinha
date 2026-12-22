@@ -1,11 +1,16 @@
+const { randomInt } = require('crypto');
 const { transaction } = require('./db');
 const { levelInfo } = require('./accounts');
 const { countsForLuck } = require('../src/shared/rules');
 
 const HISTORY_LIMIT = 30;
 const BOARD_SIZE = 10;
+const EVENT_BOARD_SIZE = 25;
+const RAFFLE_DAILY_CAP = 5;
 // Wipeout-rate boards need a few games under your belt to mean anything
 const BOARD_MIN_GAMES = 5;
+
+const centralDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 
 class Matches {
   constructor(db, accounts) {
@@ -13,9 +18,15 @@ class Matches {
     this.accounts = accounts;
     this.q = {
       insertMatch: db.prepare(
-        'INSERT INTO matches (code, mode, players, bots, turns, seats, winners, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO matches (code, mode, players, bots, turns, seats, winners, started_at, ended_at, guild_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ),
-      insertPlayer: db.prepare('INSERT OR IGNORE INTO match_players (match_id, user_id, seat, won, roll_count, six_count) VALUES (?, ?, ?, ?, ?, ?)'),
+      insertPlayer: db.prepare('INSERT OR IGNORE INTO match_players (match_id, user_id, seat, won, roll_count, six_count, active) VALUES (?, ?, ?, ?, ?, ?, ?)'),
+      eventMatches: db.prepare(
+        `SELECT m.id, m.players, m.seats, m.ended_at, mp.user_id, mp.seat, mp.won, mp.active
+         FROM matches m JOIN match_players mp ON mp.match_id = m.id
+         WHERE m.guild_id = ? AND m.players >= 2 AND (? IS NULL OR m.ended_at >= ?) AND (? IS NULL OR m.ended_at <= ?)
+         ORDER BY m.ended_at ASC`
+      ),
       history: db.prepare(
         `SELECT m.*, mp.seat AS my_seat, mp.won AS my_won FROM match_players mp JOIN matches m ON m.id = mp.match_id
          WHERE mp.user_id = ? ORDER BY m.ended_at DESC LIMIT ?`
@@ -66,7 +77,8 @@ class Matches {
         JSON.stringify(snapshot),
         JSON.stringify(winners),
         game.pick?.t || now,
-        now
+        now,
+        room.guildId || null
       );
       const matchId = info.lastInsertRowid;
       for (const row of seatRows) {
@@ -78,7 +90,7 @@ class Matches {
         const eligible = countsForRace && !away;
         const rolls = !eligible || stats?.rolls == null ? null : Math.max(0, stats.rolls - (played?.coveredRolls || 0));
         const sixes = !eligible || stats?.sixes == null ? null : Math.max(0, stats.sixes - (played?.coveredSixes || 0));
-        this.q.insertPlayer.run(matchId, row.userId, row.seat, row.won ? 1 : 0, rolls, sixes);
+        this.q.insertPlayer.run(matchId, row.userId, row.seat, row.won ? 1 : 0, rolls, sixes, away ? 0 : 1);
       }
     });
   }
@@ -131,6 +143,83 @@ class Matches {
       lucky: this.q.leadersLucky.all(BOARD_SIZE).map(mini),
       unlucky: this.q.leadersUnlucky.all(BOARD_SIZE).map(mini),
     };
+  }
+
+  eventBoard({ guildId, startAt = null, endAt = null, limit = EVENT_BOARD_SIZE } = {}) {
+    if (!guildId) return { rows: [], totalMatches: 0, totalTickets: 0, entrants: 0 };
+    const rows = this.q.eventMatches.all(guildId, startAt, startAt, endAt, endAt);
+    const matchIds = new Set();
+    const byUser = new Map();
+    for (const r of rows) {
+      if (r.active === 0) continue;
+      matchIds.add(r.id);
+      const snap = readSnapshot(r.seats);
+      const seatRow = (snap.seats || []).find((s) => s.seat === r.seat) || {};
+      const humans = Math.max(2, Math.min(4, Number(r.players) || 2));
+      const won = !!r.won;
+      const captures = Number(seatRow.captures) || 0;
+      const home = Math.min(5, Number(seatRow.home) || 0);
+      const pts = humans * 10 + (won ? humans * 15 : 0) + captures * 3 + home * 2;
+      let entry = byUser.get(r.user_id);
+      if (!entry) {
+        entry = { userId: r.user_id, points: 0, games: 0, wins: 0, captures: 0, home: 0, days: new Map() };
+        byUser.set(r.user_id, entry);
+      }
+      entry.points += pts;
+      entry.games += 1;
+      if (won) entry.wins += 1;
+      entry.captures += captures;
+      entry.home += home;
+      const day = centralDay(r.ended_at);
+      entry.days.set(day, Math.min(RAFFLE_DAILY_CAP, (entry.days.get(day) || 0) + 1));
+    }
+    const all = [];
+    let totalTickets = 0;
+    for (const entry of byUser.values()) {
+      const user = this.accounts.getUser(entry.userId);
+      if (!user || user.banned_at) continue;
+      const tickets = [...entry.days.values()].reduce((sum, n) => sum + n, 0);
+      totalTickets += tickets;
+      all.push({
+        id: user.id,
+        discordId: user.discord_id || null,
+        name: user.name,
+        level: levelInfo(user.xp).level,
+        tags: this.accounts.tags(user),
+        badges: this.accounts.badges(user),
+        points: entry.points,
+        games: entry.games,
+        wins: entry.wins,
+        captures: entry.captures,
+        home: entry.home,
+        tickets,
+      });
+    }
+    all.sort((a, b) => b.points - a.points || b.wins - a.wins || b.games - a.games || a.name.localeCompare(b.name));
+    return {
+      rows: limit ? all.slice(0, limit) : all,
+      totalMatches: matchIds.size,
+      totalTickets,
+      entrants: all.length,
+    };
+  }
+
+  drawEventRaffle({ guildId, startAt = null, endAt = null, excludeIds = [] } = {}) {
+    const exclude = new Set(excludeIds);
+    const board = this.eventBoard({ guildId, startAt, endAt, limit: 0 });
+    const pool = board.rows.filter((r) => r.tickets > 0 && !exclude.has(r.id));
+    const totalTickets = pool.reduce((sum, r) => sum + r.tickets, 0);
+    if (!totalTickets) return { winner: null, totalTickets: 0, entrants: 0, drawnAt: Date.now() };
+    let pick = randomInt(totalTickets);
+    let winner = pool[pool.length - 1];
+    for (const entry of pool) {
+      if (pick < entry.tickets) {
+        winner = entry;
+        break;
+      }
+      pick -= entry.tickets;
+    }
+    return { winner, totalTickets, entrants: pool.length, drawnAt: Date.now() };
   }
 }
 

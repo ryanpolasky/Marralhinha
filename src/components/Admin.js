@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../net/api';
 import { CURRENCY, BOXES, DROPPABLE, ITEMS, SLOTS, SLOT_KEYS, TAGS, TAG_KEYS, rarityOf } from '../game/catalog';
 import { sfx } from '../game/sound';
@@ -746,6 +746,86 @@ function PainterColorRow({ user, busy, act }) {
   );
 }
 
+function ChillZoneEvent({ notify }) {
+  const [data, setData] = useState(null);
+  const [excludeTop, setExcludeTop] = useState(true);
+  const [raffle, setRaffle] = useState(null);
+  const [drawing, setDrawing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api('/admin/events/chill-zone'));
+    } catch (err) {
+      notify(err.message);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const draw = async () => {
+    setDrawing(true);
+    try {
+      const res = await post('/admin/events/chill-zone/raffle', { excludeTop });
+      setRaffle(res);
+      if (res.winner) notify(`Raffle winner: ${res.winner.name} (${res.winner.tickets} tickets)`, 'good');
+      else notify('No eligible raffle tickets yet');
+    } catch (err) {
+      notify(err.message);
+    } finally {
+      setDrawing(false);
+    }
+  };
+
+  if (!data) return <p className="muted center">Loading…</p>;
+  if (!data.configured) return <p className="muted center">Set CHILL_ZONE_GUILD_ID in the server environment to enable the Chill Zone event tracker.</p>;
+
+  return (
+    <div className="admin-list">
+      <div className="cz-admin-bar">
+        <div>
+          <b>Chill Zone Event</b>
+          <div className="muted small-text">
+            Guild {data.guildId} · {data.totalMatches} matches · {data.entrants} players · {data.totalTickets} raffle tickets
+          </div>
+        </div>
+        <div className="cz-admin-actions">
+          <label className="small-text">
+            <input type="checkbox" checked={excludeTop} onChange={(e) => setExcludeTop(e.target.checked)} /> Exclude #1
+          </label>
+          <button type="button" className="btn primary small" disabled={drawing || !data.totalTickets} onClick={draw}>
+            {drawing ? 'Drawing…' : 'Draw raffle'}
+          </button>
+          <button type="button" className="btn ghost small" onClick={load}>
+            Refresh
+          </button>
+        </div>
+      </div>
+      {raffle?.winner && (
+        <div className="cz-raffle-result">
+          <b>Raffle Winner:</b> {raffle.winner.name}
+          {raffle.winner.discordId && <span className="muted small-text"> ({raffle.winner.discordId})</span>}
+          <span className="muted small-text"> · {raffle.winner.tickets} / {raffle.totalTickets} tickets</span>
+        </div>
+      )}
+      {data.rows.map((u, i) => (
+        <div key={u.id} className="admin-row cz-event-row">
+          <span className="board-rank">{i + 1}</span>
+          <div className="cz-event-main">
+            <b>{u.name}</b>
+            <span className="muted small-text">
+              {u.discordId || u.id} · {u.games}G · {u.wins}W · {u.tickets} tickets
+            </span>
+          </div>
+          <b>{u.points.toLocaleString()} pts</b>
+        </div>
+      ))}
+      {data.rows.length === 0 && <p className="muted center">No Chill Zone matches recorded yet.</p>}
+    </div>
+  );
+}
+
 export default function Admin({ account, onClose, notify, currentCode, onSpectate }) {
   const [tab, setTab] = useState('players');
   const [query, setQuery] = useState('');
@@ -825,6 +905,7 @@ export default function Admin({ account, onClose, notify, currentCode, onSpectat
             ['reports', 'Reports'],
             ['games', 'Games'],
             ['bans', 'Bans'],
+            ['events', 'Events'],
           ].map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} className={`board-tab${tab === key ? ' on' : ''}`} onClick={() => setTab(key)}>
               {label}
@@ -840,6 +921,8 @@ export default function Admin({ account, onClose, notify, currentCode, onSpectat
         {tab === 'bans' && <BanList notify={notify} />}
 
         {tab === 'reports' && <ReportList notify={notify} />}
+
+        {tab === 'events' && <ChillZoneEvent notify={notify} />}
 
         {tab === 'players' && (
           <>

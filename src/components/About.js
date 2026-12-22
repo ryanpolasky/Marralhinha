@@ -36,6 +36,7 @@ export function ExternalLink({ href, children, className }) {
 
 export function LegalLinks({ className = '' }) {
   const t = useT();
+  if (IS_ACTIVITY) return null;
   return (
     <div className={`legal-links ${className}`}>
       <ExternalLink href={LEGAL.terms}>{t('Terms of Service')}</ExternalLink>
@@ -86,7 +87,7 @@ export function AboutModal({ onClose }) {
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="panel modal about" role="dialog" aria-label={t('About this game')} onClick={(e) => e.stopPropagation()}>
+      <div className={`panel modal about${IS_ACTIVITY ? ' about-activity' : ''}`} role="dialog" aria-label={t('About this game')} onClick={(e) => e.stopPropagation()}>
         <div className="about-marbles" aria-hidden="true">
           {SEAT_COLORS.map((c, i) => (
             <span key={i} className="marble-dot" style={{ '--seat': c.main, '--seat-light': c.light, '--i': i }} />
@@ -97,9 +98,13 @@ export function AboutModal({ onClose }) {
           <div className="about-story">
             <p>
               Hi, I'm{' '}
-              <ExternalLink href={AUTHOR.website}>
-                <b>{AUTHOR.name}</b>
-              </ExternalLink>
+              {IS_ACTIVITY ? (
+                <b>Ryan</b>
+              ) : (
+                <ExternalLink href={AUTHOR.website}>
+                  <b>{AUTHOR.name}</b>
+                </ExternalLink>
+              )}
               ! I played Marralhinha a ton with my mom, who was born in the Açores. It's the kind of game that turns a quiet evening
               into hours of lucky sixes, groans, and marbles getting sent back home.
             </p>
@@ -111,22 +116,24 @@ export function AboutModal({ onClose }) {
               <Heart /> For my mom :)
             </p>
           </div>
-          <div className="about-contact">
-            <div className="about-links">
-              <ExternalLink className="btn ghost" href={AUTHOR.linkedin}>
-                <LinkedIn /> LinkedIn
-              </ExternalLink>
-              <ExternalLink className="btn ghost" href={AUTHOR.github}>
-                <GitHub /> GitHub
-              </ExternalLink>
-              <a className="btn ghost" href={`mailto:${AUTHOR.email}`}>
-                <Mail /> Email
-              </a>
+          {!IS_ACTIVITY && (
+            <div className="about-contact">
+              <div className="about-links">
+                <ExternalLink className="btn ghost" href={AUTHOR.linkedin}>
+                  <LinkedIn /> LinkedIn
+                </ExternalLink>
+                <ExternalLink className="btn ghost" href={AUTHOR.github}>
+                  <GitHub /> GitHub
+                </ExternalLink>
+                <a className="btn ghost" href={`mailto:${AUTHOR.email}`}>
+                  <Mail /> Email
+                </a>
+              </div>
+              <p className="muted small-text">
+                Questions, bugs, or a house rule I got wrong? Write to me at <a href={`mailto:${AUTHOR.email}`}>{AUTHOR.email}</a>.
+              </p>
             </div>
-            <p className="muted small-text">
-              Questions, bugs, or a house rule I got wrong? Write to me at <a href={`mailto:${AUTHOR.email}`}>{AUTHOR.email}</a>.
-            </p>
-          </div>
+          )}
         </div>
         <button className="btn primary" onClick={onClose}>
           Thanks for playing!
@@ -143,7 +150,7 @@ export function Credit({ className = '' }) {
   return (
     <>
       <button className={`credit ${className}`} onClick={() => setOpen(true)}>
-        Made with <Heart /> by {AUTHOR.name}
+        Made with <Heart /> by {IS_ACTIVITY ? 'Ryan' : AUTHOR.name}
       </button>
       {open && <AboutModal onClose={() => setOpen(false)} />}
     </>
