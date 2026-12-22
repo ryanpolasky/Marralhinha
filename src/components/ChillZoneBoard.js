@@ -132,10 +132,10 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
                 </div>
               </div>
               <div className="cz-reward-item">
-                <span className="cz-reward-tier">Top 3</span>
+                <span className="cz-reward-tier">Top 10</span>
                 <div>
                   <strong>Mythic Set Pick or Marbucks</strong>
-                  <p>Podium finishers choose a full 6-piece Mythic set or an in-game Marbucks bundle.</p>
+                  <p>Top 10 finishers choose a full 6-piece Mythic set or an in-game Marbucks bundle.</p>
                 </div>
               </div>
               <div className="cz-reward-item">
