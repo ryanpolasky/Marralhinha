@@ -42,7 +42,7 @@ export default function VcHub({ tables = [], currentCode = null, busy = false, m
                 <div className="vchub-title">
                   <b>Table {table.tableNumber}</b>
                   <span className="vchub-code">{table.code}</span>
-                  <span className={`vchub-phase ${table.phase}`}>{PHASE_LABEL[table.phase] || table.phase}</span>
+                  <span className={`vchub-phase vchub-phase-${table.phase}`}>{PHASE_LABEL[table.phase] || table.phase}</span>
                   {table.variant === 'blitz' && <span className="vchub-tag">Blitz</span>}
                   {table.teams && <span className="vchub-tag">2v2</span>}
                 </div>

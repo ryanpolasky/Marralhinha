@@ -13452,7 +13452,7 @@ body {
 }
 
 .vchub {
-  width: min(520px, 94vw);
+  width: min(520px, 100%);
   max-height: min(82dvh, 680px);
   display: flex;
   flex-direction: column;
@@ -13504,8 +13504,8 @@ body {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
 }
-.vchub-phase.lobby { background: rgba(74, 222, 128, 0.18); color: #86efac; }
-.vchub-phase.playing { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+.vchub-phase-lobby { background: rgba(74, 222, 128, 0.18); color: #86efac; }
+.vchub-phase-playing { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
 .vchub-seats {
   display: flex;
   flex-wrap: wrap;
@@ -13543,7 +13543,7 @@ body {
 
 @media (max-width: 520px) {
   .vchub {
-    width: min(520px, 96vw);
+    width: 100%;
     padding: 16px;
   }
   .vchub-row {
