@@ -604,7 +604,8 @@ button.pronounce:hover {
   transition: background 0.18s, transform 0.12s;
 }
 
-.mode-option[data-tip]::after {
+.mode-option[data-tip]::after,
+.btn[data-tip]::after {
   content: attr(data-tip);
   position: absolute;
   left: 50%;
@@ -630,12 +631,24 @@ button.pronounce:hover {
 }
 
 .mode-option[data-tip]:hover::after,
-.mode-option[data-tip]:focus-visible::after {
+.mode-option[data-tip]:focus-visible::after,
+.btn[data-tip]:hover::after,
+.btn[data-tip]:focus-visible::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 
-.mode-option:not(:disabled):hover {
+.btn[data-tip] {
+  position: relative;
+}
+
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.mode-option:not(:disabled):not([aria-disabled='true']):hover {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.06);
 }
@@ -646,11 +659,12 @@ button.pronounce:hover {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 }
 
-.mode-option:disabled {
+.mode-option:disabled,
+.mode-option[aria-disabled='true'] {
   cursor: default;
 }
 
-.mode-option:not(:disabled):active {
+.mode-option:not(:disabled):not([aria-disabled='true']):active {
   transform: scale(0.97);
 }
 
@@ -8190,6 +8204,13 @@ select.admin-input optgroup {
   padding: 8px 12px;
   font-size: 13px;
   line-height: 1.35;
+}
+
+.lobby-spectate-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-dim);
 }
 
 .lobby-spectators {
