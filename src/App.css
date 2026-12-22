@@ -13371,11 +13371,22 @@ body {
   text-shadow: 0 2px 3px rgba(4, 12, 22, 0.75), 0 0 6px rgba(255, 255, 255, 0.35);
 }
 
+.pack-card.cz {
+  --pack-border: rgba(125, 211, 252, 0.5);
+  --pack-bg: #13283d;
+  --pack-text: #d7ecf8;
+  --pack-price: #9be0ff;
+  border-color: var(--pack-border);
+  background: var(--pack-bg);
+}
+.pack-card.cz h3 { color: #eef9ff; }
 .pack-card.cz .cz-art {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 45%, rgba(86, 174, 255, 0.22), rgba(10, 20, 34, 0.85));
+  align-self: stretch;
+  min-height: 112px;
+  background: radial-gradient(circle at 50% 45%, rgba(86, 174, 255, 0.28), rgba(8, 19, 34, 0.92));
 }
 .pack-card.cz .cz-art .thumb-marble {
   width: 56px;
