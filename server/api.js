@@ -1,5 +1,5 @@
 const express = require('express');
-const { randomBytes } = require('crypto');
+const { randomBytes, timingSafeEqual } = require('crypto');
 const discord = require('./discord');
 const { AccountError } = require('./accounts');
 const { EconomyError } = require('./economy');
@@ -13,6 +13,15 @@ class ApiError extends Error {}
 
 const GUEST_LIMIT_PER_HOUR = 30;
 const randomKey = () => randomBytes(24).toString('base64url');
+
+function hasStressKey(req) {
+  const expected = process.env.STRESS_TEST_KEY;
+  if (!expected) return false;
+  const provided = String(req.get('x-stress-key') || '');
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 function createApi({ accounts, economy, rooms, reports, thanks, matches, analytics, onProfileChange, onBan = () => {}, onMerge = () => {}, syncPurchases, isAllowedOrigin }) {
   const router = express.Router();
@@ -95,9 +104,11 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     '/auth/guest',
     handle((req) => {
       if (accounts.ipBanned(req.ip)) throw new ApiError('Your network has been banned');
-      const hits = (guestHits.get(req.ip) || 0) + 1;
-      guestHits.set(req.ip, hits);
-      if (hits > GUEST_LIMIT_PER_HOUR) throw new ApiError('Too many new accounts from this network, try again later');
+      if (!hasStressKey(req)) {
+        const hits = (guestHits.get(req.ip) || 0) + 1;
+        guestHits.set(req.ip, hits);
+        if (hits > GUEST_LIMIT_PER_HOUR) throw new ApiError('Too many new accounts from this network, try again later');
+      }
       const user = accounts.createUser({ name: req.body?.name || 'Player' });
       accounts.noteIp(user, req.ip);
       return { token: accounts.createSession(user.id, { browserLocale: req.body?.locale }), profile: profileOf(user.id) };
