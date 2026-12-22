@@ -65,7 +65,10 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
 
   const profileOf = (userId) => {
     const user = accounts.getUser(userId);
-    return accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null });
+    return {
+      ...accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null }),
+      chillZone: !!discord.chillZoneConfig().guildId,
+    };
   };
   const grantGift = (userId, gift, reason) => {
     if (gift?.type === 'coins') economy.credit(userId, gift.amount, reason);
@@ -360,22 +363,20 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     })
   );
 
-  router.get('/leaderboard', auth, handle(() => {
-    const boards = matches.leaders();
+  router.get('/leaderboard', auth, handle(() => ({ boards: matches.leaders() })));
+
+  router.get('/events/chill-zone', auth, handle(() => {
     const cz = discord.chillZoneConfig();
-    const chillZone = cz.guildId
-      ? (() => {
-          const board = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt });
-          return {
-            inviteUrl: cz.inviteUrl || null,
-            startAt: cz.startAt,
-            endAt: cz.endAt,
-            ...board,
-            rows: board.rows.map(({ discordId, ...row }) => row),
-          };
-        })()
-      : null;
-    return { boards, chillZone };
+    if (!cz.guildId) return { active: false, rows: [], totalMatches: 0, totalTickets: 0, entrants: 0 };
+    const board = matches.eventBoard({ guildId: cz.guildId, startAt: cz.startAt, endAt: cz.endAt });
+    return {
+      active: true,
+      inviteUrl: cz.inviteUrl || null,
+      startAt: cz.startAt,
+      endAt: cz.endAt,
+      ...board,
+      rows: board.rows.map(({ discordId, ...row }) => row),
+    };
   }));
 
   // Another player's public card + recent games, for the in-game and end-screen peeks

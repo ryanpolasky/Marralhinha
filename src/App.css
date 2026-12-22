@@ -13352,48 +13352,79 @@ body {
 
 .thumb-marble.skin-chillzone {
   position: relative;
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 22%, transparent 44%),
-    radial-gradient(circle at 50% 54%, var(--seat) 0%, color-mix(in srgb, var(--seat) 62%, #06121e) 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -6px 10px rgba(4, 12, 22, 0.55), 0 6px 12px rgba(0, 0, 0, 0.32);
+  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 253, 230, 0.35) 22%, transparent 45%),
+    radial-gradient(circle at 50% 50%, #fffde6 0%, #fffde6 44%, color-mix(in srgb, var(--seat) 74%, #ff73ad) 76%, color-mix(in srgb, var(--seat) 55%, #3a1426) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 230, 0.45), inset 0 -6px 10px rgba(58, 20, 38, 0.5), 0 6px 12px rgba(0, 0, 0, 0.32);
 }
 .thumb-marble.skin-chillzone::after {
-  content: 'CZ';
+  content: '';
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 16px;
-  letter-spacing: -0.04em;
-  color: #f4fbff;
-  text-shadow: 0 2px 3px rgba(4, 12, 22, 0.75), 0 0 6px rgba(255, 255, 255, 0.35);
+  inset: 14%;
+  background: url('./assets/cz-mark.png') center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(58, 20, 38, 0.35));
 }
 
-.pack-card.cz {
-  --pack-border: rgba(125, 211, 252, 0.5);
-  --pack-bg: #13283d;
-  --pack-text: #d7ecf8;
-  --pack-price: #9be0ff;
-  border-color: var(--pack-border);
-  background: var(--pack-bg);
+.rarity-tag.rarity-chill {
+  color: #3a1426;
+  background: linear-gradient(115deg, #ff73ad, #fffde6 52%, #ff73ad);
 }
-.pack-card.cz h3 { color: #eef9ff; }
-.pack-card.cz .cz-art {
-  display: flex;
+.item-card.rarity-chill:not(.locked) {
+  border-color: rgba(255, 115, 173, 0.55);
+  box-shadow: 0 0 18px rgba(255, 115, 173, 0.25);
+}
+.item-price.cz-shop-link {
+  color: #ff9ec7;
+  font-weight: 700;
+}
+
+.bar-btn.cz-bar-btn {
+  border-color: rgba(255, 115, 173, 0.55);
+  background: linear-gradient(135deg, rgba(255, 115, 173, 0.24), rgba(255, 253, 230, 0.14));
+  color: #fffde6;
+}
+.bar-btn.cz-bar-btn:hover {
+  border-color: #ff73ad;
+  background: linear-gradient(135deg, rgba(255, 115, 173, 0.36), rgba(255, 253, 230, 0.22));
+}
+.bar-cz-mark {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.cz-modal {
+  border-color: rgba(255, 115, 173, 0.45);
+  background: linear-gradient(180deg, #2b1a23 0%, #1d141a 100%);
+}
+.cz-modal-title {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  min-height: 112px;
-  background: radial-gradient(circle at 50% 45%, rgba(86, 174, 255, 0.28), rgba(8, 19, 34, 0.92));
+  gap: 10px;
+  color: #fffde6;
 }
-.pack-card.cz .cz-art .thumb-marble {
-  width: 56px;
-  height: 56px;
+.cz-head-mark {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #fffde6;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
-.pack-card.cz .cz-art .thumb-marble.skin-chillzone::after {
-  font-size: 22px;
+.cz-join-btn {
+  background: #ff73ad;
+  color: #2b1020;
+  border: 1px solid #fffde6;
+  font-weight: 800;
+}
+.cz-join-btn:hover {
+  background: #ff8cbe;
+  color: #2b1020;
+}
+.cz-board-row.me {
+  border-color: rgba(255, 115, 173, 0.65);
+  background: rgba(255, 115, 173, 0.14);
 }
 
 .vchub {
@@ -13499,6 +13530,19 @@ body {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: 8px;
+}
+.cz-board-banner {
+  background: linear-gradient(135deg, rgba(255, 115, 173, 0.16), rgba(255, 253, 230, 0.08));
+  border-color: rgba(255, 115, 173, 0.42);
+}
+.cz-board-banner > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #fffde6;
+}
+.cz-board-banner .small-text {
+  color: rgba(255, 253, 230, 0.78);
 }
 .cz-board-meta {
   display: flex;

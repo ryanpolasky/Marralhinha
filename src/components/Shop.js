@@ -587,6 +587,33 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               />
             );
           })}
+          {shop?.chillZone && (
+            <ItemCard
+              key="marble.chillzone"
+              itemId="marble.chillzone"
+              {...peeker.bind('marble.chillzone')}
+              owned
+              footer={
+                canUse(account, 'marble.chillzone') ? (
+                  <span className="item-price owned">{t('Owned')}</span>
+                ) : (
+                  <span className="item-price cz-shop-link">
+                    {shop.chillZone.inviteUrl ? 'Join Chill Zone' : 'Chill Zone VC'}
+                  </span>
+                )
+              }
+              label={
+                canUse(account, 'marble.chillzone')
+                  ? 'Chill Zone, owned'
+                  : 'Chill Zone marble, join Chill Zone on Discord'
+              }
+              disabled={!shop.chillZone.inviteUrl}
+              onClick={(e) => {
+                if (peeker.tapped('marble.chillzone', e.currentTarget)) return;
+                if (shop.chillZone.inviteUrl) openExternal(shop.chillZone.inviteUrl);
+              }}
+            />
+          )}
         </div>
         {peek && (
           <PeekPop peek={peek}>
@@ -625,32 +652,6 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               <span className="pack-card-blurb">{t('Jolly badge and 6 hand-knit cosmetics. December only.')}</span>
             </div>
           </button>}
-          {shop?.chillZone && (
-            <button
-              type="button"
-              className="pack-card cz"
-              aria-label={`Chill Zone Marble, ${canUse(account, 'marble.chillzone') ? t('Owned') : 'Free'}`}
-              onClick={() => {
-                if (shop.chillZone.inviteUrl) openExternal(shop.chillZone.inviteUrl);
-              }}
-              {...peeker.bind('marble.chillzone')}
-            >
-              <div className="pack-card-art cz-art" aria-hidden="true">
-                <ItemThumb itemId="marble.chillzone" />
-              </div>
-              <div className="pack-card-body">
-                <div className="pack-card-row">
-                  <h3>Chill Zone Marble</h3>
-                  <span className="pack-card-price">{canUse(account, 'marble.chillzone') ? t('Owned') : 'Free'}</span>
-                </div>
-                <span className="pack-card-blurb">
-                  {shop.chillZone.inviteUrl
-                    ? 'Join Chill Zone on Discord and play from a VC to unlock the CZ marble.'
-                    : 'Play from a Chill Zone voice channel on Discord to unlock the CZ marble.'}
-                </span>
-              </div>
-            </button>
-          )}
         </div>
       </div>
 

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../net/api';
 import { TagBadges } from './Economy';
 import { Close, Trophy } from './Icons';
-import { ExternalLink } from './About';
 import { useT } from '../i18n';
 
 const BOARDS = [
@@ -16,21 +15,12 @@ const BOARDS = [
   ['level', 'Level', (u) => `Lv ${u.level}`, (u) => `${u.xp.toLocaleString()} XP`, (u) => u.xp],
 ];
 
-const CZ_BOARD = [
-  'chillZone',
-  'Chill Zone',
-  (u) => `${u.points.toLocaleString()} pts`,
-  (u) => `${u.games} ${u.games === 1 ? 'game' : 'games'} · ${u.wins}W · ${u.tickets} ${u.tickets === 1 ? 'ticket' : 'tickets'}`,
-  (u) => u.points,
-];
-
 // One tab per stat; rows click through to that player's card when onPlayer is wired up
-export default function Leaderboard({ meId, boards, chillZone: initialCz, onClose, onPlayer }) {
+export default function Leaderboard({ meId, boards, onClose, onPlayer }) {
   const t = useT();
   const [data, setData] = useState(boards || null);
-  const [cz, setCz] = useState(initialCz || null);
   const [error, setError] = useState(null);
-  const [tab, setTab] = useState(initialCz ? 'chillZone' : 'wins');
+  const [tab, setTab] = useState('wins');
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -42,24 +32,18 @@ export default function Leaderboard({ meId, boards, chillZone: initialCz, onClos
     if (boards) return undefined;
     let cancelled = false;
     api('/leaderboard')
-      .then((res) => {
-        if (cancelled) return;
-        setData(res.boards);
-        if (res.chillZone) setCz(res.chillZone);
-      })
+      .then((res) => !cancelled && setData(res.boards))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
     };
   }, [boards]);
 
-  const tabs = cz ? [CZ_BOARD, ...BOARDS] : BOARDS;
-  const board = tabs.find(([key]) => key === tab) || BOARDS[0];
-  const rows = tab === 'chillZone' ? cz?.rows || [] : data?.[tab] || [];
+  const board = BOARDS.find(([key]) => key === tab) || BOARDS[0];
+  const rows = data?.[tab] || [];
   const ranks = rows.reduce((acc, u, i) => [...acc, i && board[4](u) === board[4](rows[i - 1]) ? acc[i - 1] : i + 1], []);
   const poised = tab === 'lucky' ? data?.luckyNow : tab === 'unlucky' ? data?.unluckyNow : null;
   const daysLeft = poised && Math.max(1, Math.ceil((poised.endsAt - Date.now()) / 86400000));
-  const czDaysLeft = cz?.endAt ? Math.max(0, Math.ceil((cz.endAt - Date.now()) / 86400000)) : null;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -74,7 +58,7 @@ export default function Leaderboard({ meId, boards, chillZone: initialCz, onClos
         </div>
 
         <div className="board-tabs" role="tablist" aria-label="Leaderboard stat">
-          {tabs.map(([key, label]) => (
+          {BOARDS.map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} className={`board-tab${tab === key ? ' on' : ''}`} onClick={() => setTab(key)}>
               {label}
             </button>
@@ -85,22 +69,6 @@ export default function Leaderboard({ meId, boards, chillZone: initialCz, onClos
         {!data && !error && <p className="muted center">{t('Loading…')}</p>}
 
         <div className="board-list" role="tabpanel">
-          {tab === 'chillZone' && cz && (
-            <div className="cz-board-banner">
-              <div className="cz-board-meta">
-                <b>Chill Zone Event</b>
-                <span className="muted small-text">
-                  {cz.totalMatches} {cz.totalMatches === 1 ? 'match' : 'matches'} · {cz.totalTickets} raffle {cz.totalTickets === 1 ? 'ticket' : 'tickets'}
-                  {czDaysLeft !== null ? (czDaysLeft > 0 ? ` · ${czDaysLeft}d left` : ' · Ended') : ''}
-                </span>
-              </div>
-              {cz.inviteUrl && (
-                <ExternalLink className="btn ghost small" href={cz.inviteUrl}>
-                  Join Chill Zone
-                </ExternalLink>
-              )}
-            </div>
-          )}
           {poised && (
             <button
               type="button"

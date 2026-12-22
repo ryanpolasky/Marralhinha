@@ -37,6 +37,7 @@ import Admin from './components/Admin';
 import Profile from './components/Profile';
 import PlayerCard from './components/PlayerCard';
 import Leaderboard from './components/Leaderboard';
+import ChillZoneBoard from './components/ChillZoneBoard';
 import VcHub from './components/VcHub';
 import LuckyClaim from './components/LuckyClaim';
 import { ReportModal, RepliesModal } from './components/Reports';
@@ -707,6 +708,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
+      onChillZone={() => setModal('chillZone')}
       onMail={account?.thanks && thanksLater === account.thanks.id ? () => { repliesAfterThanks.current = !!account.replies?.length; setThanksLater(null); } : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
@@ -928,6 +930,7 @@ const App = () => {
       )}
       {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
+      {modal === 'chillZone' && account && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'vcHub' && IS_ACTIVITY && account && (
         <VcHub
           modal

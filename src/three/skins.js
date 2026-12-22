@@ -8,6 +8,7 @@ import { blockCanvas, oreBlockCanvases, firstNightCanvas, stumpCanvas, grassFiel
 import { wellMarble, wellBoard, wellPips } from './wellspring';
 import { blitzBoard, blitzMarble } from './blitz';
 import pingBadge from '../assets/discord-ping.png';
+import czMarkUrl from '../assets/cz-mark.png';
 
 const cache = new Map();
 const cached = (key, build) => {
@@ -1500,80 +1501,123 @@ const MARBLES = {
   christmas: (c, seat) => handKnit(c, seat, KNIT_TREE),
   'christmas-flake': (c, seat) => handKnit(c, seat, SNOWFLAKE),
   'christmas-tree': (c, seat) => handKnit(c, seat, KNIT_TREE),
-  chillzone: (c) => {
+  chillzone: (c, seat) => {
     const [canvas, ctx] = makeCanvas(512, 256);
+    const rand = seeded(2195 + seat * 19);
     const body = ctx.createLinearGradient(0, 0, 0, 256);
-    body.addColorStop(0, mix(c.dark, '#06121e', 0.38));
-    body.addColorStop(0.5, c.main);
-    body.addColorStop(1, mix(c.dark, '#06121e', 0.42));
+    body.addColorStop(0, mix(c.dark, '#2c1020', 0.32));
+    body.addColorStop(0.28, mix(c.main, '#ff73ad', 0.22));
+    body.addColorStop(0.5, mix(c.light, '#fffde6', 0.36));
+    body.addColorStop(0.72, mix(c.main, '#ff73ad', 0.22));
+    body.addColorStop(1, mix(c.dark, '#2c1020', 0.36));
     ctx.fillStyle = body;
     ctx.fillRect(0, 0, 512, 256);
 
+    for (let i = 0; i < 11; i++) {
+      const line = { y0: i * 26 - 14, amp: 10 + rand() * 16, k: 1 + Math.floor(rand() * 2), phase: rand() * TAU, w: 512 };
+      const col = i % 3 === 0 ? '#fffde6' : i % 3 === 1 ? '#ff73ad' : c.light;
+      wavyLine(ctx, { ...line, width: 6 + rand() * 9, color: col, alpha: i % 3 === 0 ? 0.34 : 0.24 });
+    }
+    for (let i = 0; i < 70; i++) {
+      const x = rand() * 512;
+      const y = rand() * 256;
+      const radius = 0.6 + rand() * 2.1;
+      ctx.fillStyle = rand() > 0.45 ? 'rgba(255, 253, 230, 0.55)' : 'rgba(255, 115, 173, 0.42)';
+      for (const dx of [-512, 0, 512]) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y, radius, 0, TAU);
+        ctx.fill();
+      }
+    }
+
     const [czCanvas, czCtx] = makeCanvas(512, 512);
     czCtx.clearRect(0, 0, 512, 512);
-    czCtx.textAlign = 'center';
-    czCtx.textBaseline = 'middle';
-    czCtx.font = '900 220px "Fredoka", "Nunito", "Poppins", "Montserrat", sans-serif';
-    czCtx.lineJoin = 'round';
-    czCtx.lineWidth = 22;
-    czCtx.strokeStyle = 'rgba(8, 16, 28, 0.55)';
-    czCtx.strokeText('CZ', 256, 266);
-    const fill = czCtx.createLinearGradient(0, 140, 0, 380);
-    fill.addColorStop(0, '#ffffff');
-    fill.addColorStop(0.55, '#eef8ff');
-    fill.addColorStop(1, mix(c.light, '#ffffff', 0.55));
-    czCtx.fillStyle = fill;
-    czCtx.fillText('CZ', 256, 266);
     const czMap = new THREE.CanvasTexture(czCanvas);
     czMap.colorSpace = THREE.SRGBColorSpace;
     czMap.anisotropy = 4;
+    if (typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => {
+        czCtx.clearRect(0, 0, 512, 512);
+        const glow = czCtx.createRadialGradient(256, 256, 30, 256, 256, 224);
+        glow.addColorStop(0, 'rgba(255, 253, 230, 0.96)');
+        glow.addColorStop(0.68, 'rgba(255, 253, 230, 0.88)');
+        glow.addColorStop(0.86, 'rgba(255, 253, 230, 0.36)');
+        glow.addColorStop(1, 'rgba(255, 253, 230, 0)');
+        czCtx.fillStyle = glow;
+        czCtx.beginPath();
+        czCtx.arc(256, 256, 224, 0, TAU);
+        czCtx.fill();
+
+        const pad = 42;
+        czCtx.save();
+        czCtx.shadowColor = 'rgba(61, 36, 36, 0.32)';
+        czCtx.shadowBlur = 12;
+        czCtx.shadowOffsetY = 6;
+        czCtx.drawImage(img, pad, pad, 512 - pad * 2, 512 - pad * 2);
+        czCtx.restore();
+        czMap.needsUpdate = true;
+      };
+      img.src = czMarkUrl;
+    }
 
     const uniforms = {
       uCzMap: { value: czMap },
-      uCzTint: { value: new THREE.Color(c.light) },
-      uCzDeep: { value: new THREE.Color(mix(c.dark, '#040c16', 0.55)) },
+      uCzTime: { value: 0 },
+      uCzSeat: { value: new THREE.Color(c.main) },
+      uCzRim: { value: new THREE.Color(mix(c.light, '#ff9ec7', 0.45)) },
+      uCzDeep: { value: new THREE.Color(mix(c.dark, '#3a1426', 0.5)) },
     };
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uCzMap;\nuniform vec3 uCzTint;\nuniform vec3 uCzDeep;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uCzMap;\nuniform float uCzTime;\nuniform vec3 uCzSeat;\nuniform vec3 uCzRim;\nuniform vec3 uCzDeep;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             vec3 czN = normalize(normal);
             vec3 czV = normalize(vViewPosition);
             float czNdV = max(dot(czN, czV), 0.0);
-            float czRim = pow(1.0 - czNdV, 2.2);
-            vec2 czUv = czN.xy * 0.64 + 0.5;
-            vec2 czShUv = (czN.xy + vec2(-0.045, 0.055)) * 0.64 + 0.5;
+            float czRim = pow(1.0 - czNdV, 2.1);
+            vec3 czR = refract(-czV, czN, 0.68);
+            vec2 czP = czN.xy - czR.xy * (czN.z / max(-czR.z, 0.25));
+            vec2 czUv = czP * 0.56 + 0.5;
+            vec2 czShUv = (czP + vec2(-0.07, 0.08)) * 0.56 + 0.5;
             float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
             float czShMask = step(0.0, czShUv.x) * step(czShUv.x, 1.0) * step(0.0, czShUv.y) * step(czShUv.y, 1.0);
             vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
-            float czShadow = texture2D(uCzMap, clamp(czShUv, 0.0, 1.0)).a * czShMask * 0.42;
-            float czFade = smoothstep(0.18, 0.52, czNdV);
-            diffuseColor.rgb = mix(diffuseColor.rgb, uCzDeep, czRim * 0.45 + czShadow * czFade);
-            diffuseColor.rgb = mix(diffuseColor.rgb, czSample.rgb, czSample.a * czFade * 0.94);
+            float czShadow = texture2D(uCzMap, clamp(czShUv, 0.0, 1.0)).a * czShMask * 0.34;
+            float czLens = smoothstep(0.16, 0.48, czNdV);
+            vec3 glassTint = mix(diffuseColor.rgb, uCzSeat, 0.25);
+            diffuseColor.rgb = mix(glassTint, uCzDeep, czRim * 0.42 + czShadow * czLens);
+            diffuseColor.rgb = mix(diffuseColor.rgb, czSample.rgb, czSample.a * czLens * 0.96);
           }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
             vec3 czN = normalize(normal);
             vec3 czV = normalize(vViewPosition);
             float czNdV = max(dot(czN, czV), 0.0);
-            float czRim = pow(1.0 - czNdV, 2.8);
-            vec2 czUv = czN.xy * 0.64 + 0.5;
+            float czRim = pow(1.0 - czNdV, 2.6);
+            vec3 czR = refract(-czV, czN, 0.68);
+            vec2 czP = czN.xy - czR.xy * (czN.z / max(-czR.z, 0.25));
+            vec2 czUv = czP * 0.56 + 0.5;
             float czMask = step(0.0, czUv.x) * step(czUv.x, 1.0) * step(0.0, czUv.y) * step(czUv.y, 1.0);
             vec4 czSample = texture2D(uCzMap, clamp(czUv, 0.0, 1.0)) * czMask;
-            float czFade = smoothstep(0.2, 0.55, czNdV);
-            totalEmissiveRadiance += czSample.rgb * czSample.a * czFade * 0.55 + uCzTint * czRim * 0.28;
+            float czLens = smoothstep(0.18, 0.52, czNdV);
+            float czShimmer = 0.5 + 0.5 * sin(czP.x * 7.0 + czP.y * 5.0 - uCzTime * 1.4);
+            vec3 czCaustic = mix(vec3(1.0, 0.99, 0.9), vec3(1.0, 0.45, 0.68), czShimmer);
+            totalEmissiveRadiance += czSample.rgb * czSample.a * czLens * 0.48 + uCzRim * czRim * 0.42 + czCaustic * czRim * czShimmer * 0.18;
           }`);
     };
     return {
       map: finishMarble(canvas),
-      roughness: 0.08,
+      roughness: 0.06,
       clearcoat: 1,
       clearcoatRoughness: 0.03,
-      iridescence: 0.22,
+      iridescence: 0.32,
       onBeforeCompile,
-      customProgramCacheKey: () => 'marble-chillzone',
+      customProgramCacheKey: () => 'marble-chillzone-v2',
+      animate: (m, t) => { uniforms.uCzTime.value = reducedMotion?.matches ? 0 : t + seat * 1.3; },
     };
   },
 };

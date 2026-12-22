@@ -8,6 +8,7 @@
     "legendary": { "label": "Legendary", "color": "#ffb627", "dupe": 500 },
     "mythic": { "label": "Mythic", "color": "#ff5f3a", "dupe": 1500 },
     "exclusive": { "label": "Exclusive", "color": "#ff4fd8", "dupe": 0 },
+    "chill": { "label": "Chill", "color": "#ff73ad", "dupe": 0 },
     "ants": { "label": "Ants", "color": "#7fd65a", "dupe": 0 }
   },
   "tags": {
@@ -91,7 +92,7 @@
     {"id": "marble.wellspring", "slot": "marble", "name": "Rough Cut", "rarity": "mythic", "set": "wellspring", "desc": "Fresh out of the well. Still catching the light."},
     {"id": "marble.blitz", "slot": "marble", "name": "Sprite", "rarity": "mythic", "set": "blitz", "desc": "Sixteen pixels across, straight off the cart. The shine never moves."},
     {"id": "marble.wild", "slot": "marble", "name": "Gotcha Ball", "rarity": "mythic", "set": "wild", "desc": "Snap the button, hear the click. Fits in your pocket."},
-    { "id": "marble.chillzone", "slot": "marble", "name": "Chill Zone", "rarity": "exclusive", "unobtainable": true, "desc": "CZ suspended in glass. Unlocked automatically when you play from Chill Zone on Discord." },
+    { "id": "marble.chillzone", "slot": "marble", "name": "Chill Zone", "rarity": "chill", "unobtainable": true, "desc": "The Chill Zone crest suspended in cream-swirl glass. Unlocked automatically when you play from Chill Zone on Discord." },
 
     { "id": "board.oak", "slot": "board", "name": "Oak", "rarity": "default", "desc": "Honest carpentry from Terceira." },
     { "id": "board.pine", "slot": "board", "name": "Pine", "rarity": "common", "desc": "Light and knotty." },
