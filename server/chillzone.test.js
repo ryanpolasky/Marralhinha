@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { openDb } = require('./db');
 const { Accounts } = require('./accounts');
 const { Matches } = require('./matches');
-const { RoomManager } = require('./rooms');
+const { RoomManager, UserError } = require('./rooms');
 
 test('RoomManager supports multiple tables per Discord VC instance and restores them', () => {
   const mgr = new RoomManager({ onChange: () => {} });
@@ -95,4 +95,28 @@ test('Chill Zone eventBoard and drawEventRaffle track guild matches, points, and
   } finally {
     db.close();
   }
+});
+
+test('RoomManager rejects new rooms gracefully when maxRooms is reached', (t) => {
+  const mgr = new RoomManager({ onChange: () => {}, maxRooms: 2 });
+  const r1 = mgr.create();
+  const r2 = mgr.create();
+  t.after(() => {
+    mgr.close(r1);
+    mgr.close(r2);
+  });
+
+  assert.throws(
+    () => mgr.create(),
+    (err) => err instanceof UserError && /busy/i.test(err.message)
+  );
+  assert.throws(
+    () => mgr.createForInstance('vc-full'),
+    (err) => err instanceof UserError && /busy/i.test(err.message)
+  );
+
+  mgr.close(r1);
+  const r3 = mgr.create();
+  t.after(() => mgr.close(r3));
+  assert.equal(mgr.rooms.size, 2);
 });

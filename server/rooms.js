@@ -1491,14 +1491,27 @@ class Room {
   }
 }
 
+const DEFAULT_MAX_ROOMS = 400;
+
+function resolveMaxRooms(explicit) {
+  if (explicit !== undefined) return Number(explicit) || 0;
+  if (process.env.MAX_ROOMS === undefined || process.env.MAX_ROOMS === '') return DEFAULT_MAX_ROOMS;
+  const parsed = Number(process.env.MAX_ROOMS);
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : DEFAULT_MAX_ROOMS;
+}
+
 class RoomManager {
   constructor(hooks) {
     this.rooms = new Map();
     this.instances = new Map();
     this.hooks = hooks;
+    this.maxRooms = resolveMaxRooms(hooks?.maxRooms);
   }
 
   create(options) {
+    if (this.maxRooms > 0 && this.rooms.size >= this.maxRooms) {
+      throw new UserError('Sorry, the server is busy right now. Please try again in a minute!');
+    }
     let code;
     do code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
     while (this.rooms.has(code));
