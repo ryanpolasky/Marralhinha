@@ -636,7 +636,7 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               {...peeker.bind('marble.chillzone')}
             >
               <div className="pack-card-art cz-art" aria-hidden="true">
-                <ItemThumb item={ITEMS['marble.chillzone']} />
+                <ItemThumb itemId="marble.chillzone" />
               </div>
               <div className="pack-card-body">
                 <div className="pack-card-row">
