@@ -13405,8 +13405,17 @@ body {
   padding: 3px;
   border-radius: 9px;
   background: #fffde6;
-  object-fit: contain;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.cz-head-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transform: translateX(-1.5px);
 }
 .cz-join-btn {
   background: #ff73ad;

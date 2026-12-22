@@ -36,7 +36,9 @@ export default function ChillZoneBoard({ meId, onClose, onPlayer }) {
       <div className="panel modal board-modal cz-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Chill Zone Leaderboard">
         <div className="modal-head cz-modal-head">
           <h2 className="cz-modal-title">
-            <img src={czMark} alt="" className="cz-head-mark" aria-hidden="true" />
+            <span className="cz-head-mark" aria-hidden="true">
+              <img src={czMark} alt="" />
+            </span>
             Chill Zone Event
           </h2>
           <button className="icon-close" onClick={onClose} aria-label={t('Close')}>
