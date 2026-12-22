@@ -1,4 +1,5 @@
-import { mergeRoomState } from './roomState';
+import { mergeRoomState, patchRoomState } from './roomState';
+import { diffRoomState } from '../shared/roomDelta';
 
 test('keeps the previous log when the next game state omits it', () => {
   const prev = { game: { log: [{ text: 'Earlier' }] } };
@@ -32,4 +33,45 @@ test('applies a patch over a log trimmed to the limit', () => {
     ...previousLog.slice(1),
     { text: 'New entry' },
   ]);
+});
+
+test('diffRoomState + patchRoomState round-trips game updates, logPatch, and unset keys', () => {
+  const prev = {
+    _rev: 3,
+    code: 'ABCD',
+    hostId: 'p1',
+    colors: ['#ff0000', '#0000ff', '#ffff00', '#00ff00'],
+    seats: [{ id: 'p1', name: 'Ryan', cosmetics: { marble: 'marble.galaxy' } }, null, null, null],
+    turnEndsIn: 25000,
+    game: {
+      turn: 0,
+      die: 4,
+      boardOverride: 'board.neon',
+      colors: ['#ff0000', '#0000ff', '#ffff00', '#00ff00'],
+      log: [{ text: 'Start' }],
+    },
+  };
+  const next = {
+    code: 'ABCD',
+    hostId: 'p1',
+    seats: [{ id: 'p1', name: 'Ryan', cosmetics: { marble: 'marble.galaxy' } }, null, null, null],
+    turnEndsIn: 24100,
+    game: {
+      turn: 1,
+      die: 6,
+      log: [{ text: 'Start' }, { text: 'Ryan rolled 6' }],
+    },
+  };
+  const delta = diffRoomState(prev, next, { logPatch: { drop: 0, add: [{ text: 'Ryan rolled 6' }] } });
+  expect(delta.set.seats).toBeUndefined();
+  expect(delta.unset).toEqual(['colors']);
+  expect(delta.gameUnset.sort()).toEqual(['boardOverride', 'colors']);
+  const merged = patchRoomState(prev, { code: 'ABCD', base: 3, rev: 4, ...delta });
+  expect(merged).toEqual({ ...next, _rev: 4 });
+});
+
+test('patchRoomState returns null on rev or code mismatch so the client resyncs', () => {
+  const prev = { _rev: 3, code: 'ABCD', hostId: 'p1', game: null };
+  expect(patchRoomState(prev, { code: 'ABCD', base: 5, rev: 6, set: { hostId: 'p2' } })).toBeNull();
+  expect(patchRoomState(prev, { code: 'ZZZZ', base: 3, rev: 4, set: { hostId: 'p2' } })).toBeNull();
 });
