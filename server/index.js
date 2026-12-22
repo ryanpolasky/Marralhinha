@@ -470,7 +470,7 @@ io.on('connection', (socket) => {
   // First to open the activity takes a seat, later joins spectate unless picking a specific table from the VC hub
   handle('room:joinInstance', (payload) => {
     const { id, guildId, channelId } = bindInstance(payload);
-    const room = rooms.forInstance(id, { guildId, channelId, code: payload.code || null });
+    const room = rooms.forInstance(id, { guildId, channelId, code: payload.code || null, userId });
     const spectate = payload.code
       ? payload.spectate === true
       : room.seats.some((p) => p && !p.isBot) && payload.seated !== true;

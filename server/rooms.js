@@ -1559,7 +1559,7 @@ class RoomManager {
     return room;
   }
 
-  forInstance(instanceId, { guildId = null, channelId = null, code = null } = {}) {
+  forInstance(instanceId, { guildId = null, channelId = null, code = null, userId = null } = {}) {
     const id = this.cleanInstanceId(instanceId);
     const existing = this.instanceRooms(id);
     if (code) {
@@ -1567,6 +1567,10 @@ class RoomManager {
       const match = existing.find((room) => room.code === wanted);
       if (!match) throw new UserError('Table not found in this voice channel');
       return match;
+    }
+    if (userId) {
+      const seated = existing.find((room) => room.seats.some((p) => p && !p.isBot && p.userId === userId));
+      if (seated) return seated;
     }
     const openLobby = existing.find((room) => !room.game && room.seats.some((p) => !p));
     if (openLobby) return openLobby;
