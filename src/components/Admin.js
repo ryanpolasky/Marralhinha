@@ -810,9 +810,9 @@ function ChillZoneEvent({ notify }) {
         </div>
       )}
       {data.rows.map((u, i) => (
-        <div key={u.id} className="admin-row">
+        <div key={u.id} className="admin-row cz-event-row">
           <span className="board-rank">{i + 1}</span>
-          <div className="admin-row-main">
+          <div className="cz-event-main">
             <b>{u.name}</b>
             <span className="muted small-text">
               {u.discordId || u.id} · {u.games}G · {u.wins}W · {u.tickets} tickets
