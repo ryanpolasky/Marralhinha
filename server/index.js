@@ -15,6 +15,7 @@ const discord = require('./discord');
 const { createPatchNotesCheck } = require('./patchnotes');
 const { createApi } = require('./api');
 const { RoomManager, UserError } = require('./rooms');
+const { diffRoomState } = require('../src/shared/roomDelta');
 const { legalRoutes } = require('./legal');
 const { saveRooms, loadRooms } = require('./restart');
 const { roomCode, roomMeta } = require('./og');
@@ -145,6 +146,8 @@ const announceUnlucky = (change) => {
   new Set([holder, previous, ...champions.map((c) => c.id)].filter(Boolean)).forEach(pushProfile);
 };
 
+const lastBroadcast = new WeakMap();
+
 const instanceTableSig = new Map();
 const emitInstanceTables = (instanceId) => {
   if (!instanceId) return;
@@ -163,13 +166,18 @@ const grantChillZoneMarble = (userId, guildId) => {
     pushProfile(userId);
   } catch {}
 };
-
 const rooms = new RoomManager({
   onChange: (room) => {
     if (room.instanceId) emitInstanceTables(room.instanceId);
     const view = room.view();
     const { rev, patch } = room.logState();
     const key = `${room.code}:${rev}`;
+    const prev = lastBroadcast.get(room);
+    const stateRev = (prev?.rev || 0) + 1;
+    const stateKey = `${room.code}:${stateRev}`;
+    const prevStateKey = prev ? `${room.code}:${prev.rev}` : null;
+    lastBroadcast.set(room, { rev: stateRev, view: structuredClone(view) });
+
     let lite = view;
     if (view.game) {
       const game = { ...view.game };
@@ -177,9 +185,40 @@ const rooms = new RoomManager({
       delete game.logPatch;
       lite = { ...view, game };
     }
+    let fullWithRev = null;
+    let deltaOmitLog;
+    let deltaLogPatch;
+    let deltaFullLog;
+
     for (const id of io.sockets.adapter.rooms.get(room.code) || []) {
       const socket = io.sockets.sockets.get(id);
       if (!socket) continue;
+      if (socket.data.stateDelta) {
+        if (prev && socket.data.stateSent === prevStateKey) {
+          let delta;
+          if (view.game && socket.data.logSent === key) {
+            if (deltaOmitLog === undefined) deltaOmitLog = diffRoomState(prev.view, view, { omitLog: true });
+            delta = deltaOmitLog;
+          } else if (view.game && patch && socket.data.logSent === `${room.code}:${patch.base}`) {
+            if (deltaLogPatch === undefined) deltaLogPatch = diffRoomState(prev.view, view, { logPatch: patch });
+            delta = deltaLogPatch;
+          } else {
+            if (deltaFullLog === undefined) deltaFullLog = diffRoomState(prev.view, view);
+            delta = deltaFullLog;
+          }
+          if (delta) {
+            socket.emit('room:patch', { code: room.code, base: prev.rev, rev: stateRev, ...delta });
+            socket.data.stateSent = stateKey;
+            socket.data.logSent = key;
+            continue;
+          }
+        }
+        if (!fullWithRev) fullWithRev = { ...view, _rev: stateRev };
+        socket.data.stateSent = stateKey;
+        socket.data.logSent = key;
+        socket.emit('room:state', fullWithRev);
+        continue;
+      }
       if (socket.data.logDelta && view.game && socket.data.logSent === key) socket.emit('room:state', lite);
       else if (socket.data.logDelta && view.game && patch && socket.data.logSent === `${room.code}:${patch.base}`) {
         const game = { ...lite.game, logPatch: { drop: patch.drop, add: patch.add } };
@@ -208,6 +247,7 @@ const rooms = new RoomManager({
           socket.leave(room.code);
           socket.data.code = null;
           delete socket.data.logSent;
+          delete socket.data.stateSent;
         }
       })
     );
@@ -365,6 +405,7 @@ io.use(async (socket, next) => {
   socket.data.userId = user.id;
   socket.data.blitz = Array.isArray(socket.handshake.auth?.features) && socket.handshake.auth.features.includes('blitz');
   socket.data.logDelta = Array.isArray(socket.handshake.auth?.features) && socket.handshake.auth.features.includes('logDelta');
+  socket.data.stateDelta = Array.isArray(socket.handshake.auth?.features) && socket.handshake.auth.features.includes('stateDelta');
   return next();
 });
 
@@ -396,6 +437,7 @@ io.on('connection', (socket) => {
     socket.leave(code);
     socket.data.code = null;
     delete socket.data.logSent;
+    delete socket.data.stateSent;
     const room = rooms.rooms.get(code);
     if (!room || !room.findViewer(userId)) return;
     if (permanently) {
@@ -421,6 +463,7 @@ io.on('connection', (socket) => {
         other.leave(room.code);
         other.data.code = null;
         delete other.data.logSent;
+        delete other.data.stateSent;
         if (other.id !== socket.id) other.emit('room:left', { code: room.code, reason: 'You joined another room on another device' });
       });
     });
@@ -437,6 +480,8 @@ io.on('connection', (socket) => {
     leaveOthers(room.code);
     if (socket.data.code && socket.data.code !== room.code) leaveCurrent(false);
     socket.data.code = room.code;
+    delete socket.data.logSent;
+    delete socket.data.stateSent;
     socket.join(room.code);
     room.attach(userId, socket.id, { blitz: socket.data.blitz });
     // The join ack can still get dropped mid-flap, so the session is pushed on its own event too
@@ -496,6 +541,16 @@ io.on('connection', (socket) => {
     const seated = rooms.roomsWithUser(userId).filter((room) => room.findByUser(userId));
     const room = seated.find((r) => r.inLiveGame(userId)) || seated[0];
     return { code: room?.code || null };
+  });
+  handle('room:resync', () => {
+    const room = current();
+    const entry = lastBroadcast.get(room);
+    const view = entry?.view || room.view();
+    const rev = entry?.rev || 0;
+    const { rev: logRev } = room.logState();
+    socket.data.stateSent = rev ? `${room.code}:${rev}` : null;
+    socket.data.logSent = `${room.code}:${logRev}`;
+    socket.emit('room:state', socket.data.stateDelta && rev ? { ...view, _rev: rev } : view);
   });
   handle('room:exists', (payload) => ({ exists: rooms.rooms.has(String(payload.code ?? '').trim().toUpperCase()) }));
   handle('room:leave', () => leaveCurrent(true));

@@ -1,3 +1,5 @@
+import { applyRoomDelta } from '../shared/roomDelta';
+
 export function mergeRoomState(prev, next) {
   if (next?.game?.logPatch) {
     const { logPatch, ...game } = next.game;
@@ -13,4 +15,8 @@ export function mergeRoomState(prev, next) {
     return { ...next, game: { ...next.game, log: prev?.game?.log || [] } };
   }
   return next;
+}
+
+export function patchRoomState(prev, patch) {
+  return applyRoomDelta(prev, patch);
 }

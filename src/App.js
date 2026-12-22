@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import { socket, request } from './net/socket';
-import { mergeRoomState } from './net/roomState';
+import { mergeRoomState, patchRoomState } from './net/roomState';
 import { api, post, setToken } from './net/api';
 import { bootstrapAuth, startDiscordLogin, logout, onPreviewMode } from './net/auth';
 import { IS_ACTIVITY } from './net/config';
@@ -142,6 +142,7 @@ const App = () => {
   const [name, setName] = useState('');
   const [session, setSession] = useState(null);
   const [room, setRoom] = useState(null);
+  const roomRevRef = useRef({ code: null, rev: null });
   const [localView, setLocalView] = useState(null);
   const localLaunch = useRef(!IS_ACTIVITY && new URLSearchParams(window.location.search).has('local'));
   const localRef = useRef(null);
@@ -184,7 +185,10 @@ const App = () => {
       else localStorage.removeItem(ROOM_KEY);
     } catch {}
     if (next) setUrl(next.code);
-    else setRoom(null);
+    else {
+      roomRevRef.current = { code: null, rev: null };
+      setRoom(null);
+    }
   }, []);
 
   const enter = useCallback((res) => saveSession({ code: res.code, playerId: res.playerId }), [saveSession]);
@@ -322,7 +326,19 @@ const App = () => {
       disconnect: onDisconnect,
       connect_error: onConnectError,
       'room:joined': enter,
-      'room:state': (next) => setRoom((prev) => mergeRoomState(prev, next)),
+      'room:state': (next) => {
+        roomRevRef.current = { code: next?.code || null, rev: typeof next?._rev === 'number' ? next._rev : null };
+        setRoom((prev) => mergeRoomState(prev, next));
+      },
+      'room:patch': (patch) => {
+        const cur = roomRevRef.current;
+        if (!cur.code || cur.code !== patch?.code || cur.rev !== patch?.base) {
+          socket.emit('room:resync');
+          return;
+        }
+        roomRevRef.current = { code: patch.code, rev: patch.rev };
+        setRoom((prev) => patchRoomState(prev, patch) || prev);
+      },
       'room:reaction': onReaction,
       'room:ping': onPing,
       'room:teamChat': onTeamChat,
