@@ -5,7 +5,7 @@ import { api, post } from '../net/api';
 import { sfx } from '../game/sound';
 import { Coins, ItemCard, ItemThumb, PreviewLoader, PreviewStage, RarityTag, Coin, preloadEmoteImages } from './Economy';
 import { Close } from './Icons';
-import { openExternal, purchaseDiscordSku, startDiscordLogin } from '../net/auth';
+import { purchaseDiscordSku, startDiscordLogin } from '../net/auth';
 import { IS_ACTIVITY } from '../net/config';
 import { useT } from '../i18n';
 
@@ -245,7 +245,7 @@ function PackArtwork({ kind, shop, className }) {
   );
 }
 
-function PeekInfo({ itemId, offer, owned, buying, onBuy, inviteUrl }) {
+function PeekInfo({ itemId, offer, owned, buying, onBuy }) {
   const t = useT();
   const item = ITEMS[itemId];
   return (
@@ -262,11 +262,6 @@ function PeekInfo({ itemId, offer, owned, buying, onBuy, inviteUrl }) {
           {t('Buy')} <Coin size={16} /> {offer.price.toLocaleString()}
         </button>
       ))}
-      {!offer && inviteUrl && (
-        <button type="button" className="btn cz-join-btn block" onClick={() => openExternal(inviteUrl)}>
-          Join Chill Zone
-        </button>
-      )}
     </div>
   );
 }
@@ -592,47 +587,11 @@ export default function Shop({ account, onClose, onProfile, onEquip, notify }) {
               />
             );
           })}
-          {shop?.chillZone && (
-            <ItemCard
-              key="marble.chillzone"
-              itemId="marble.chillzone"
-              {...peeker.bind('marble.chillzone')}
-              owned
-              footer={
-                canUse(account, 'marble.chillzone') ? (
-                  <span className="item-price owned">{t('Owned')}</span>
-                ) : (
-                  <span className="item-price cz-shop-link">
-                    {shop.chillZone.inviteUrl ? 'Join Chill Zone' : 'Chill Zone VC'}
-                  </span>
-                )
-              }
-              label={
-                canUse(account, 'marble.chillzone')
-                  ? 'Chill Zone, owned'
-                  : 'Chill Zone marble, join Chill Zone on Discord'
-              }
-              disabled={!shop.chillZone.inviteUrl}
-              onClick={(e) => {
-                if (peeker.tapped('marble.chillzone', e.currentTarget)) return;
-                if (shop.chillZone.inviteUrl) openExternal(shop.chillZone.inviteUrl);
-              }}
-            />
-          )}
         </div>
         {peek && (
           <PeekPop peek={peek}>
             <PreviewStage itemId={peek.id} playerName={account.name} />
-            {peek.via === 'tap' && (
-              <PeekInfo
-                itemId={peek.id}
-                offer={peek.offer}
-                owned={peek.offer && canUse(account, peek.id)}
-                buying={buying}
-                onBuy={() => { peeker.close(); buy(peek.offer); }}
-                inviteUrl={peek.id === 'marble.chillzone' ? shop?.chillZone?.inviteUrl : null}
-              />
-            )}
+            {peek.via === 'tap' && <PeekInfo itemId={peek.id} offer={peek.offer} owned={peek.offer && canUse(account, peek.id)} buying={buying} onBuy={() => { peeker.close(); buy(peek.offer); }} />}
           </PeekPop>
         )}
         <p className="muted small-text center">{t('Featured items and chests use {currency} earned by playing. No pay-to-win.', { currency: CURRENCY })}</p>

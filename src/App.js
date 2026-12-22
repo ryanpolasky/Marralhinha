@@ -165,6 +165,7 @@ const App = () => {
   const [peek, setPeek] = useState(null);
   const [vcTables, setVcTables] = useState([]);
   const [vcHubMode, setVcHubMode] = useState(false);
+  const [activityGuildId, setActivityGuildId] = useState(null);
   const mailShown = useRef(false);
   const sessionRef = useRef(null);
   const instanceRef = useRef(null);
@@ -345,6 +346,7 @@ const App = () => {
         instanceRef.current = instanceId || null;
         guildRef.current = guildId || null;
         channelRef.current = channelId || null;
+        setActivityGuildId(guildId || null);
         setAccount(profile);
         setName(profile.name);
         if (notice) notify(notice, 'good');
@@ -708,7 +710,7 @@ const App = () => {
       onProfile={() => setModal('profile')}
       onAdmin={() => setModal('admin')}
       onBoards={() => setModal('boards')}
-      onChillZone={() => setModal('chillZone')}
+      onChillZone={IS_ACTIVITY && activityGuildId && account?.chillZoneGuildId && activityGuildId === account.chillZoneGuildId ? () => setModal('chillZone') : undefined}
       onMail={account?.thanks && thanksLater === account.thanks.id ? () => { repliesAfterThanks.current = !!account.replies?.length; setThanksLater(null); } : account?.replies?.length ? () => setModal('replies') : undefined}
       onDaily={claimDaily}
       onReport={() => setModal('report')}
@@ -930,7 +932,7 @@ const App = () => {
       )}
       {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
-      {modal === 'chillZone' && account && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
+      {modal === 'chillZone' && IS_ACTIVITY && activityGuildId && account?.chillZoneGuildId && activityGuildId === account.chillZoneGuildId && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'vcHub' && IS_ACTIVITY && account && (
         <VcHub
           modal

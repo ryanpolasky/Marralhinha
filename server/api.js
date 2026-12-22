@@ -67,7 +67,7 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     const user = accounts.getUser(userId);
     return {
       ...accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null }),
-      chillZone: !!discord.chillZoneConfig().guildId,
+      chillZoneGuildId: discord.chillZoneConfig().guildId || null,
     };
   };
   const grantGift = (userId, gift, reason) => {
@@ -299,7 +299,6 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
 
   router.get('/shop', auth, handle(() => {
     const config = discord.config();
-    const cz = discord.chillZoneConfig();
     const { clientId } = config;
     return {
       ...economy.shop(),
@@ -307,7 +306,6 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
       halloween: { open: discord.packOpen('halloween'), ...(discord.packConfigured('halloween') ? { skuId: config[discord.PACKS.halloween.sku], clientId } : {}) },
       christmas: { open: discord.packOpen('christmas'), ...(discord.packConfigured('christmas') ? { skuId: config[discord.PACKS.christmas.sku], clientId } : {}) },
       painter: discord.packConfigured('painter') ? { skuId: config[discord.PACKS.painter.sku], clientId } : null,
-      chillZone: cz.inviteUrl || cz.guildId ? { inviteUrl: cz.inviteUrl || null, itemId: 'marble.chillzone' } : null,
     };
   }));
 
