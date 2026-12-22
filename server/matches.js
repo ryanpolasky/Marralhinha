@@ -158,7 +158,7 @@ class Matches {
       const humans = Math.max(2, Math.min(4, Number(r.players) || 2));
       const won = !!r.won;
       const captures = Number(seatRow.captures) || 0;
-      const home = Math.min(4, Number(seatRow.home) || 0);
+      const home = Math.min(5, Number(seatRow.home) || 0);
       const pts = humans * 10 + (won ? humans * 15 : 0) + captures * 3 + home * 2;
       let entry = byUser.get(r.user_id);
       if (!entry) {
