@@ -85,7 +85,10 @@ const io = new Server(server, {
 const pushProfile = (userId) => {
   const user = accounts.getUser(userId);
   if (!user) return;
-  io.to(`user:${userId}`).emit('account:update', accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports.pendingReplies(userId), thanks: thanks.pending(userId) }));
+  io.to(`user:${userId}`).emit('account:update', {
+    ...accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports.pendingReplies(userId), thanks: thanks.pending(userId) }),
+    chillZone: !!discord.chillZoneConfig().guildId,
+  });
   rooms.roomsWithUser(userId).forEach((room) => room.updateUser(accounts.publicInfo(user)));
 };
 
