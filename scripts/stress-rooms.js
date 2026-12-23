@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const { randomBytes } = require('crypto');
 const { io } = require('socket.io-client');
 
 function arg(name, fallback) {
@@ -14,6 +15,7 @@ const BATCH_SIZE = Math.max(1, Number(arg('batch', 15)));
 const STRESS_KEY = arg('stress-key', process.env.STRESS_TEST_KEY || '');
 const STAGES_ARG = arg('stages', '');
 const ROOMS = Math.max(1, Number(arg('rooms', 50)));
+const RUN_PREFIX = `S${randomBytes(3).toString('hex')}_`;
 
 const STAGES = STAGES_ARG
   ? STAGES_ARG.split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
@@ -44,8 +46,7 @@ async function guestToken(name) {
     throw err;
   }
   const data = await res.json();
-  if (!data?.profile?.id) throw new Error('guest auth did not return a profile id');
-  return { token: data.token, id: data.profile.id };
+  return data.token;
 }
 
 function connectSocket(token) {
@@ -81,30 +82,25 @@ function emitAck(sock, event, payload) {
   });
 }
 
-async function cleanupStressUsers(ids) {
-  const totals = { deleted: 0, skipped: 0 };
-  for (let start = 0; start < ids.length; start += 400) {
-    const res = await fetch(`${BASE_URL}/api/stress/cleanup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-stress-key': STRESS_KEY },
-      body: JSON.stringify({ ids: ids.slice(start, start + 400) }),
-    });
-    let body = null;
-    try { body = await res.json(); } catch {}
-    if (!res.ok) throw new Error(body?.error || `stress cleanup failed: ${res.status}`);
-    totals.deleted += body?.deleted || 0;
-    totals.skipped += body?.skipped || 0;
-  }
-  return totals;
+async function cleanupStressUsers() {
+  const res = await fetch(`${BASE_URL}/api/stress/cleanup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-stress-key': STRESS_KEY },
+    body: JSON.stringify({ prefix: RUN_PREFIX }),
+  });
+  let body = null;
+  try { body = await res.json(); } catch {}
+  if (!res.ok) throw new Error(body?.error || `stress cleanup failed: ${res.status}`);
+  return { deleted: body?.deleted || 0, skipped: body?.skipped || 0 };
 }
 
 async function run() {
   console.log(`Stress test target: ${BASE_URL}`);
   console.log(`Stages: ${STAGES.join(' -> ')} rooms x ${PLAYERS} sockets, ${DURATION_SEC}s hold per stage`);
+  console.log(`Run prefix: ${RUN_PREFIX}`);
 
   const sockets = [];
   const activeRooms = [];
-  const stressUserIds = new Set();
   let roomSeq = 0;
   let accountCleanup = null;
   let cleanupPromise = null;
@@ -122,13 +118,12 @@ async function run() {
         for (const s of sockets) {
           try { s.close(); } catch {}
         }
-        if (!stressUserIds.size) return;
         if (!STRESS_KEY) {
           accountCleanup = { unavailable: true };
           return;
         }
         try {
-          accountCleanup = await cleanupStressUsers([...stressUserIds]);
+          accountCleanup = await cleanupStressUsers();
         } catch (err) {
           accountCleanup = { error: err.message };
         }
@@ -165,9 +160,8 @@ async function run() {
           try {
             const roomSocks = [];
             for (let p = 0; p < PLAYERS; p++) {
-              const guest = await guestToken(`Stress${idx}_${p}`);
-              stressUserIds.add(guest.id);
-              const sock = await connectSocket(guest.token);
+              const token = await guestToken(`${RUN_PREFIX}${idx}_${p}`);
+              const sock = await connectSocket(token);
               sock.on('room:state', (st) => {
                 stageStateMsgs += 1;
                 stageBytesIn += Buffer.byteLength(JSON.stringify(st));
@@ -268,15 +262,13 @@ async function run() {
 
   await cleanup();
 
-  const cleanupLine = !stressUserIds.size
-    ? 'none needed'
-    : accountCleanup?.unavailable
-      ? 'skipped, pass --stress-key so stress guests can be deleted'
-      : accountCleanup?.error
-        ? `failed (${accountCleanup.error})`
-        : accountCleanup
-          ? `${accountCleanup.deleted} deleted, ${accountCleanup.skipped} skipped`
-          : 'not run';
+  const cleanupLine = accountCleanup?.unavailable
+    ? 'skipped, pass --stress-key so stress guests can be deleted'
+    : accountCleanup?.error
+      ? `failed (${accountCleanup.error})`
+      : accountCleanup
+        ? `${accountCleanup.deleted} deleted, ${accountCleanup.skipped} skipped`
+        : 'not run';
 
   console.log('\n============================================================');
   console.log('Summary:');

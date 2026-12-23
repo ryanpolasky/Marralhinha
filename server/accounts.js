@@ -61,6 +61,8 @@ const storableTags = (tags) => normalizeTags(tags).filter((tag) => !AUTO_TAGS.in
 // Guest accounts every fresh browser creates that never played, linked Discord or got a tag
 const THROWAWAY = "(discord_id IS NULL AND games = 0 AND boxes_opened = 0 AND tags = '[]' AND granted_packs = '[]' AND banned_at IS NULL)";
 const isThrowaway = (user) => !user.discord_id && !user.games && !user.boxes_opened && user.tags === '[]' && user.granted_packs === '[]' && !user.banned_at;
+const STRESS_PREFIX = /^S[0-9a-f]{6}_$/;
+const STRESS_NAME = /^S[0-9a-f]{6}_\d+_[0-3]$/;
 
 // CDN url for a linked account's Discord avatar; Discord picks a default from the id when none is set
 function avatarUrl(user) {
@@ -133,6 +135,7 @@ class Accounts {
       deleteLedgerForUser: db.prepare('DELETE FROM ledger WHERE user_id = ?'),
       deleteReportsForUser: db.prepare('DELETE FROM reports WHERE user_id = ?'),
       deleteThanksForUser: db.prepare('DELETE FROM thanks WHERE user_id = ? OR from_id = ?'),
+      stressGuests: db.prepare('SELECT * FROM users WHERE name GLOB ?'),
       ledger: db.prepare('INSERT INTO ledger (user_id, delta, reason, created_at) VALUES (?, ?, ?, ?)'),
       addCoins: db.prepare('UPDATE users SET coins = MAX(0, coins + ?) WHERE id = ?'),
       search: db.prepare(
@@ -700,21 +703,22 @@ class Accounts {
     return this.getUser(into.id);
   }
 
-  deleteThrowawayGuests(ids) {
-    const unique = [...new Set((Array.isArray(ids) ? ids : []).map((id) => String(id).trim()).filter(Boolean))];
+  deleteStressGuests(prefix) {
+    const runPrefix = String(prefix || '');
+    if (!STRESS_PREFIX.test(runPrefix)) throw new AccountError('Unknown stress run');
+    const guests = this.q.stressGuests.all(`${runPrefix}*`).filter((user) => user.name.startsWith(runPrefix) && STRESS_NAME.test(user.name));
     let deleted = 0;
     let skipped = 0;
     transaction(this.db, () => {
-      for (const id of unique) {
-        const user = this.getUser(id);
-        if (!user || !isThrowaway(user) || this.q.countMatchPlayers.get(id).n) {
+      for (const user of guests) {
+        if (!isThrowaway(user) || this.q.countMatchPlayers.get(user.id).n) {
           skipped += 1;
           continue;
         }
-        this.q.deleteLedgerForUser.run(id);
-        this.q.deleteReportsForUser.run(id);
-        this.q.deleteThanksForUser.run(id, id);
-        deleted += this.q.deleteUser.run(id).changes;
+        this.q.deleteLedgerForUser.run(user.id);
+        this.q.deleteReportsForUser.run(user.id);
+        this.q.deleteThanksForUser.run(user.id, user.id);
+        deleted += this.q.deleteUser.run(user.id).changes;
       }
     });
     return { deleted, skipped };

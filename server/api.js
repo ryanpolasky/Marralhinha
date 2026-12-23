@@ -124,9 +124,8 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     '/stress/cleanup',
     stressOnly,
     handle((req) => {
-      const ids = req.body?.ids;
-      if (!Array.isArray(ids) || ids.length > 500 || ids.some((id) => typeof id !== 'string')) throw new ApiError('Send up to 500 user ids');
-      return accounts.deleteThrowawayGuests(ids);
+      if (typeof req.body?.prefix !== 'string') throw new ApiError('Send a stress run prefix');
+      return accounts.deleteStressGuests(req.body.prefix);
     })
   );
 

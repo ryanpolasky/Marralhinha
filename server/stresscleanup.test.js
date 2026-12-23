@@ -12,18 +12,23 @@ const setup = () => {
   return { db, accounts, economy: new Economy(db, accounts) };
 };
 
-test('throwaway guest cleanup deletes only untouched requested accounts and their artifacts', () => {
+test('stress guest cleanup deletes only untouched accounts from the requested run', () => {
   const { db, accounts } = setup();
-  const guest = accounts.createUser({ name: 'Stress0_0' });
-  const played = accounts.createUser({ name: 'Stress0_1' });
+  const guest = accounts.createUser({ name: 'Sabc123_0_0' });
+  const played = accounts.createUser({ name: 'Sabc123_0_1' });
+  const ordinary = accounts.createUser({ name: 'Ana' });
+  const otherRun = accounts.createUser({ name: 'Sdef456_0_0' });
   const token = accounts.createSession(guest.id);
   db.prepare('UPDATE users SET games = 1 WHERE id = ?').run(played.id);
 
-  assert.deepEqual(accounts.deleteThrowawayGuests([guest.id, played.id, 'missing']), { deleted: 1, skipped: 2 });
+  assert.throws(() => accounts.deleteStressGuests('Stress'), /Unknown stress run/);
+  assert.deepEqual(accounts.deleteStressGuests('Sabc123_'), { deleted: 1, skipped: 1 });
   assert.equal(accounts.getUser(guest.id), null);
   assert.equal(accounts.userForToken(token), null);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ledger WHERE user_id = ?').get(guest.id).n, 0);
   assert.ok(accounts.getUser(played.id));
+  assert.ok(accounts.getUser(ordinary.id));
+  assert.ok(accounts.getUser(otherRun.id));
 });
 
 test('stress cleanup endpoint requires the stress key', async (t) => {
@@ -35,7 +40,7 @@ test('stress cleanup endpoint requires the stress key', async (t) => {
   });
 
   const { accounts, economy } = setup();
-  const guest = accounts.createUser({ name: 'Stress1_0' });
+  const guest = accounts.createUser({ name: 'Sabc123_1_0' });
   const app = express();
   app.use('/api', createApi({
     accounts,
@@ -57,7 +62,7 @@ test('stress cleanup endpoint requires the stress key', async (t) => {
   const post = (key) => fetch(`${origin}/api/stress/cleanup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-stress-key': key },
-    body: JSON.stringify({ ids: [guest.id] }),
+    body: JSON.stringify({ prefix: 'Sabc123_' }),
   });
 
   assert.equal((await post('wrong')).status, 403);
