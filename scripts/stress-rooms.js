@@ -16,6 +16,8 @@ const STRESS_KEY = arg('stress-key', process.env.STRESS_TEST_KEY || '');
 const STAGES_ARG = arg('stages', '');
 const ROOMS = Math.max(1, Number(arg('rooms', 50)));
 const RUN_PREFIX = `S${randomBytes(3).toString('hex')}_`;
+const pendingSignups = new Set();
+let stopping = false;
 
 const STAGES = STAGES_ARG
   ? STAGES_ARG.split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
@@ -28,25 +30,34 @@ function pct(values, p) {
 }
 
 async function guestToken(name) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (STRESS_KEY) headers['x-stress-key'] = STRESS_KEY;
-  const res = await fetch(`${BASE_URL}/api/auth/guest`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ name }),
-  });
-  if (!res.ok) {
-    let msg = `guest auth failed: ${res.status}`;
-    try {
-      const body = await res.json();
-      if (body?.error) msg = body.error;
-    } catch {}
-    const err = new Error(msg);
-    err.quota = /too many new accounts/i.test(msg) || res.status === 429;
-    throw err;
+  if (stopping) throw new Error('stress test is stopping');
+  const request = (async () => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (STRESS_KEY) headers['x-stress-key'] = STRESS_KEY;
+    const res = await fetch(`${BASE_URL}/api/auth/guest`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) {
+      let msg = `guest auth failed: ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body?.error) msg = body.error;
+      } catch {}
+      const err = new Error(msg);
+      err.quota = /too many new accounts/i.test(msg) || res.status === 429;
+      throw err;
+    }
+    const data = await res.json();
+    return data.token;
+  })();
+  pendingSignups.add(request);
+  try {
+    return await request;
+  } finally {
+    pendingSignups.delete(request);
   }
-  const data = await res.json();
-  return data.token;
 }
 
 function connectSocket(token) {
@@ -118,6 +129,7 @@ async function run() {
         for (const s of sockets) {
           try { s.close(); } catch {}
         }
+        await Promise.allSettled([...pendingSignups]);
         if (!STRESS_KEY) {
           accountCleanup = { unavailable: true };
           return;
@@ -131,7 +143,11 @@ async function run() {
     }
     return cleanupPromise;
   };
-  const exitAfterCleanup = async (code) => { await cleanup(); process.exit(code); };
+  const exitAfterCleanup = async (code) => {
+    stopping = true;
+    await cleanup();
+    process.exit(code);
+  };
   process.on('SIGINT', () => exitAfterCleanup(130));
   process.on('SIGTERM', () => exitAfterCleanup(143));
 
