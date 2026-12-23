@@ -129,6 +129,10 @@ class Accounts {
       dropSharedMatches: db.prepare('DELETE FROM match_players WHERE user_id = ? AND match_id IN (SELECT match_id FROM match_players WHERE user_id = ?)'),
       moveMatchPlayers: db.prepare('UPDATE match_players SET user_id = ? WHERE user_id = ?'),
       deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
+      countMatchPlayers: db.prepare('SELECT COUNT(*) AS n FROM match_players WHERE user_id = ?'),
+      deleteLedgerForUser: db.prepare('DELETE FROM ledger WHERE user_id = ?'),
+      deleteReportsForUser: db.prepare('DELETE FROM reports WHERE user_id = ?'),
+      deleteThanksForUser: db.prepare('DELETE FROM thanks WHERE user_id = ? OR from_id = ?'),
       ledger: db.prepare('INSERT INTO ledger (user_id, delta, reason, created_at) VALUES (?, ?, ?, ?)'),
       addCoins: db.prepare('UPDATE users SET coins = MAX(0, coins + ?) WHERE id = ?'),
       search: db.prepare(
@@ -694,6 +698,26 @@ class Accounts {
     transaction(this.db, () => this.mergeGuest(from, into.id));
     this.onMerge(from.id, into.id);
     return this.getUser(into.id);
+  }
+
+  deleteThrowawayGuests(ids) {
+    const unique = [...new Set((Array.isArray(ids) ? ids : []).map((id) => String(id).trim()).filter(Boolean))];
+    let deleted = 0;
+    let skipped = 0;
+    transaction(this.db, () => {
+      for (const id of unique) {
+        const user = this.getUser(id);
+        if (!user || !isThrowaway(user) || this.q.countMatchPlayers.get(id).n) {
+          skipped += 1;
+          continue;
+        }
+        this.q.deleteLedgerForUser.run(id);
+        this.q.deleteReportsForUser.run(id);
+        this.q.deleteThanksForUser.run(id, id);
+        deleted += this.q.deleteUser.run(id).changes;
+      }
+    });
+    return { deleted, skipped };
   }
 
   search(query, limit = 40, { guests = true } = {}) {

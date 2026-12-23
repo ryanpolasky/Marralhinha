@@ -44,7 +44,8 @@ async function guestToken(name) {
     throw err;
   }
   const data = await res.json();
-  return data.token;
+  if (!data?.profile?.id) throw new Error('guest auth did not return a profile id');
+  return { token: data.token, id: data.profile.id };
 }
 
 function connectSocket(token) {
@@ -80,27 +81,64 @@ function emitAck(sock, event, payload) {
   });
 }
 
+async function cleanupStressUsers(ids) {
+  const totals = { deleted: 0, skipped: 0 };
+  for (let start = 0; start < ids.length; start += 400) {
+    const res = await fetch(`${BASE_URL}/api/stress/cleanup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-stress-key': STRESS_KEY },
+      body: JSON.stringify({ ids: ids.slice(start, start + 400) }),
+    });
+    let body = null;
+    try { body = await res.json(); } catch {}
+    if (!res.ok) throw new Error(body?.error || `stress cleanup failed: ${res.status}`);
+    totals.deleted += body?.deleted || 0;
+    totals.skipped += body?.skipped || 0;
+  }
+  return totals;
+}
+
 async function run() {
   console.log(`Stress test target: ${BASE_URL}`);
   console.log(`Stages: ${STAGES.join(' -> ')} rooms x ${PLAYERS} sockets, ${DURATION_SEC}s hold per stage`);
 
   const sockets = [];
   const activeRooms = [];
+  const stressUserIds = new Set();
   let roomSeq = 0;
+  let accountCleanup = null;
+  let cleanupPromise = null;
 
   let stageStateMsgs = 0;
   let stagePatchMsgs = 0;
   let stageBytesIn = 0;
 
-  const cleanup = async () => {
-    await Promise.all(
-      activeRooms.flatMap((r) => r.socks.map((s) => (s.connected ? emitAck(s, 'room:leave', {}) : Promise.resolve())))
-    );
-    for (const s of sockets) {
-      try { s.close(); } catch {}
+  const cleanup = () => {
+    if (!cleanupPromise) {
+      cleanupPromise = (async () => {
+        await Promise.all(
+          activeRooms.flatMap((r) => r.socks.map((s) => (s.connected ? emitAck(s, 'room:leave', {}) : Promise.resolve())))
+        );
+        for (const s of sockets) {
+          try { s.close(); } catch {}
+        }
+        if (!stressUserIds.size) return;
+        if (!STRESS_KEY) {
+          accountCleanup = { unavailable: true };
+          return;
+        }
+        try {
+          accountCleanup = await cleanupStressUsers([...stressUserIds]);
+        } catch (err) {
+          accountCleanup = { error: err.message };
+        }
+      })();
     }
+    return cleanupPromise;
   };
-  process.on('SIGINT', async () => { await cleanup(); process.exit(130); });
+  const exitAfterCleanup = async (code) => { await cleanup(); process.exit(code); };
+  process.on('SIGINT', () => exitAfterCleanup(130));
+  process.on('SIGTERM', () => exitAfterCleanup(143));
 
   let lastCleanRooms = 0;
   let tippingReason = '';
@@ -127,8 +165,9 @@ async function run() {
           try {
             const roomSocks = [];
             for (let p = 0; p < PLAYERS; p++) {
-              const token = await guestToken(`Stress${idx}_${p}`);
-              const sock = await connectSocket(token);
+              const guest = await guestToken(`Stress${idx}_${p}`);
+              stressUserIds.add(guest.id);
+              const sock = await connectSocket(guest.token);
               sock.on('room:state', (st) => {
                 stageStateMsgs += 1;
                 stageBytesIn += Buffer.byteLength(JSON.stringify(st));
@@ -229,10 +268,21 @@ async function run() {
 
   await cleanup();
 
+  const cleanupLine = !stressUserIds.size
+    ? 'none needed'
+    : accountCleanup?.unavailable
+      ? 'skipped, pass --stress-key so stress guests can be deleted'
+      : accountCleanup?.error
+        ? `failed (${accountCleanup.error})`
+        : accountCleanup
+          ? `${accountCleanup.deleted} deleted, ${accountCleanup.skipped} skipped`
+          : 'not run';
+
   console.log('\n============================================================');
   console.log('Summary:');
   console.log(`  Last clean stage: ${lastCleanRooms} rooms (${lastCleanRooms * PLAYERS} concurrent sockets)`);
   console.log(`  Tipping point:    ${tippingReason || 'Not reached (passed all stages).'}`);
+  console.log(`  Guest cleanup:    ${cleanupLine}`);
   console.log('============================================================');
 }
 
