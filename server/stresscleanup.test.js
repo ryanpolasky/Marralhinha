@@ -14,15 +14,15 @@ const setup = () => {
 
 test('stress guest cleanup deletes only untouched accounts from the requested run', () => {
   const { db, accounts } = setup();
-  const guest = accounts.createUser({ name: 'Sabc123_0_0' });
-  const played = accounts.createUser({ name: 'Sabc123_0_1' });
+  const guest = accounts.createUser({ name: 'Sabe1234_0_0' });
+  const played = accounts.createUser({ name: 'Sabe1234_0_1' });
   const ordinary = accounts.createUser({ name: 'Ana' });
-  const otherRun = accounts.createUser({ name: 'Sdef456_0_0' });
+  const otherRun = accounts.createUser({ name: 'Sbbb5678_0_0' });
   const token = accounts.createSession(guest.id);
   db.prepare('UPDATE users SET games = 1 WHERE id = ?').run(played.id);
 
   assert.throws(() => accounts.deleteStressGuests('Stress'), /Unknown stress run/);
-  assert.deepEqual(accounts.deleteStressGuests('Sabc123_'), { deleted: 1, skipped: 1 });
+  assert.deepEqual(accounts.deleteStressGuests('Sabe1234_'), { deleted: 1, skipped: 1 });
   assert.equal(accounts.getUser(guest.id), null);
   assert.equal(accounts.userForToken(token), null);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ledger WHERE user_id = ?').get(guest.id).n, 0);
@@ -40,7 +40,7 @@ test('stress cleanup endpoint requires the stress key', async (t) => {
   });
 
   const { accounts, economy } = setup();
-  const guest = accounts.createUser({ name: 'Sabc123_1_0' });
+  const guest = accounts.createUser({ name: 'Sabe1234_1_0' });
   const app = express();
   app.use('/api', createApi({
     accounts,
@@ -62,7 +62,7 @@ test('stress cleanup endpoint requires the stress key', async (t) => {
   const post = (key) => fetch(`${origin}/api/stress/cleanup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-stress-key': key },
-    body: JSON.stringify({ prefix: 'Sabc123_' }),
+    body: JSON.stringify({ prefix: 'Sabe1234_' }),
   });
 
   assert.equal((await post('wrong')).status, 403);

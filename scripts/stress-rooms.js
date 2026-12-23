@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const { randomBytes } = require('crypto');
+const { randomInt } = require('crypto');
 const { io } = require('socket.io-client');
 
 function arg(name, fallback) {
@@ -15,7 +15,8 @@ const BATCH_SIZE = Math.max(1, Number(arg('batch', 15)));
 const STRESS_KEY = arg('stress-key', process.env.STRESS_TEST_KEY || '');
 const STAGES_ARG = arg('stages', '');
 const ROOMS = Math.max(1, Number(arg('rooms', 50)));
-const RUN_PREFIX = `S${randomBytes(3).toString('hex')}_`;
+const RUN_CHARS = '0123456789abe';
+const RUN_PREFIX = `S${Array.from({ length: 7 }, () => RUN_CHARS[randomInt(RUN_CHARS.length)]).join('')}_`;
 const pendingSignups = new Set();
 let stopping = false;
 

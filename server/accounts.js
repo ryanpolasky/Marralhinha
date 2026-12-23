@@ -61,8 +61,8 @@ const storableTags = (tags) => normalizeTags(tags).filter((tag) => !AUTO_TAGS.in
 // Guest accounts every fresh browser creates that never played, linked Discord or got a tag
 const THROWAWAY = "(discord_id IS NULL AND games = 0 AND boxes_opened = 0 AND tags = '[]' AND granted_packs = '[]' AND banned_at IS NULL)";
 const isThrowaway = (user) => !user.discord_id && !user.games && !user.boxes_opened && user.tags === '[]' && user.granted_packs === '[]' && !user.banned_at;
-const STRESS_PREFIX = /^S[0-9a-f]{6}_$/;
-const STRESS_NAME = /^S[0-9a-f]{6}_\d+_[0-3]$/;
+const STRESS_PREFIX = /^S[0-9abe]{7}_$/;
+const STRESS_NAME = /^S[0-9abe]{7}_\d+_[0-3]$/;
 
 // CDN url for a linked account's Discord avatar; Discord picks a default from the id when none is set
 function avatarUrl(user) {
