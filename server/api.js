@@ -72,6 +72,11 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     }
   };
 
+  const stressOnly = (req, res, next) => {
+    if (!hasStressKey(req)) return res.status(403).json({ error: 'Invalid stress key' });
+    return next();
+  };
+
   const profileOf = (userId) => {
     const user = accounts.getUser(userId);
     return {
@@ -112,6 +117,15 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
       const user = accounts.createUser({ name: req.body?.name || 'Player' });
       accounts.noteIp(user, req.ip);
       return { token: accounts.createSession(user.id, { browserLocale: req.body?.locale }), profile: profileOf(user.id) };
+    })
+  );
+
+  router.post(
+    '/stress/cleanup',
+    stressOnly,
+    handle((req) => {
+      if (typeof req.body?.prefix !== 'string') throw new ApiError('Send a stress run prefix');
+      return accounts.deleteStressGuests(req.body.prefix);
     })
   );
 
