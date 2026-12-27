@@ -131,6 +131,18 @@ test('the all-packs grant covers every current pack and preserves individual gra
   assert.equal(accounts.adminView(accounts.getUser(id)).allPacks, false);
 });
 
+test('merging accounts preserves the lifetime all-packs grant', () => {
+  const { accounts } = setup();
+  const guest = accounts.createUser({ name: 'First' });
+  const main = accounts.createUser({ name: 'Main' });
+  accounts.setPack(guest.id, '*', true);
+
+  accounts.mergeAccounts(guest.id, main.id);
+  const merged = accounts.getUser(main.id);
+  assert.equal(accounts.hasAllPacks(merged), true);
+  assert.equal(accounts.rawGrantedPacks(merged).includes('*'), true);
+});
+
 test('Discord entitlement verification grants and revokes the entire Supporter set', async () => {
   const env = ['DISCORD_CLIENT_ID', 'DISCORD_BOT_TOKEN', 'DISCORD_SUPPORTER_SKU_ID'];
   const previous = env.map((key) => process.env[key]);

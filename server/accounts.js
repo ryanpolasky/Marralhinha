@@ -696,7 +696,7 @@ class Accounts {
       queries.addPicks.run(guest[RACES[race].picks] || 0, intoId);
     }
     this.setTags(intoId, [...this.tags(into), ...this.tags(guest)]);
-    this.q.setPacks.run(JSON.stringify([...new Set([...this.grantedPacks(into), ...this.grantedPacks(guest)])]), intoId);
+    this.q.setPacks.run(JSON.stringify([...new Set([...this.rawGrantedPacks(into), ...this.rawGrantedPacks(guest)])]), intoId);
     if (guest.language && !into.language) this.q.setLanguage.run(guest.language, intoId);
     this.q.deleteUser.run(guest.id);
   }
