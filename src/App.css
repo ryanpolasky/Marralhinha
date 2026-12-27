@@ -7637,6 +7637,11 @@ img.emote-glyph {
   width: auto;
 }
 
+.thank-controls .admin-input {
+  width: auto;
+  min-width: 150px;
+}
+
 .admin-input:focus {
   outline: none;
   border-color: var(--accent);
@@ -8595,6 +8600,20 @@ select.admin-input optgroup {
   margin: 8px 0 16px;
   font-size: 13px;
   text-align: center;
+}
+
+.profile-letters {
+  display: grid;
+  gap: 8px;
+  margin: -6px 0 16px;
+}
+
+.profile-letter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
 }
 
 .profile-stats {

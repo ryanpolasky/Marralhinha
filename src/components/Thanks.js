@@ -63,7 +63,12 @@ function claimedLine(t, gift, result) {
   if (result?.opened) return t('You opened {count} chests!', { count: result.opened.length });
   if (result?.duplicate) return t('You already had {item}, so here are {amount} {currency}.', { item: ITEMS[result.item]?.name, amount: result.refund, currency: t(CURRENCY) });
   if (result?.item) return t('Claimed {gift}!', { gift: ITEMS[result.item]?.name });
-  return t('Claimed {gift}!', { gift: `${Number(gift.amount).toLocaleString()} ${t(CURRENCY)}` });
+  const name = gift.type === 'coins'
+    ? `${Number(gift.amount).toLocaleString()} ${t(CURRENCY)}`
+    : gift.type === 'box'
+      ? `${gift.count || 1}× ${t(boxOf(gift.box).name)}`
+      : ITEMS[gift.item]?.name;
+  return t('Claimed {gift}!', { gift: name });
 }
 
 // The "thanks for playing" popup a Dev sends from the table: pick one gift, once
@@ -78,6 +83,8 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
   const panel = useRef(null);
   const [fresh] = useState(() => EMOTE_PACKS.filter((item) => !owned.includes(item.id)));
   const picking = thanks.offers[pick]?.type === 'emotes';
+  const readOnly = !!thanks.claimedAt;
+  const note = thanks.message ? thanks.message.split(/\n+/).filter(Boolean) : null;
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -108,11 +115,26 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
     <div className="modal-backdrop">
       <section ref={panel} tabIndex={-1} className="panel modal thanks-modal" role="dialog" aria-modal="true" aria-label={t('A thank-you from the dev')}>
         <h2 className="thanks-head">{t('A thank-you from the dev')}</h2>
-        {done ? (
+        {readOnly ? (
+          <div className="thanks-done">
+            <div className="thanks-letter">
+              <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
+              {note ? note.map((line, i) => <p key={i}>{line}</p>) : <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>}
+            </div>
+            {thanks.gift && (
+              <>
+                <GiftArt gift={thanks.gift} fresh={[]} chosen={thanks.gift.item} />
+                <p className="thanks-claimed">{claimedLine(t, thanks.gift)}</p>
+              </>
+            )}
+            <button className="btn primary block" onClick={onLater}>{t('Done')}</button>
+          </div>
+        ) : done ? (
           <div className="thanks-done">
             {results.length ? <div className="thanks-won-list">{results.map((r, i) => <Won key={i} result={r} />)}</div> : <GiftArt gift={done.gift} fresh={[]} />}
             <p className="thanks-claimed">{claimedLine(t, done.gift, done.result)}</p>
             <p className="muted">{t('Enjoy, and thanks again for playing!')}</p>
+            {thanks.message && <p className="muted small-text">{t('You can reread this letter from your profile anytime.')}</p>}
             <button className="btn primary block" onClick={onLater}>{t('Done')}</button>
           </div>
         ) : (
@@ -121,7 +143,7 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
               <div className={`thanks-main${browsing ? ' away' : ''}`} aria-hidden={browsing || undefined}>
                 <div className="thanks-letter">
                   <p>{t("Hey {name}! Ryan here, I'm the guy who made Marralhinha.", { name })}</p>
-                  <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>
+                  {note ? note.map((line, i) => <p key={i}>{line}</p>) : <p>{t("I was working on the game and saw you playing, and honestly that's the coolest thing ever to me. Thanks for giving my little game a shot!")}</p>}
                   <p className="thanks-sign">{t("Here's a little something from me, pick whichever you want :)")}</p>
                 </div>
                 <div className={`thanks-gifts n${thanks.offers.length}`} role="radiogroup" aria-label={t('Pick your gift')}>

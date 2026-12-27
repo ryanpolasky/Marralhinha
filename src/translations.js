@@ -292,6 +292,8 @@ const messages = {
   ],
   'Claim': ['Al', 'Resgatar', null, 'Reclamar', 'Récupérer', 'Einlösen', 'Забрать'],
   'Got it, thanks!': ['Anladım, teşekkürler!', 'Entendi, obrigado!', null, '¡Entendido, gracias!', 'Compris, merci !', 'Alles klar, danke!', 'Понял, спасибо!'],
+  "Read Ryan's letter": ["Ryan'ın mektubunu oku", 'Ler a carta do Ryan', 'Ler a carta do Ryan', 'Leer la carta de Ryan', 'Lire la lettre de Ryan', 'Ryans Brief lesen', 'Прочитать письмо Райана'],
+  'You can reread this letter from your profile anytime.': ['Bu mektubu istediğin zaman profilinden tekrar okuyabilirsin.', 'Você pode reler esta carta no seu perfil quando quiser.', 'Podes reler esta carta no teu perfil quando quiseres.', 'Puedes releer esta carta desde tu perfil cuando quieras.', 'Vous pouvez relire cette lettre depuis votre profil à tout moment.', 'Du kannst diesen Brief jederzeit in deinem Profil wieder lesen.', 'Вы можете перечитать это письмо в своём профиле в любое время.'],
   'Later': ['Sonra', 'Mais tarde', null, 'Más tarde', 'Plus tard', 'Später', 'Позже'],
   'Claiming…': ['Alınıyor…', 'Resgatando…', 'A resgatar…', 'Reclamando…', 'Récupération…', 'Wird eingelöst…', 'Получение…'],
   'Collect': ['Topla', 'Coletar', 'Recolher', 'Recoger', 'Récupérer', 'Einsammeln', 'Забрать'],

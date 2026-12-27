@@ -113,6 +113,36 @@ test('admin-granted packs unlock the tag and cosmetics without an entitlement', 
   assert.throws(() => accounts.setPack(id, 'nope', true), /Unknown pack/);
 });
 
+test('the all-packs grant covers every current pack and preserves individual grants', () => {
+  const { accounts } = setup();
+  const { id } = accounts.createUser({ name: 'First' });
+
+  accounts.setPack(id, 'supporter', true);
+  accounts.setPack(id, '*', true);
+  const user = accounts.getUser(id);
+  for (const pack of Object.keys(discord.PACKS)) assert.equal(accounts.grantedPacks(user).includes(pack), true, pack);
+  assert.equal(accounts.adminView(user).allPacks, true);
+  assert.equal(accounts.owns(id, 'marble.halloween'), true);
+  assert.equal(accounts.owns(id, 'marble.christmas'), true);
+  assert.equal(accounts.ownsPainter(user), true);
+
+  accounts.setPack(id, '*', false);
+  assert.deepEqual(accounts.tags(accounts.getUser(id)), ['supporter']);
+  assert.equal(accounts.adminView(accounts.getUser(id)).allPacks, false);
+});
+
+test('merging accounts preserves the lifetime all-packs grant', () => {
+  const { accounts } = setup();
+  const guest = accounts.createUser({ name: 'First' });
+  const main = accounts.createUser({ name: 'Main' });
+  accounts.setPack(guest.id, '*', true);
+
+  accounts.mergeAccounts(guest.id, main.id);
+  const merged = accounts.getUser(main.id);
+  assert.equal(accounts.hasAllPacks(merged), true);
+  assert.equal(accounts.rawGrantedPacks(merged).includes('*'), true);
+});
+
 test('Discord entitlement verification grants and revokes the entire Supporter set', async () => {
   const env = ['DISCORD_CLIENT_ID', 'DISCORD_BOT_TOKEN', 'DISCORD_SUPPORTER_SKU_ID'];
   const previous = env.map((key) => process.env[key]);

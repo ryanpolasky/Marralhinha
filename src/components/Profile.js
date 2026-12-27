@@ -6,7 +6,7 @@ import { StatGrid, MatchHistory, RacePanels, MATCH_LIMIT } from './Stats';
 import { Close } from './Icons';
 import { useT } from '../i18n';
 
-export default function Profile({ account, onClose, onLocker, onClaimLucky, onClaimUnlucky, history }) {
+export default function Profile({ account, onClose, onLocker, onReadLetter, onClaimLucky, onClaimUnlucky, history }) {
   const t = useT();
   const [matches, setMatches] = useState(history || null);
 
@@ -29,6 +29,7 @@ export default function Profile({ account, onClose, onLocker, onClaimLucky, onCl
   }, [account.id, history]);
 
   const { stats } = account;
+  const letters = account.letters?.length ? account.letters : (account.letter ? [account.letter] : []);
   const pool = collectible(account);
   const collected = pool.filter((item) => canUse(account, item.id)).length;
 
@@ -57,6 +58,17 @@ export default function Profile({ account, onClose, onLocker, onClaimLucky, onCl
         <p className="profile-xp muted">
           {t('Level')} {account.level} · {account.into.toLocaleString()} / {account.need.toLocaleString()} XP to level {account.level + 1}
         </p>
+
+        {onReadLetter && letters.length > 0 && (
+          <div className="profile-letters">
+            {letters.map((letter) => (
+              <button key={letter.id} className="btn secondary block profile-letter" onClick={() => onReadLetter(letter)}>
+                <span>{t("Read Ryan's letter")}</span>
+                <span className="muted small-text">{new Date(letter.createdAt).toLocaleDateString()}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <StatGrid stats={stats} />
 

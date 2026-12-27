@@ -249,12 +249,18 @@ function UserEditor({ user, me, onChange, onMerged, notify }) {
   const [name, setName] = useState(user.name);
   const [reason, setReason] = useState('');
   const [banIp, setBanIp] = useState(!user.discordLinked && !!user.lastIp);
+  const [thankMessage, setThankMessage] = useState('');
+  const [thankCoins, setThankCoins] = useState(1350);
+  const [thankBox, setThankBox] = useState('box.gold');
   const isMe = user.id === me.id;
 
   useEffect(() => setName(user.name), [user.id, user.name]);
   useEffect(() => {
     setReason('');
     setBanIp(!user.discordLinked && !!user.lastIp);
+    setThankMessage('');
+    setThankCoins(1350);
+    setThankBox('box.gold');
   }, [user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (path, body, okMessage) => {
@@ -317,10 +323,14 @@ function UserEditor({ user, me, onChange, onMerged, notify }) {
       <div className="admin-section">
         <h4>Packs</h4>
         <div className="tag-toggles">
+          <button className={`tag-toggle${user.allPacks ? ' on' : ''}`} style={{ '--tag': '#ffd166' }} disabled={busy} onClick={() => act('/packs', { pack: '*', granted: !user.allPacks }, `All packs ${user.allPacks ? 'removed from' : 'granted to'} ${user.name}`)} title="Every current and future paid pack">
+            <span className="tag-toggle-dot" />
+            All packs forever
+          </button>
           {Object.keys(PACK_LABEL).map((pack) => {
             const on = !!user.packs?.[pack];
             return (
-              <button key={pack} className={`tag-toggle${on ? ' on' : ''}`} style={{ '--tag': TAGS[pack].color }} disabled={busy} onClick={() => act('/packs', { pack, granted: !on }, `${PACK_LABEL[pack]} ${on ? 'removed from' : 'granted to'} ${user.name}`)} title={TAGS[pack].blurb}>
+              <button key={pack} className={`tag-toggle${on ? ' on' : ''}`} style={{ '--tag': TAGS[pack].color }} disabled={busy || user.allPacks} onClick={() => act('/packs', { pack, granted: !on }, `${PACK_LABEL[pack]} ${on ? 'removed from' : 'granted to'} ${user.name}`)} title={user.allPacks ? 'Covered by all packs forever' : TAGS[pack].blurb}>
                 <span className="tag-toggle-dot" />
                 {PACK_LABEL[pack]}
               </button>
@@ -328,6 +338,31 @@ function UserEditor({ user, me, onChange, onMerged, notify }) {
           })}
         </div>
         <p className="muted small-text">Same tag and cosmetics as buying it. Real purchases are unaffected.</p>
+      </div>
+
+      <div className="admin-section">
+        <h4>Custom thank-you <span className="muted">(popup now, keepsake later)</span></h4>
+        <textarea
+          className="admin-input grow report-text"
+          rows={5}
+          maxLength={600}
+          value={thankMessage}
+          onChange={(e) => setThankMessage(e.target.value)}
+          placeholder="You're the first person ever to buy the Supporter Pack…"
+          aria-label="Custom thank-you message"
+        />
+        <div className="admin-row-inline thank-controls">
+          <select className="admin-input" value={thankCoins} onChange={(e) => setThankCoins(Number(e.target.value))} aria-label="Thank-you coin amount">
+            {[900, 1350, 2250].map((n) => <option key={n} value={n}>{n.toLocaleString()} {CURRENCY}</option>)}
+          </select>
+          <select className="admin-input" value={thankBox} onChange={(e) => setThankBox(e.target.value)} aria-label="Thank-you chest">
+            {BOXES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+          <button className="btn secondary" disabled={busy || !thankCoins || !thankMessage.trim()} onClick={() => act('/thank', { coins: thankCoins, box: thankBox, message: thankMessage, allowRepeat: true }, `Thank-you sent to ${user.name}`)}>
+            Send thank-you
+          </button>
+        </div>
+        <p className="muted small-text">They pick the coins, the same value in chests, or an emote pack. After claiming, the letter stays reopenable from their profile.</p>
       </div>
 
       {user.painterColor && <PainterColorRow user={user} busy={busy} act={act} />}

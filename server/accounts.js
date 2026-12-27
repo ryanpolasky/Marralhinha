@@ -53,6 +53,7 @@ const parse = (json, fallback) => {
 // Discord user ids that get the dev tag automatically when they log in (comma-separated env var)
 const devDiscordIds = () => new Set(String(process.env.DEV_DISCORD_IDS || '').split(',').map((s) => s.trim()).filter(Boolean));
 const PACKS = Object.keys(discord.PACKS);
+const ALL_PACKS = '*';
 const ENTITLEMENT_COLUMNS = PACKS.map((pack) => `${pack}_entitlement_id`);
 const MAX_SHORTHANDS = 2;
 const normalizeTags = (tags) => TAG_KEYS.filter((key) => Array.isArray(tags) && tags.includes(key));
@@ -303,15 +304,24 @@ class Accounts {
     this.q.setLanguage.run(language, userId);
   }
 
-  grantedPacks(user) {
-    return parse(user.granted_packs, []).filter((pack) => PACKS.includes(pack));
+  rawGrantedPacks(user) {
+    return parse(user.granted_packs, []).filter((pack) => pack === ALL_PACKS || PACKS.includes(pack));
   }
 
-  // Admin-given packs: the same tag and cosmetics a purchase unlocks, without a Discord entitlement
+  grantedPacks(user) {
+    const granted = this.rawGrantedPacks(user);
+    return granted.includes(ALL_PACKS) ? [...PACKS] : granted.filter((pack) => PACKS.includes(pack));
+  }
+
+  hasAllPacks(user) {
+    return this.rawGrantedPacks(user).includes(ALL_PACKS);
+  }
+
+  // Admin-given packs mirror purchases; `*` means all future packs too.
   setPack(userId, pack, granted) {
-    if (!PACKS.includes(pack)) throw new AccountError('Unknown pack');
+    if (pack !== ALL_PACKS && !PACKS.includes(pack)) throw new AccountError('Unknown pack');
     const user = this.requireUser(userId);
-    const rest = this.grantedPacks(user).filter((p) => p !== pack);
+    const rest = this.rawGrantedPacks(user).filter((p) => p !== pack);
     this.q.setPacks.run(JSON.stringify(granted ? [...rest, pack] : rest), userId);
   }
 
@@ -686,7 +696,7 @@ class Accounts {
       queries.addPicks.run(guest[RACES[race].picks] || 0, intoId);
     }
     this.setTags(intoId, [...this.tags(into), ...this.tags(guest)]);
-    this.q.setPacks.run(JSON.stringify([...new Set([...this.grantedPacks(into), ...this.grantedPacks(guest)])]), intoId);
+    this.q.setPacks.run(JSON.stringify([...new Set([...this.rawGrantedPacks(into), ...this.rawGrantedPacks(guest)])]), intoId);
     if (guest.language && !into.language) this.q.setLanguage.run(guest.language, intoId);
     this.q.deleteUser.run(guest.id);
   }
@@ -808,6 +818,7 @@ class Accounts {
       level: levelInfo(user.xp).level,
       tags: this.tags(user),
       packs: Object.fromEntries(PACKS.map((pack) => [pack, this.grantedPacks(user).includes(pack)])),
+      allPacks: this.hasAllPacks(user),
       equipped: this.equipped(user),
       items: this.inventory(user.id).length,
       owned: [...new Set([...this.inventory(user.id), ...(user.golden_die_unlocked ? [LUCKY_ITEM] : [])])],

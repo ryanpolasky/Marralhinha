@@ -80,7 +80,13 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
   const profileOf = (userId) => {
     const user = accounts.getUser(userId);
     return {
-      ...accounts.profile(user, { daily: economy.dailyStatus(user), replies: reports ? reports.pendingReplies(userId) : [], thanks: thanks ? thanks.pending(userId) : null }),
+      ...accounts.profile(user, {
+        daily: economy.dailyStatus(user),
+        replies: reports ? reports.pendingReplies(userId) : [],
+        thanks: thanks ? thanks.pending(userId) : null,
+        letter: thanks ? thanks.letter(userId) : null,
+        letters: thanks ? thanks.letters(userId) : [],
+      }),
       chillZoneGuildId: discord.chillZoneConfig().guildId || null,
     };
   };
@@ -541,10 +547,9 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
     handle((req) => {
       if (!thanks) throw new ApiError('Thank-yous are off');
       const user = accounts.requireUser(String(req.params.id || ''));
-      const { coins, box, allowRepeat } = req.body || {};
-      const sent = thanks.send(user.id, req.user.id, { coins, box, allowRepeat: allowRepeat === true });
-      onProfileChange(user.id);
-      return { thanks: sent, status: thanks.statusFor([user.id])[user.id] };
+      const { coins, box, allowRepeat, message } = req.body || {};
+      const sent = thanks.send(user.id, req.user.id, { coins, box, allowRepeat: allowRepeat === true, message });
+      return adminResult(user, { thanks: sent, status: thanks.statusFor([user.id])[user.id] });
     })
   );
 

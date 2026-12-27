@@ -134,6 +134,8 @@ CREATE TABLE IF NOT EXISTS thanks (
   from_id TEXT,
   offers TEXT NOT NULL,
   pick INTEGER,
+  message TEXT,
+  claimed_gift TEXT,
   created_at INTEGER NOT NULL,
   claimed_at INTEGER
 );
@@ -179,10 +181,14 @@ const MIGRATIONS = [
   ['match_players', 'six_count', 'INTEGER'],
   ['match_players', 'active', 'INTEGER NOT NULL DEFAULT 1'],
   ['matches', 'guild_id', 'TEXT'],
+  ['thanks', 'message', 'TEXT'],
+  ['thanks', 'claimed_gift', 'TEXT'],
 ];
 
 function migrate(db) {
+  const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
   for (const [table, column, type] of MIGRATIONS) {
+    if (!tables.has(table)) continue;
     const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
     if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
