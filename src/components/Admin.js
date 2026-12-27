@@ -344,14 +344,14 @@ function UserEditor({ user, me, onChange, onMerged, notify }) {
         <h4>Custom thank-you <span className="muted">(popup now, keepsake later)</span></h4>
         <textarea
           className="admin-input grow report-text"
-          rows={4}
+          rows={5}
           maxLength={600}
           value={thankMessage}
           onChange={(e) => setThankMessage(e.target.value)}
           placeholder="You're the first person ever to buy the Supporter Pack…"
           aria-label="Custom thank-you message"
         />
-        <div className="admin-row-inline">
+        <div className="admin-row-inline thank-controls">
           <select className="admin-input" value={thankCoins} onChange={(e) => setThankCoins(Number(e.target.value))} aria-label="Thank-you coin amount">
             {[900, 1350, 2250].map((n) => <option key={n} value={n}>{n.toLocaleString()} {CURRENCY}</option>)}
           </select>

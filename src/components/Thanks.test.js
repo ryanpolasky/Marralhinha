@@ -78,7 +78,7 @@ test('a claimed custom thank-you reopens as a read-only keepsake', () => {
     />
   );
   expect(screen.getByText('Every paid pack is yours forever.')).toBeVisible();
-  expect(screen.getByText('You claimed this gift.')).toBeVisible();
+  expect(screen.getByText('Claimed 1,000 Marbucks!')).toBeVisible();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Done' })).toBeVisible();

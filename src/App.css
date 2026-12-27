@@ -7637,6 +7637,11 @@ img.emote-glyph {
   width: auto;
 }
 
+.thank-controls .admin-input {
+  width: auto;
+  min-width: 150px;
+}
+
 .admin-input:focus {
   outline: none;
   border-color: var(--accent);

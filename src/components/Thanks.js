@@ -63,7 +63,12 @@ function claimedLine(t, gift, result) {
   if (result?.opened) return t('You opened {count} chests!', { count: result.opened.length });
   if (result?.duplicate) return t('You already had {item}, so here are {amount} {currency}.', { item: ITEMS[result.item]?.name, amount: result.refund, currency: t(CURRENCY) });
   if (result?.item) return t('Claimed {gift}!', { gift: ITEMS[result.item]?.name });
-  return t('Claimed {gift}!', { gift: `${Number(gift.amount).toLocaleString()} ${t(CURRENCY)}` });
+  const name = gift.type === 'coins'
+    ? `${Number(gift.amount).toLocaleString()} ${t(CURRENCY)}`
+    : gift.type === 'box'
+      ? `${gift.count || 1}× ${t(boxOf(gift.box).name)}`
+      : ITEMS[gift.item]?.name;
+  return t('Claimed {gift}!', { gift: name });
 }
 
 // The "thanks for playing" popup a Dev sends from the table: pick one gift, once
@@ -119,7 +124,7 @@ export function ThanksModal({ thanks, name, owned = [], onClaimStart, onClaimFai
             {thanks.gift && (
               <>
                 <GiftArt gift={thanks.gift} fresh={[]} chosen={thanks.gift.item} />
-                <p className="thanks-claimed">{t('You claimed this gift.')}</p>
+                <p className="thanks-claimed">{claimedLine(t, thanks.gift)}</p>
               </>
             )}
             <button className="btn primary block" onClick={onLater}>{t('Done')}</button>
