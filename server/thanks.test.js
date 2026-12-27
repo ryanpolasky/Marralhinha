@@ -74,3 +74,21 @@ test('thanks: a guest’s pending thank-you follows them into their signed-in ac
   assert.equal(thanks.pending(main.id).id, sent.id);
   assert.equal(thanks.take(sent.id, main.id, 0).gift.type, 'coins');
 });
+
+test('thanks: a custom letter survives claiming with the chosen gift attached', () => {
+  const { accounts, thanks } = setup();
+  const dev = accounts.createUser({ name: 'Ryan' });
+  const user = accounts.createUser({ name: 'Ana' });
+  const message = 'You are the first Supporter ever.\n\nEvery paid pack is yours forever.';
+
+  const sent = thanks.send(user.id, dev.id, { message });
+  assert.equal(sent.message, message);
+  assert.equal(thanks.letter(user.id).id, sent.id);
+
+  thanks.take(sent.id, user.id, 0);
+  const letter = thanks.letter(user.id);
+  assert.equal(letter.message, message);
+  assert.ok(letter.claimedAt);
+  assert.deepEqual(letter.gift, { type: 'coins', amount: 1350 });
+  assert.equal(thanks.pending(user.id), null);
+});

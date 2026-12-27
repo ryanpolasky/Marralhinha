@@ -61,3 +61,25 @@ test('the dev tab marks past recipients and confirms before sending another than
   expect(await screen.findByText(/Sent!/)).toBeVisible();
   expect(post).toHaveBeenCalledWith('/admin/users/u1/thank', { coins: 1350, box: 'box.gold', allowRepeat: true });
 });
+
+test('a custom thank-you shows the dev message instead of the default letter', () => {
+  render(<ThanksModal thanks={{ ...thanks, message: 'First Supporter ever. Absolutely legendary.' }} name="Ana" onClaim={() => {}} onLater={() => {}} />);
+  expect(screen.getByText('First Supporter ever. Absolutely legendary.')).toBeVisible();
+  expect(screen.getByText(/pick whichever you want/)).toBeVisible();
+});
+
+test('a claimed custom thank-you reopens as a read-only keepsake', () => {
+  render(
+    <ThanksModal
+      thanks={{ ...thanks, message: 'Every paid pack is yours forever.', claimedAt: Date.now(), gift: { type: 'coins', amount: 1000 } }}
+      name="Ana"
+      onClaim={() => {}}
+      onLater={() => {}}
+    />
+  );
+  expect(screen.getByText('Every paid pack is yours forever.')).toBeVisible();
+  expect(screen.getByText('You claimed this gift.')).toBeVisible();
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Done' })).toBeVisible();
+});

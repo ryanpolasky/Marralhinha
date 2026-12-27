@@ -8597,6 +8597,10 @@ select.admin-input optgroup {
   text-align: center;
 }
 
+.profile-letter {
+  margin: -6px 0 16px;
+}
+
 .profile-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

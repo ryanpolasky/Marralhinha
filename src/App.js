@@ -537,15 +537,24 @@ const App = () => {
 
   const [thanksLater, setThanksLater] = useState(null);
   const [thanksShown, setThanksShown] = useState(null);
+  const [thanksManual, setThanksManual] = useState(false);
   const thanksClaiming = useRef(false);
   const repliesAfterThanks = useRef(false);
   useEffect(() => {
-    if (thanksClaiming.current) return;
+    if (thanksClaiming.current || thanksManual) return;
     const pending = account?.thanks;
     setThanksShown(pending && pending.id !== thanksLater ? (shown) => (shown?.id === pending.id ? shown : pending) : null);
-  }, [account?.thanks, thanksLater]);
+  }, [account?.thanks, thanksLater, thanksManual]);
+  const openLetter = () => {
+    if (!account?.letter) return;
+    thanksOpened.current = account.letter.id;
+    setThanksManual(true);
+    setThanksShown(account.letter);
+    setModal(null);
+  };
   const closeThanks = () => {
     thanksClaiming.current = false;
+    setThanksManual(false);
     setThanksLater(thanksShown?.id ?? null);
     setThanksShown(null);
     if (repliesAfterThanks.current) {
@@ -948,7 +957,7 @@ const App = () => {
           }
         />
       )}
-      {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
+      {modal === 'profile' && account && <Profile account={account} onClose={() => setModal(null)} onLocker={() => setModal('locker')} onReadLetter={account.letter ? openLetter : undefined} onClaimLucky={() => { setModal(null); setLuckyLater(false); }} onClaimUnlucky={() => { setModal(null); setUnluckyLater(false); }} />}
       {modal === 'boards' && account && <Leaderboard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'chillZone' && inChillZoneVc && <ChillZoneBoard meId={account.id} onClose={() => setModal(null)} onPlayer={(u) => setPeek({ ...u, userId: u.id })} />}
       {modal === 'vcHub' && IS_ACTIVITY && account && (

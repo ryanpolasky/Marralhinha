@@ -6,7 +6,7 @@ import { StatGrid, MatchHistory, RacePanels, MATCH_LIMIT } from './Stats';
 import { Close } from './Icons';
 import { useT } from '../i18n';
 
-export default function Profile({ account, onClose, onLocker, onClaimLucky, onClaimUnlucky, history }) {
+export default function Profile({ account, onClose, onLocker, onReadLetter, onClaimLucky, onClaimUnlucky, history }) {
   const t = useT();
   const [matches, setMatches] = useState(history || null);
 
@@ -57,6 +57,12 @@ export default function Profile({ account, onClose, onLocker, onClaimLucky, onCl
         <p className="profile-xp muted">
           {t('Level')} {account.level} · {account.into.toLocaleString()} / {account.need.toLocaleString()} XP to level {account.level + 1}
         </p>
+
+        {onReadLetter && (
+          <button className="btn secondary block profile-letter" onClick={onReadLetter}>
+            {t("Read Ryan's letter")}
+          </button>
+        )}
 
         <StatGrid stats={stats} />
 

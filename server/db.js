@@ -134,6 +134,8 @@ CREATE TABLE IF NOT EXISTS thanks (
   from_id TEXT,
   offers TEXT NOT NULL,
   pick INTEGER,
+  message TEXT,
+  claimed_gift TEXT,
   created_at INTEGER NOT NULL,
   claimed_at INTEGER
 );
@@ -179,6 +181,8 @@ const MIGRATIONS = [
   ['match_players', 'six_count', 'INTEGER'],
   ['match_players', 'active', 'INTEGER NOT NULL DEFAULT 1'],
   ['matches', 'guild_id', 'TEXT'],
+  ['thanks', 'message', 'TEXT'],
+  ['thanks', 'claimed_gift', 'TEXT'],
 ];
 
 function migrate(db) {
