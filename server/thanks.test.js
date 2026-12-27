@@ -93,3 +93,15 @@ test('thanks: a custom letter survives claiming with the chosen gift attached', 
   assert.deepEqual(letter.gift, { type: 'coins', amount: 1350 });
   assert.equal(thanks.pending(user.id), null);
 });
+
+test('thanks: every custom letter stays listed after a repeat', () => {
+  const { accounts, thanks } = setup();
+  const dev = accounts.createUser({ name: 'Ryan' });
+  const user = accounts.createUser({ name: 'Ana' });
+  const first = thanks.send(user.id, dev.id, { message: 'First letter' });
+  thanks.take(first.id, user.id, 0);
+  const second = thanks.send(user.id, dev.id, { allowRepeat: true, message: 'Second letter' });
+
+  assert.deepEqual(thanks.letters(user.id).map((letter) => letter.id), [second.id, first.id]);
+  assert.equal(thanks.letter(user.id).id, second.id);
+});

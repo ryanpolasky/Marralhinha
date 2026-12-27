@@ -85,6 +85,7 @@ function createApi({ accounts, economy, rooms, reports, thanks, matches, analyti
         replies: reports ? reports.pendingReplies(userId) : [],
         thanks: thanks ? thanks.pending(userId) : null,
         letter: thanks ? thanks.letter(userId) : null,
+        letters: thanks ? thanks.letters(userId) : [],
       }),
       chillZoneGuildId: discord.chillZoneConfig().guildId || null,
     };

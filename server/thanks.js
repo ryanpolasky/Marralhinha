@@ -31,6 +31,7 @@ class Thanks {
       pending: db.prepare('SELECT * FROM thanks WHERE user_id = ? AND claimed_at IS NULL ORDER BY created_at LIMIT 1'),
       latest: db.prepare('SELECT * FROM thanks WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1'),
       latestLetter: db.prepare("SELECT * FROM thanks WHERE user_id = ? AND message IS NOT NULL AND message != '' ORDER BY created_at DESC, id DESC LIMIT 1"),
+      letters: db.prepare("SELECT * FROM thanks WHERE user_id = ? AND message IS NOT NULL AND message != '' ORDER BY created_at DESC, id DESC LIMIT 20"),
       lastClaimed: db.prepare('SELECT claimed_at FROM thanks WHERE user_id = ? AND claimed_at IS NOT NULL ORDER BY claimed_at DESC, id DESC LIMIT 1'),
       count: db.prepare('SELECT COUNT(*) AS n FROM thanks WHERE user_id = ?'),
       byId: db.prepare('SELECT * FROM thanks WHERE id = ?'),
@@ -58,6 +59,10 @@ class Thanks {
 
   letter(userId) {
     return this.view(this.q.latestLetter.get(userId));
+  }
+
+  letters(userId) {
+    return this.q.letters.all(userId).map((row) => this.view(row));
   }
 
   statusFor(userIds = []) {

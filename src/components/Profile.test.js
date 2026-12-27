@@ -18,9 +18,10 @@ const account = {
 
 test('a saved dev letter is reopenable from the profile', () => {
   const onReadLetter = jest.fn();
-  render(<Profile account={account} history={[]} onClose={() => {}} onLocker={() => {}} onReadLetter={onReadLetter} />);
-  fireEvent.click(screen.getByRole('button', { name: "Read Ryan's letter" }));
-  expect(onReadLetter).toHaveBeenCalled();
+  const letter = { id: 7, createdAt: Date.now() };
+  render(<Profile account={{ ...account, letters: [letter] }} history={[]} onClose={() => {}} onLocker={() => {}} onReadLetter={onReadLetter} />);
+  fireEvent.click(screen.getByRole('button', { name: /Read Ryan's letter/ }));
+  expect(onReadLetter).toHaveBeenCalledWith(letter);
 });
 
 test('the profile omits the letter button without a saved dev letter', () => {

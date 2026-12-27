@@ -8597,8 +8597,18 @@ select.admin-input optgroup {
   text-align: center;
 }
 
-.profile-letter {
+.profile-letters {
+  display: grid;
+  gap: 8px;
   margin: -6px 0 16px;
+}
+
+.profile-letter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
 }
 
 .profile-stats {

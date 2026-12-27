@@ -29,6 +29,7 @@ export default function Profile({ account, onClose, onLocker, onReadLetter, onCl
   }, [account.id, history]);
 
   const { stats } = account;
+  const letters = account.letters?.length ? account.letters : (account.letter ? [account.letter] : []);
   const pool = collectible(account);
   const collected = pool.filter((item) => canUse(account, item.id)).length;
 
@@ -58,10 +59,15 @@ export default function Profile({ account, onClose, onLocker, onReadLetter, onCl
           {t('Level')} {account.level} · {account.into.toLocaleString()} / {account.need.toLocaleString()} XP to level {account.level + 1}
         </p>
 
-        {onReadLetter && (
-          <button className="btn secondary block profile-letter" onClick={onReadLetter}>
-            {t("Read Ryan's letter")}
-          </button>
+        {onReadLetter && letters.length > 0 && (
+          <div className="profile-letters">
+            {letters.map((letter) => (
+              <button key={letter.id} className="btn secondary block profile-letter" onClick={() => onReadLetter(letter)}>
+                <span>{t("Read Ryan's letter")}</span>
+                <span className="muted small-text">{new Date(letter.createdAt).toLocaleDateString()}</span>
+              </button>
+            ))}
+          </div>
         )}
 
         <StatGrid stats={stats} />
