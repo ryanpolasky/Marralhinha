@@ -21,7 +21,7 @@ test('thanks: offers coins, the same value in chests and an emote pick, claimed 
 
   const sent = thanks.send(user.id, dev.id, { coins: 1350, box: 'box.gold' });
   assert.deepEqual(sent.offers, [{ type: 'coins', amount: 1350 }, { type: 'box', box: 'box.gold', count: 3 }, { type: 'emotes', max: 'epic' }]);
-  assert.equal(thanks.send(accounts.createUser({ name: 'Rui' }).id, dev.id, { coins: 1000, box: 'box.basic' }).offers[1].count, 6);
+  assert.equal(thanks.send(accounts.createUser({ name: 'Rui' }).id, dev.id, { coins: 900, box: 'box.basic' }).offers[1].count, 6);
   assert.equal(thanks.pending(user.id).id, sent.id);
   assert.throws(() => thanks.send(user.id, dev.id), /already has a thank-you/);
 
@@ -59,6 +59,7 @@ test('thanks: validates the dev picks and drops the emote offer when they own ev
   const user = accounts.createUser({ name: 'Rui' });
   assert.throws(() => thanks.send(user.id, null, { coins: 0 }), /up to 100,000/);
   assert.throws(() => thanks.send(user.id, null, { box: 'box.fake' }), /Unknown chest/);
+  assert.throws(() => thanks.send(user.id, null, { coins: 100, box: 'box.gold' }), /divide evenly/);
   assert.throws(() => thanks.send('nobody', null), /not found/);
   pickableEmotes().forEach((item) => db.prepare('INSERT INTO inventory (user_id, item_id, acquired_at) VALUES (?, ?, ?)').run(user.id, item.id, 1));
   assert.equal(thanks.send(user.id, null).offers.length, 2);

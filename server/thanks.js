@@ -84,7 +84,9 @@ class Thanks {
     if (!allowRepeat && this.q.count.get(userId).n) throw new ReportError(`${user.name} already got a thank-you`);
     const cash = cleanGift({ type: 'coins', amount: coins });
     const chest = cleanGift({ type: 'box', box });
-    const offers = [cash, { ...chest, count: Math.max(1, Math.floor(cash.amount / BOXES.get(chest.box).price)) }];
+    const price = BOXES.get(chest.box).price;
+    if (cash.amount % price) throw new ReportError('Coin gifts must divide evenly into the chosen chest');
+    const offers = [cash, { ...chest, count: cash.amount / price }];
     if (this.freshEmotes(userId).length) offers.push({ type: 'emotes', max: EMOTE_RARITIES.at(-1) });
     const info = this.q.insert.run(userId, fromId, JSON.stringify(offers), cleanMessage(message) || null, Date.now());
     return this.view(this.q.byId.get(info.lastInsertRowid));

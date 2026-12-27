@@ -352,7 +352,9 @@ function UserEditor({ user, me, onChange, onMerged, notify }) {
           aria-label="Custom thank-you message"
         />
         <div className="admin-row-inline">
-          <input type="number" className="admin-input" min={1} max={100000} value={thankCoins} onChange={(e) => setThankCoins(Number(e.target.value))} aria-label="Thank-you coin amount" />
+          <select className="admin-input" value={thankCoins} onChange={(e) => setThankCoins(Number(e.target.value))} aria-label="Thank-you coin amount">
+            {[900, 1350, 2250].map((n) => <option key={n} value={n}>{n.toLocaleString()} {CURRENCY}</option>)}
+          </select>
           <select className="admin-input" value={thankBox} onChange={(e) => setThankBox(e.target.value)} aria-label="Thank-you chest">
             {BOXES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
