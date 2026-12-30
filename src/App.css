@@ -11473,7 +11473,8 @@ body {
   font-size: 16px;
 }
 
-@media (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) and (pointer: coarse) {
+@media (min-width: 621px) and (max-width: 1200px) and (orientation: portrait) and (pointer: coarse),
+  (orientation: landscape) and (min-width: 621px) and (max-width: 1366px) and (min-height: 501px) and (pointer: coarse) {
   .hud:not(.phone-hud) .hud-top {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -11526,6 +11527,7 @@ body {
 }
 
 @media (orientation: portrait) and (max-width: 1200px) and (pointer: coarse),
+  (orientation: landscape) and (min-width: 621px) and (max-width: 1366px) and (min-height: 501px) and (pointer: coarse),
   (orientation: landscape) and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
   .hud .players-bar .team,
   .hud .players-bar .chip {
