@@ -3918,9 +3918,10 @@ img.emote-glyph {
 
 .account-bar {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
+  --bar-gap: 14px;
+  top: calc(var(--bar-gap) + env(safe-area-inset-top, 0px));
+  left: calc(var(--bar-gap) + env(safe-area-inset-left, 0px));
+  right: calc(var(--bar-gap) + env(safe-area-inset-right, 0px));
   z-index: 5;
   display: flex;
   align-items: center;
@@ -6371,9 +6372,7 @@ img.emote-glyph {
 
 @media (max-width: 560px) {
   .account-bar {
-    top: 8px;
-    left: 8px;
-    right: 8px;
+    --bar-gap: 8px;
     gap: 8px;
   }
 
