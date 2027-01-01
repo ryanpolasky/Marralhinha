@@ -40,9 +40,9 @@ test('desktop hosts save their rules, see matching defaults and can reset them',
   const saved = { variant: 'blitz', teams: true, turnSeconds: null, houseRules: { wildCenter: true } };
   expect(getSettings().defaultRules).toEqual(saved);
   expect(JSON.parse(localStorage.getItem('marralhinha:settings')).defaultRules).toEqual(saved);
-  expect(dialog.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+  expect(dialog.getByRole('button', { name: 'Using saved default' })).toBeDisabled();
   fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
-  expect(screen.queryByRole('button', { name: 'Saved as default' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Using saved default' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
   rerender(<RulesLobby view={{ ...view, turnSeconds: 30 }} />);
   fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
@@ -62,7 +62,7 @@ test('the local portrait lobby puts the save default action inside its rules dia
     fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Rules' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Save as default' }));
-    expect(dialog.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: 'Using saved default' })).toBeDisabled();
     expect(dialog.getByRole('button', { name: 'Reset defaults' })).toBeEnabled();
   } finally {
     window.matchMedia = matchMedia;
@@ -73,7 +73,7 @@ test('non-hosts cannot save or reset defaults from the lobby', () => {
   updateSettings({ defaultRules: { variant: 'classic', teams: false, turnSeconds: 30, houseRules: {} } });
   render(<RulesLobby playerId="spectator" />);
   fireEvent.click(screen.getByRole('button', { name: 'View rules' }));
-  expect(screen.queryByRole('button', { name: /sav(e|ed) as default/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /save as default|using saved default/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
 });
 
