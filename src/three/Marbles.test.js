@@ -10,6 +10,8 @@ import { makeFxBus } from './fx';
 import { TRAILS } from './trails';
 import { diskFrame, holeEnvelope } from './Gravity';
 import { GEM_GEO } from './marbleGeometry';
+import { oreBlockCanvases } from './minecraft';
+import { COLOR_BY_ID } from '../game/colors';
 
 const track = (idx) => ({ zone: 'track', idx });
 const base = { zone: 'base' };
@@ -264,6 +266,35 @@ test('Halloween skins build for every slot and keep their motion behind reduced-
     getContext.mockRestore();
     if (originalMatchMedia) window.matchMedia = originalMatchMedia;
     else delete window.matchMedia;
+  }
+});
+
+test('Ore Core exposes more lit Painter Pack ore than the scenery block while retaining stone', () => {
+  const pixels = () => {
+    const data = new Map();
+    return {
+      data,
+      fillRect(x, y, width, height) {
+        for (let dy = 0; dy < height; dy++) for (let dx = 0; dx < width; dx++) {
+          data.set((y + dy) * 16 + x + dx, this.fillStyle);
+        }
+      },
+    };
+  };
+  const contexts = Array.from({ length: 4 }, pixels);
+  const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext');
+  contexts.forEach((ctx) => getContext.mockReturnValueOnce(ctx));
+  try {
+    const color = COLOR_BY_ID.teal;
+    oreBlockCanvases(3, color);
+    oreBlockCanvases(3, color, { marble: true });
+    const lit = (ctx) => [...ctx.data.values()].filter((pixel) => pixel !== '#000');
+    const marbleLit = lit(contexts[3]);
+    expect(marbleLit.length).toBeGreaterThan(lit(contexts[1]).length * 1.5);
+    expect(marbleLit.length).toBeLessThan(128);
+    expect(new Set(marbleLit)).toEqual(new Set([color.main, color.light]));
+  } finally {
+    getContext.mockRestore();
   }
 });
 

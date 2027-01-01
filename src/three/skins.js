@@ -397,7 +397,7 @@ const MARBLES = {
   blitz: (c) => blitzMarble(c),
   // Each face of an invisible cube gets the 16px ore block, projected from object space so it rolls with the marble
   minecraft: (c, seat) => {
-    const [base, glow] = oreBlockCanvases(seat, c !== SEAT_COLORS[seat] ? c : null);
+    const [base, glow] = oreBlockCanvases(seat, c !== SEAT_COLORS[seat] ? c : null, { marble: true });
     const pixelMap = (canvas) => {
       const map = pixelMips(finishMarble(canvas));
       map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
@@ -538,14 +538,14 @@ const MARBLES = {
     return { map: finishMarble(canvas), roughness: 0.12, clearcoat: 1 };
   },
   pearl: (c) => ({
-    color: mix(c.main, '#ffffff', 0.5),
+    color: mix(c.main, '#ffffff', 0.12),
     roughness: 0.22,
     clearcoat: 1,
-    iridescence: 1,
+    iridescence: 0.65,
     iridescenceIOR: 1.6,
     iridescenceThicknessRange: [200, 650],
-    sheen: 1,
-    sheenColor: new THREE.Color(c.light),
+    sheen: 0.75,
+    sheenColor: new THREE.Color(mix(c.main, c.light, 0.45)),
   }),
   metal: (c) => ({ color: mix(c.main, '#ffffff', 0.15), metalness: 1, roughness: 0.14, envMapIntensity: 1.7 }),
   stone: (c, seat) => {
@@ -828,12 +828,12 @@ const MARBLES = {
   },
   honey: (c) => {
     const [canvas, ctx] = makeCanvas(512, 256);
-    const amber = mix(c.main, '#f0a020', 0.45);
+    const amber = mix(c.main, '#f0a020', 0.08);
     ctx.fillStyle = amber;
     ctx.fillRect(0, 0, 512, 256);
     const R = 22;
     const w = Math.sqrt(3) * R;
-    ctx.strokeStyle = mix(c.dark, '#7a4a05', 0.5);
+    ctx.strokeStyle = mix(c.dark, '#7a4a05', 0.15);
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     for (let row = -1; row < 8; row++) {
@@ -846,8 +846,10 @@ const MARBLES = {
           ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
         }
         ctx.closePath();
-        ctx.fillStyle = `rgba(255,220,120,${((row * 7 + col * 3) % 5) * 0.05})`;
+        ctx.globalAlpha = ((row * 7 + col * 3 + 10) % 5) * 0.06;
+        ctx.fillStyle = c.light;
         ctx.fill();
+        ctx.globalAlpha = 1;
         ctx.stroke();
       }
     }
@@ -884,15 +886,15 @@ const MARBLES = {
           float swirl = skFbm3(vBubPos * 1.4 + uSeed + vec3(0.0, uTime * 0.12, uTime * 0.05));
           float th = skFbm3(vBubPos * 2.2 + swirl * 2.4 + uSeed) - vBubPos.y * 0.18 + (1.0 - ndv) * 0.55;
           vec3 film = 0.5 + 0.5 * cos(6.2832 * (th * 2.4 + vec3(0.0, 0.33, 0.67)));
-          film = mix(film, film * uTint * 1.8, 0.4);
-          diffuseColor.rgb = mix(uTint, film, 0.5);
+          vec3 soap = mix(uTint, uGlow, 0.15 + rim * 0.4);
+          diffuseColor.rgb = soap * (0.7 + film * 0.4) + film * 0.075;
           diffuseColor.a = mix(opacity, 1.0, rim * 0.85);
-          totalEmissiveRadiance = film * (0.12 + rim * 0.75) + uGlow * 0.06;
+          totalEmissiveRadiance = soap * (0.12 + rim * 0.58) + film * (0.055 + rim * 0.2);
         }`);
     };
     return {
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.81,
       roughness: 0.04,
       clearcoat: 1,
       clearcoatRoughness: 0.02,
@@ -910,15 +912,13 @@ const MARBLES = {
   aurora: (c, seat) => {
     const [canvas, ctx] = makeCanvas(512, 256);
     const rand = seeded(210 + seat);
-    ctx.fillStyle = '#060b1c';
+    ctx.fillStyle = mix('#060b1c', c.dark, 0.35);
     ctx.fillRect(0, 0, 512, 256);
     stars(ctx, rand, { count: 160, w: 512, h: 256, wrapX: true });
-    ctx.globalCompositeOperation = 'lighter';
-    const colors = ['#2fd2a0', c.main, '#6a3cff', '#2fe6ff', c.light];
+    const colors = [mix(c.main, '#2fd2a0', 0.08), c.main, mix(c.main, '#6a3cff', 0.12), mix(c.main, c.light, 0.45), c.light];
     for (let i = 0; i < 12; i++) {
-      wavyLine(ctx, { y0: 40 + rand() * 176, amp: 14 + rand() * 30, k: 1 + Math.floor(rand() * 2), phase: rand() * TAU, width: 22 + rand() * 40, color: colors[i % colors.length], alpha: 0.22 + rand() * 0.2 });
+      wavyLine(ctx, { y0: 40 + rand() * 176, amp: 14 + rand() * 30, k: 1 + Math.floor(rand() * 2), phase: rand() * TAU, width: 22 + rand() * 40, color: colors[i % colors.length], alpha: 0.35 + rand() * 0.35 });
     }
-    ctx.globalCompositeOperation = 'source-over';
     const tex = finishMarble(canvas);
     return { map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.75, roughness: 0.08, clearcoat: 1, animate: (m, t) => (tex.offset.x = (t * 0.035 + seat * 0.3) % 1) };
   },
@@ -927,7 +927,7 @@ const MARBLES = {
     const [glow, gctx] = makeCanvas(512, 256);
     const rand = seeded(230 + seat);
     // Tinted sclera with seat-colored veins: even the "white" of the eye says whose marble it is
-    ctx.fillStyle = mix(c.light, '#f3efe6', 0.55);
+    ctx.fillStyle = mix(c.main, c.light, 0.45);
     ctx.fillRect(0, 0, 512, 256);
     gctx.fillStyle = '#000';
     gctx.fillRect(0, 0, 512, 256);
