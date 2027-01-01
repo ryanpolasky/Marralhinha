@@ -9,7 +9,7 @@ const messages = {
   'Standard rules': ['Standart kurallar', 'Regras padrão', 'Regras habituais', 'Reglas estándar', 'Règles standard', 'Standardregeln', 'Стандартные правила'],
   'Edit rules': ['Kuralları düzenle', 'Editar regras', 'Editar regras', 'Editar reglas', 'Modifier les règles', 'Regeln bearbeiten', 'Редактировать правила'],
   'Save as default': ['Varsayılan olarak kaydet', 'Salvar como padrão', 'Guardar como predefinição', 'Guardar como predeterminado', 'Enregistrer par défaut', 'Als Standard speichern', 'Сохранить по умолчанию'],
-  'Saved as default': ['Varsayılan olarak kaydedildi', 'Salvo como padrão', 'Guardado como predefinição', 'Guardado como predeterminado', 'Enregistré par défaut', 'Als Standard gespeichert', 'Сохранено по умолчанию'],
+  'Using saved default': ['Kayıtlı varsayılan kullanılıyor', 'Usando o padrão salvo', 'A usar a predefinição guardada', 'Usando el ajuste predeterminado guardado', 'Réglage par défaut enregistré utilisé', 'Gespeicherter Standard aktiv', 'Используется сохранённая настройка'],
   'Reset defaults': ['Varsayılanları sıfırla', 'Redefinir padrões', 'Repor predefinições', 'Restablecer valores predeterminados', 'Réinitialiser les valeurs par défaut', 'Standardwerte zurücksetzen', 'Сбросить настройки по умолчанию'],
   'View rules': ['Kuralları gör', 'Ver regras', 'Ver regras', 'Ver reglas', 'Afficher les règles', 'Regeln anzeigen', 'Посмотреть правила'],
   'Speeding': ['Hız sınırı', 'Excesso de velocidade', 'Excesso de velocidade', 'Exceso de velocidad', 'Excès de vitesse', 'Raser', 'Превышение скорости'],

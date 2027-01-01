@@ -43,7 +43,7 @@ function RuleDefaults({ room }) {
   return (
     <div className="rule-default-actions">
       <button type="button" className="btn tiny secondary" disabled={saved} onClick={() => updateSettings({ defaultRules: current })}>
-        {t(saved ? 'Saved as default' : 'Save as default')}
+        {t(saved ? 'Using saved default' : 'Save as default')}
       </button>
       {defaultRules && <button type="button" className="btn tiny ghost" onClick={() => updateSettings({ defaultRules: null })}>{t('Reset defaults')}</button>}
     </div>
