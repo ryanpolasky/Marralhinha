@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ActiveRules, HouseRulesOptions, useLobbyRules } from './HouseRules';
 import Lobby from './Lobby';
+import LocalLobby from './LocalLobby';
+import { getSettings, updateSettings } from '../game/settings';
 
 const room = {
   code: 'DEMO', hostId: 'host', variant: 'classic', turnSeconds: 30,
@@ -9,9 +11,9 @@ const room = {
   houseRules: { speeding: true, wildCenter: true, exactFinish: true, placements: true },
 };
 
-function RulesLobby({ view = room }) {
-  const lobbyRules = useLobbyRules(view, true, () => {});
-  return <Lobby room={view} playerId="host" onAction={() => {}} {...lobbyRules} />;
+function RulesLobby({ view = room, playerId = 'host' }) {
+  const lobbyRules = useLobbyRules(view, view.hostId === playerId, () => {});
+  return <Lobby room={view} playerId={playerId} onAction={() => {}} {...lobbyRules} />;
 }
 
 const dialogPrototype = HTMLDialogElement.prototype;
@@ -22,8 +24,57 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  updateSettings({ defaultRules: null });
   dialogPrototype.showModal = showModal;
   dialogPrototype.close = close;
+});
+
+test('desktop hosts save their rules, see matching defaults and can reset them', () => {
+  const view = { ...room, variant: 'blitz', teams: true, turnSeconds: null, houseRules: { wildCenter: true } };
+  const { rerender } = render(<RulesLobby view={view} />);
+  expect(screen.queryByRole('button', { name: 'Save as default' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'House rules' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Save as default' }));
+  const saved = { variant: 'blitz', teams: true, turnSeconds: null, houseRules: { wildCenter: true } };
+  expect(getSettings().defaultRules).toEqual(saved);
+  expect(JSON.parse(localStorage.getItem('marralhinha:settings')).defaultRules).toEqual(saved);
+  expect(dialog.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('button', { name: 'Saved as default' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
+  rerender(<RulesLobby view={{ ...view, turnSeconds: 30 }} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+  const reopened = within(screen.getByRole('dialog', { name: 'House rules' }));
+  expect(reopened.getByRole('button', { name: 'Save as default' })).toBeEnabled();
+  fireEvent.click(reopened.getByRole('button', { name: 'Reset defaults' }));
+  expect(getSettings().defaultRules).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
+});
+
+test('the local portrait lobby puts the save default action inside its rules dialog', () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query === '(width < 901px) and (orientation: portrait)' });
+  try {
+    render(<LocalLobby room={{ ...room, local: true, teams: false, turnSeconds: null }} onAction={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Save as default' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Rules' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Save as default' }));
+    expect(dialog.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: 'Reset defaults' })).toBeEnabled();
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
+test('non-hosts cannot save or reset defaults from the lobby', () => {
+  updateSettings({ defaultRules: { variant: 'classic', teams: false, turnSeconds: 30, houseRules: {} } });
+  render(<RulesLobby playerId="spectator" />);
+  fireEvent.click(screen.getByRole('button', { name: 'View rules' }));
+  expect(screen.queryByRole('button', { name: /sav(e|ed) as default/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
 });
 
 test('a host can enable house rules and sees the race disclosure only when applicable', () => {

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
+import { updateSettings, useSettings } from '../game/settings';
 import BOARDS from '../shared/boards.json';
 import rules from '../shared/rules';
+import timing from '../shared/timing';
 import { Close } from './Icons';
 import useMedia from './useMedia';
 import './HouseRules.css';
@@ -22,6 +24,31 @@ const PORTRAIT_LOBBY = '(width < 901px) and (orientation: portrait)';
 const isExcluded = (selected) => !rules.countsForLuck(selected);
 const isUnavailable = (key, teams) => key === 'placements' && teams;
 const getActiveRules = (selected, teams) => RULES.filter(([key]) => selected[key] && !isUnavailable(key, teams));
+
+function RuleDefaults({ room }) {
+  const t = useT();
+  const { defaultRules } = useSettings();
+  const turnSeconds = room.local
+    ? (defaultRules && defaultRules.turnSeconds !== undefined ? defaultRules.turnSeconds : timing.TURN_SECONDS_DEFAULT)
+    : (room.turnSeconds === undefined ? timing.TURN_SECONDS_DEFAULT : room.turnSeconds);
+  const current = {
+    variant: room.variant || 'classic',
+    teams: room.teams === true,
+    turnSeconds,
+    houseRules: rules.normalizeHouseRules(room.houseRules),
+  };
+  const saved = defaultRules?.variant === current.variant && defaultRules.teams === current.teams &&
+    defaultRules.turnSeconds === current.turnSeconds &&
+    rules.HOUSE_RULE_KEYS.every((key) => (defaultRules.houseRules?.[key] === true) === (current.houseRules[key] === true));
+  return (
+    <div className="rule-default-actions">
+      <button type="button" className="btn tiny secondary" disabled={saved} onClick={() => updateSettings({ defaultRules: current })}>
+        {t(saved ? 'Saved as default' : 'Save as default')}
+      </button>
+      {defaultRules && <button type="button" className="btn tiny ghost" onClick={() => updateSettings({ defaultRules: null })}>{t('Reset defaults')}</button>}
+    </div>
+  );
+}
 
 function ScrollableRules({ children }) {
   const t = useT();
@@ -56,7 +83,7 @@ function ScrollableRules({ children }) {
   );
 }
 
-function RuleDialog({ title, children, onClose, inGame = false, portrait = false, controls, selected }) {
+function RuleDialog({ title, children, onClose, inGame = false, portrait = false, controls, selected, defaultActions }) {
   const ref = useRef(null);
   const id = useId();
   useEffect(() => {
@@ -77,6 +104,7 @@ function RuleDialog({ title, children, onClose, inGame = false, portrait = false
             {controls}
             <ScrollableRules>{children}</ScrollableRules>
             <RuleNotice selected={selected} />
+            {defaultActions}
           </>
         )}
       </div>
@@ -85,7 +113,7 @@ function RuleDialog({ title, children, onClose, inGame = false, portrait = false
   );
 }
 
-function PortraitRules({ room, selected, onToggle, controls, teams }) {
+function PortraitRules({ room, selected, onToggle, controls, teams, defaultActions }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const count = getActiveRules(selected, teams).length;
@@ -105,7 +133,7 @@ function PortraitRules({ room, selected, onToggle, controls, teams }) {
         </button>
       </div>
       {open && (
-        <RuleDialog title={t('Rules')} onClose={() => setOpen(false)} portrait selected={selected} controls={(
+        <RuleDialog title={t('Rules')} onClose={() => setOpen(false)} portrait selected={selected} defaultActions={defaultActions} controls={(
           <>
             <div className="portrait-rules-controls">{controls}</div>
             <div className="settings-group"><h3>{t('House rules')}</h3></div>
@@ -146,7 +174,7 @@ function RuleRows({ selected, onToggle, teams }) {
   );
 }
 
-export function HouseRulesOptions({ selected, onToggle, teams = false }) {
+export function HouseRulesOptions({ selected, onToggle, teams = false, defaultActions }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const active = getActiveRules(selected, teams);
@@ -162,7 +190,7 @@ export function HouseRulesOptions({ selected, onToggle, teams = false }) {
       </div>
       <p>{active.length ? active.map(([, label]) => t(label)).join(' · ') : t('Standard rules')}</p>
       {isExcluded(selected) && <p className="house-rule-notice">{t('No luck races')}</p>}
-      {open && <RuleDialog title={title} onClose={() => setOpen(false)} selected={selected}><RuleRows selected={selected} onToggle={onToggle} teams={teams} /></RuleDialog>}
+      {open && <RuleDialog title={title} onClose={() => setOpen(false)} selected={selected} defaultActions={defaultActions}><RuleRows selected={selected} onToggle={onToggle} teams={teams} /></RuleDialog>}
     </section>
   );
 }
@@ -194,7 +222,8 @@ export function useLobbyRules(room, canEdit, onAction) {
   if (!room) return {};
   const selected = room.houseRules || {};
   const onToggle = canEdit ? (key) => onAction('lobby:houseRule', { key, enabled: !selected[key] }) : undefined;
-  const summary = { selected, onToggle, teams: rules.effectiveTeams(room.seats, room.teams) };
+  const defaultActions = canEdit && !room.game ? <RuleDefaults room={room} /> : null;
+  const summary = { selected, onToggle, teams: rules.effectiveTeams(room.seats, room.teams), defaultActions };
   return portrait ? { renderRules: (controls) => <PortraitRules room={room} controls={controls} {...summary} /> }
     : { underSeats: <HouseRulesOptions {...summary} /> };
 }

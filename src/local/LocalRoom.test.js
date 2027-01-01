@@ -1,8 +1,46 @@
 import { LocalRoom, loadLocal, loadLocalLobby, savedGameExists, savedGameAt, discardSavedGame } from './LocalRoom';
+import { updateSettings } from '../game/settings';
+import cosmetics from '../shared/cosmetics.json';
 import rules from '../shared/rules';
 import { simulateHouseRules, playToEnd } from '../../server/game/simulateHouseRules.cjs';
 
 beforeEach(() => localStorage.clear());
+
+test('fresh local lobbies use saved rules while saved setups take precedence and the clock stays off', () => {
+  const defaults = { variant: 'blitz', teams: true, turnSeconds: 45, houseRules: { wildCenter: true } };
+  updateSettings({ defaultRules: defaults });
+  try {
+    expect(new LocalRoom().view()).toMatchObject({ ...defaults, turnSeconds: null });
+    expect(new LocalRoom({ variant: 'classic' }).view()).toMatchObject({
+      variant: 'classic', teams: false, turnSeconds: null, houseRules: {},
+    });
+    updateSettings({ defaultRules: { variant: 'constructor', teams: 'true', houseRules: { unknown: true } } });
+    expect(new LocalRoom().view()).toMatchObject({ variant: 'classic', teams: false, houseRules: {} });
+  } finally {
+    updateSettings({ defaultRules: null });
+  }
+  expect(new LocalRoom().view()).toMatchObject({ variant: 'classic', teams: false, houseRules: {} });
+});
+
+test('local bots use distinct droppable marble skins and avoid the equipped marble', () => {
+  const room = new LocalRoom();
+  const marbleAt = (seat) => room.view().seats[seat]?.cosmetics?.marble;
+  room.setSkin({ marble: 'marble.gloss' });
+  expect(marbleAt(1)).toBeUndefined();
+  [1, 2, 3].forEach((seat) => room.action('local:seat', { seat, kind: 'bot' }));
+  expect(new Set([0, 1, 2, 3].map(marbleAt)).size).toBe(4);
+  [1, 2, 3].forEach((seat) => {
+    const item = cosmetics.items.find((entry) => entry.id === marbleAt(seat));
+    expect(item.slot).toBe('marble');
+    expect(['common', 'rare']).toContain(item.rarity);
+    expect(item.tag).toBeFalsy();
+    expect(item.unobtainable).toBeFalsy();
+  });
+  const [first, second, third] = [1, 2, 3].map(marbleAt);
+  room.setSkin({ marble: first });
+  expect(new Set([0, 1, 2, 3].map(marbleAt)).size).toBe(4);
+  expect([2, 3].map(marbleAt)).toEqual([second, third]);
+});
 
 test('the local bot scheduler finishes seeded games across all house-rule combinations', () => {
   let scheduled;

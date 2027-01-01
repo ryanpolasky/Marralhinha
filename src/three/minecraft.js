@@ -74,9 +74,13 @@ const ORE_SHAPES = [
   [[0, 0, 2], [1, 0, 1], [1, 1, 0], [3, 1, 1]],
 ];
 const ORE_SPOTS = [[2, 2], [9, 1], [12, 6], [5, 7], [1, 11], [8, 11], [12, 13]];
+const MARBLE_ORE_SHAPES = [
+  [[1, 0, 1], [2, 0, 2], [0, 1, 1], [1, 1, 2], [2, 1, 1], [3, 1, 1], [0, 2, 0], [1, 2, 1], [2, 2, 1], [1, 3, 0]],
+  [[0, 0, 1], [1, 0, 2], [0, 1, 2], [1, 1, 1], [2, 1, 2], [3, 1, 1], [1, 2, 0], [2, 2, 1], [3, 2, 0]],
+];
 
 // One 16px ore block; the glow canvas lights only the ore pixels
-export function oreBlockCanvases(seat, customOre = null) {
+export function oreBlockCanvases(seat, customOre = null, { marble = false } = {}) {
   const ore = customOre ? { name: 'custom', dark: customOre.dark, main: customOre.main, light: customOre.light } : ORES[seat % ORES.length];
   const [base, ctx] = makeCanvas(16, 16);
   const [glow, light] = makeCanvas(16, 16);
@@ -86,11 +90,12 @@ export function oreBlockCanvases(seat, customOre = null) {
   light.fillStyle = '#000';
   light.fillRect(0, 0, 16, 16);
   const shapeFor = (i) => (ore.name === 'emerald' ? ORE_SHAPES[2] : ore.name === 'redstone' ? ORE_SHAPES[i % 2 ? 3 : 1] : ORE_SHAPES[i % 2]);
-  ORE_SPOTS.forEach(([cx, cy], i) => shapeFor(i).forEach(([dx, dy, tone]) => {
+  const oreColors = [ore.dark, ore.main, ore.light];
+  ORE_SPOTS.forEach(([cx, cy], i) => (marble ? MARBLE_ORE_SHAPES[(i + seat) % 2] : shapeFor(i)).forEach(([dx, dy, tone]) => {
     const x = (cx + dx) % 16;
     const y = (cy + dy) % 16;
-    px(ctx, x, y, [ore.dark, ore.main, ore.light][tone]);
-    if (tone) px(light, x, y, tone === 2 ? ore.light : ore.main);
+    px(ctx, x, y, oreColors[tone]);
+    if (tone) px(light, x, y, oreColors[tone]);
   }));
   return [base, glow];
 }
