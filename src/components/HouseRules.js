@@ -28,10 +28,13 @@ const getActiveRules = (selected, teams) => RULES.filter(([key]) => selected[key
 function RuleDefaults({ room }) {
   const t = useT();
   const { defaultRules } = useSettings();
+  const turnSeconds = room.local
+    ? (defaultRules && defaultRules.turnSeconds !== undefined ? defaultRules.turnSeconds : timing.TURN_SECONDS_DEFAULT)
+    : (room.turnSeconds === undefined ? timing.TURN_SECONDS_DEFAULT : room.turnSeconds);
   const current = {
     variant: room.variant || 'classic',
     teams: room.teams === true,
-    turnSeconds: room.turnSeconds === undefined ? timing.TURN_SECONDS_DEFAULT : room.turnSeconds,
+    turnSeconds,
     houseRules: rules.normalizeHouseRules(room.houseRules),
   };
   const saved = defaultRules?.variant === current.variant && defaultRules.teams === current.teams &&
