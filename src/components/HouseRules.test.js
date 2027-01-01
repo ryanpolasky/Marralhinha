@@ -32,15 +32,23 @@ afterEach(() => {
 test('desktop hosts save their rules, see matching defaults and can reset them', () => {
   const view = { ...room, variant: 'blitz', teams: true, turnSeconds: null, houseRules: { wildCenter: true } };
   const { rerender } = render(<RulesLobby view={view} />);
+  expect(screen.queryByRole('button', { name: 'Save as default' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Save as default' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'House rules' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Save as default' }));
   const saved = { variant: 'blitz', teams: true, turnSeconds: null, houseRules: { wildCenter: true } };
   expect(getSettings().defaultRules).toEqual(saved);
   expect(JSON.parse(localStorage.getItem('marralhinha:settings')).defaultRules).toEqual(saved);
-  expect(screen.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+  expect(dialog.getByRole('button', { name: 'Saved as default' })).toBeDisabled();
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('button', { name: 'Saved as default' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
   rerender(<RulesLobby view={{ ...view, turnSeconds: 30 }} />);
-  expect(screen.getByRole('button', { name: 'Save as default' })).toBeEnabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Reset defaults' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit rules' }));
+  const reopened = within(screen.getByRole('dialog', { name: 'House rules' }));
+  expect(reopened.getByRole('button', { name: 'Save as default' })).toBeEnabled();
+  fireEvent.click(reopened.getByRole('button', { name: 'Reset defaults' }));
   expect(getSettings().defaultRules).toBeNull();
   expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
 });
@@ -64,6 +72,7 @@ test('the local portrait lobby puts the save default action inside its rules dia
 test('non-hosts cannot save or reset defaults from the lobby', () => {
   updateSettings({ defaultRules: { variant: 'classic', teams: false, turnSeconds: 30, houseRules: {} } });
   render(<RulesLobby playerId="spectator" />);
+  fireEvent.click(screen.getByRole('button', { name: 'View rules' }));
   expect(screen.queryByRole('button', { name: /sav(e|ed) as default/i })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reset defaults' })).not.toBeInTheDocument();
 });

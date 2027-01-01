@@ -190,8 +190,7 @@ export function HouseRulesOptions({ selected, onToggle, teams = false, defaultAc
       </div>
       <p>{active.length ? active.map(([, label]) => t(label)).join(' · ') : t('Standard rules')}</p>
       {isExcluded(selected) && <p className="house-rule-notice">{t('No luck races')}</p>}
-      {defaultActions}
-      {open && <RuleDialog title={title} onClose={() => setOpen(false)} selected={selected}><RuleRows selected={selected} onToggle={onToggle} teams={teams} /></RuleDialog>}
+      {open && <RuleDialog title={title} onClose={() => setOpen(false)} selected={selected} defaultActions={defaultActions}><RuleRows selected={selected} onToggle={onToggle} teams={teams} /></RuleDialog>}
     </section>
   );
 }
