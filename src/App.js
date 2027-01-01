@@ -95,6 +95,7 @@ function useBoardRevealed(game) {
 
 // Favourite colour from Settings, sent whenever we take a seat so the server can give it to us if it's free
 const favorite = () => getSettings().favoriteSeat;
+const creationPreferences = () => ({ prefer: favorite(), defaults: getSettings().defaultRules });
 
 const storedRoom = () => {
   try {
@@ -214,6 +215,7 @@ const App = () => {
             seated: seat >= 0,
             spectate: prevCode ? seat < 0 : undefined,
             prefer: seat >= 0 ? seat : favorite(),
+            defaults: getSettings().defaultRules,
           });
           request('room:listInstance', base).then((list) => setVcTables(list.tables || [])).catch(() => {});
           return enter(res);
@@ -790,7 +792,7 @@ const App = () => {
         busy={busy || !connected}
         onCreate={() =>
           run(async () => {
-            const res = await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, prefer: favorite() });
+            const res = await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, ...creationPreferences() });
             vcHubRef.current = false;
             setVcHubMode(false);
             enter(res);
@@ -817,13 +819,13 @@ const App = () => {
         onCreate={() =>
           run(async () => {
             await ensureName();
-            enter(await request('room:create', { prefer: favorite() }));
+            enter(await request('room:create', creationPreferences()));
           })
         }
         onQuickPlay={() =>
           run(async () => {
             await ensureName();
-            enter(await request('room:quickPlay', { prefer: favorite() }));
+            enter(await request('room:quickPlay', creationPreferences()));
           })
         }
         onLocal={() => openLocal(false)}
@@ -971,7 +973,7 @@ const App = () => {
             run(async () => {
               vcHubRef.current = false;
               setVcHubMode(false);
-              enter(await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, prefer: favorite() }));
+              enter(await request('room:createInstance', { instanceId: instanceRef.current, guildId: guildRef.current, channelId: channelRef.current, ...creationPreferences() }));
               setModal(null);
             })
           }

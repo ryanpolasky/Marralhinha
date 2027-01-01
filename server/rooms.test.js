@@ -488,6 +488,57 @@ test('rooms can open on a variant, and classic stays the default', () => {
   normal.dispose();
 });
 
+test('new rooms use valid saved defaults without changing built-in fallbacks', (t) => {
+  const manager = new RoomManager({ onChange: () => {} });
+  const defaults = { variant: 'classic', teams: true, turnSeconds: null, houseRules: { wildCenter: true, speeding: false } };
+  const quick = manager.create({ defaults, quickPlay: true, variant: 'blitz', blitz: true });
+  const invalid = manager.create({ defaults: { variant: 'constructor', teams: 'true', turnSeconds: 17, houseRules: { wildCenter: 'true' } } });
+  const empty = manager.create({ defaults: null, quickPlay: true, variant: 'blitz' });
+  const activity = manager.forInstance('voice', { defaults: { ...defaults, variant: 'blitz', turnSeconds: 45 }, blitz: true });
+  const oldClient = manager.createForInstance('voice', { defaults: { ...defaults, variant: 'blitz' }, blitz: false });
+  t.after(() => [quick, invalid, empty, activity, oldClient].forEach((room) => room.dispose()));
+
+  const preferences = ({ variant, teams, turnSeconds, houseRules }) => ({ variant, teams, turnSeconds, houseRules });
+  assert.deepStrictEqual(preferences(quick), { ...defaults, houseRules: { wildCenter: true } });
+  assert.deepStrictEqual(preferences(invalid), { variant: 'classic', teams: false, turnSeconds: 30, houseRules: {} });
+  assert.deepStrictEqual(preferences(empty), { variant: 'blitz', teams: false, turnSeconds: 30, houseRules: {} });
+  assert.deepStrictEqual(preferences(activity), { variant: 'blitz', teams: true, turnSeconds: 45, houseRules: { wildCenter: true } });
+  assert.strictEqual(manager.forInstance('voice', { code: activity.code, defaults }), activity);
+  assert.strictEqual(activity.variant, 'blitz');
+  assert.strictEqual(oldClient.variant, 'classic');
+  assert.strictEqual(oldClient.turnSeconds, null);
+});
+
+test('lobby bots avoid occupied marbles when added, joined or updated', (t) => {
+  const room = new Room('TEST', { onChange: () => {} });
+  t.after(() => room.dispose());
+  const host = { userId: 'host', name: 'Host', cosmetics: { marble: 'marble.gloss' } };
+  room.join(host);
+  room.addBot('host', 1);
+  room.addBot('host', 3);
+  const distinct = () => {
+    const marbles = room.seats.filter(Boolean).map((p) => p.cosmetics.marble);
+    assert.strictEqual(new Set(marbles).size, marbles.length);
+  };
+  distinct();
+
+  const first = room.seats[1];
+  const second = room.seats[3];
+  const firstSkin = { ...first.cosmetics };
+  const secondSkin = { ...second.cosmetics };
+  room.join({ userId: 'guest', name: 'Guest', cosmetics: { marble: firstSkin.marble } });
+  distinct();
+  assert.deepStrictEqual(first.cosmetics, { ...firstSkin, marble: first.cosmetics.marble });
+  assert.deepStrictEqual(second.cosmetics, secondSkin);
+
+  room.updateUser({ ...host, cosmetics: { marble: secondSkin.marble } });
+  distinct();
+  room.start('host');
+  const currentMarble = second.cosmetics.marble;
+  room.updateUser({ ...host, cosmetics: { marble: currentMarble } });
+  assert.strictEqual(second.cosmetics.marble, currentMarble);
+});
+
 test('seat swaps require acceptance and force swaps work only before the game', (t) => {
   const { room } = startedRoom();
   t.after(() => room.dispose());

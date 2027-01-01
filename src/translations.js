@@ -8,6 +8,9 @@ const messages = {
   'House rules': ['Ev kuralları', 'Regras da casa', 'Regras da casa', 'Reglas de la casa', 'Règles de la maison', 'Hausregeln', 'Домашние правила'],
   'Standard rules': ['Standart kurallar', 'Regras padrão', 'Regras habituais', 'Reglas estándar', 'Règles standard', 'Standardregeln', 'Стандартные правила'],
   'Edit rules': ['Kuralları düzenle', 'Editar regras', 'Editar regras', 'Editar reglas', 'Modifier les règles', 'Regeln bearbeiten', 'Редактировать правила'],
+  'Save as default': ['Varsayılan olarak kaydet', 'Salvar como padrão', 'Guardar como predefinição', 'Guardar como predeterminado', 'Enregistrer par défaut', 'Als Standard speichern', 'Сохранить по умолчанию'],
+  'Saved as default': ['Varsayılan olarak kaydedildi', 'Salvo como padrão', 'Guardado como predefinição', 'Guardado como predeterminado', 'Enregistré par défaut', 'Als Standard gespeichert', 'Сохранено по умолчанию'],
+  'Reset defaults': ['Varsayılanları sıfırla', 'Redefinir padrões', 'Repor predefinições', 'Restablecer valores predeterminados', 'Réinitialiser les valeurs par défaut', 'Standardwerte zurücksetzen', 'Сбросить настройки по умолчанию'],
   'View rules': ['Kuralları gör', 'Ver regras', 'Ver regras', 'Ver reglas', 'Afficher les règles', 'Regeln anzeigen', 'Посмотреть правила'],
   'Speeding': ['Hız sınırı', 'Excesso de velocidade', 'Excesso de velocidade', 'Exceso de velocidad', 'Excès de vitesse', 'Raser', 'Превышение скорости'],
   'Roll three sixes in a row and your turn ends before you can move.': [

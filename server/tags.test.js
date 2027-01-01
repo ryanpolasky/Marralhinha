@@ -343,6 +343,16 @@ test('tag-exclusive cosmetics are owned through the tag, never dropped or sold',
   }
 });
 
+test('bot marble exclusions leave other slots alone and fall back when exhausted', () => {
+  const seed = 7;
+  const baseline = botCosmetics(seed);
+  const pool = DROPPABLE.filter((item) => item.slot === 'marble' && ['common', 'rare'].includes(item.rarity)).map((item) => item.id);
+  const allowed = pool.find((id) => id !== baseline.marble);
+  assert.deepEqual(botCosmetics(seed, { excludeMarbles: [] }), baseline);
+  assert.deepEqual(botCosmetics(seed, { excludeMarbles: pool.filter((id) => id !== allowed) }), { ...baseline, marble: allowed });
+  assert.deepEqual(botCosmetics(seed, { excludeMarbles: pool }), baseline);
+});
+
 function recordLuckyGame(matches, user, rolls, sixes, now, played = {}, state = {}) {
   const opponent = matches.raceOpponent ||= matches.accounts.createUser({ name: 'Opponent' });
   matches.record({ code: 'LUCK', seats: [{ name: user.name, userId: user.id, connected: true, ...state }, { name: opponent.name, userId: opponent.id, connected: true }], game: {

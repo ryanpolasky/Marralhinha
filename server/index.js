@@ -493,12 +493,13 @@ io.on('connection', (socket) => {
 
   // Favourite colour from the client's settings: a seat number, or anything else for "no preference"
   const preferOf = (payload) => (Number.isInteger(payload?.prefer) ? payload.prefer : null);
+  const ruleOptions = (payload) => ({ defaults: payload?.defaults, blitz: socket.data.blitz });
 
-  handle('room:create', (payload) => enter(() => rooms.create(), { prefer: preferOf(payload) }));
-  // One round trip for "Quick play vs bots": a Blitz lobby with bots in every other seat, so you can still
+  handle('room:create', (payload) => enter(() => rooms.create(ruleOptions(payload)), { prefer: preferOf(payload) }));
+  // One round trip for "Quick play vs bots": a lobby with bots in every other seat, so you can still
   // swap colours, switch to Classic or teams, or change the timer before hitting Start
   handle('room:quickPlay', (payload) => {
-    const res = enter(() => rooms.create({ quickPlay: true, variant: socket.data.blitz ? 'blitz' : 'classic' }), { prefer: preferOf(payload) });
+    const res = enter(() => rooms.create({ ...ruleOptions(payload), quickPlay: true, variant: socket.data.blitz ? 'blitz' : 'classic' }), { prefer: preferOf(payload) });
     const room = rooms.get(res.code);
     [0, 1, 2, 3].filter((seat) => !room.seats[seat]).forEach((seat) => room.addBot(userId, seat));
     return res;
@@ -518,7 +519,7 @@ io.on('connection', (socket) => {
   // First to open the activity takes a seat, later joins spectate unless picking a specific table from the VC hub
   handle('room:joinInstance', (payload) => {
     const { id, guildId, channelId } = bindInstance(payload);
-    const room = rooms.forInstance(id, { guildId, channelId, code: payload.code || null, userId });
+    const room = rooms.forInstance(id, { guildId, channelId, code: payload.code || null, userId, ...ruleOptions(payload) });
     const spectate = payload.code
       ? payload.spectate === true
       : room.seats.some((p) => p && !p.isBot) && payload.seated !== true;
@@ -528,7 +529,7 @@ io.on('connection', (socket) => {
   });
   handle('room:createInstance', (payload) => {
     const { id, guildId, channelId } = bindInstance(payload);
-    const res = enter(() => rooms.createForInstance(id, { guildId, channelId }), { prefer: preferOf(payload) });
+    const res = enter(() => rooms.createForInstance(id, { guildId, channelId, ...ruleOptions(payload) }), { prefer: preferOf(payload) });
     emitInstanceTables(id);
     return res;
   });

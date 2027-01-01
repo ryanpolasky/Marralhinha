@@ -62,6 +62,7 @@ const RESTART_SKIP = new Set(['hooks', 'timer', 'timerKey', 'turnDeadline', 'pre
 const savedPlayer = ({ sockets, clients, ...player }) => player;
 
 const teamSeats = (seat) => [seat, rules.partnerOf(seat)];
+const marbleOf = (player) => player.cosmetics?.marble || DEFAULTS.marble;
 
 const cleanChat = (text) =>
   String(text ?? '')
@@ -79,7 +80,7 @@ const MAX_INSTANCE_ROOMS = 12;
 const cleanSnowflake = (id) => (typeof id === 'string' && /^\d{17,20}$/.test(id.trim()) ? id.trim() : null);
 
 class Room {
-  constructor(code, hooks, { instanceId = null, guildId = null, channelId = null, quickPlay = false, variant = 'classic' } = {}) {
+  constructor(code, hooks, { instanceId = null, guildId = null, channelId = null, quickPlay = false, variant = 'classic', defaults, blitz = false } = {}) {
     this.code = code;
     this.hooks = hooks;
     this.instanceId = instanceId;
@@ -92,10 +93,16 @@ class Room {
     this.swapOffers = [];
     this.hostId = null;
     this.game = null;
-    this.teams = false;
-    this.variant = variant;
-    this.turnSeconds = TURN_SECONDS_DEFAULT;
-    this.houseRules = {};
+    this.teams = defaults?.teams === true;
+    const preferredVariant = defaults?.variant;
+    this.variant = typeof preferredVariant === 'string' && Object.hasOwn(rules.BOARDS, preferredVariant) &&
+      (preferredVariant !== 'blitz' || blitz) ? preferredVariant : variant;
+    this.turnSeconds = TURN_SECONDS.includes(defaults?.turnSeconds) ? defaults.turnSeconds : TURN_SECONDS_DEFAULT;
+    try {
+      this.houseRules = rules.normalizeHouseRules(defaults?.houseRules);
+    } catch {
+      this.houseRules = {};
+    }
     this.humansAtStart = 0;
     this.placedPlayers = {};
     // Player ids of the last round's winners: one of them starts the rematch on their board
@@ -253,6 +260,7 @@ class Room {
     const existing = this.findByUser(info.userId);
     if (existing) {
       Object.assign(existing.player, { name: info.name, avatar: info.avatar, cosmetics: info.cosmetics, level: info.level, tags: info.tags, badges: info.badges, painterColor: info.painterColor });
+      this.ensureDistinctBotMarbles();
       return existing.player;
     }
     const spectator = this.spectators.get(info.userId);
@@ -269,6 +277,7 @@ class Room {
     if (seat === undefined) this.spectators.set(info.userId, player);
     else {
       this.seats[seat] = player;
+      this.ensureDistinctBotMarbles();
       if (!this.hostId) this.setHost(player);
       this.touch();
     }
@@ -279,6 +288,7 @@ class Room {
     const player = this.findViewer(info.userId);
     if (!player) return;
     Object.assign(player, { name: info.name, avatar: info.avatar, cosmetics: info.cosmetics, level: info.level, tags: info.tags, badges: info.badges, painterColor: info.painterColor });
+    if (this.seats.includes(player)) this.ensureDistinctBotMarbles();
     this.changed();
   }
 
@@ -418,7 +428,10 @@ class Room {
     if (!Number.isInteger(seat) || seat < 0 || seat > 3 || this.seats[seat]) throw new UserError('That seat is taken');
     this.seats[seat] = player;
     if (found) this.seats[found.seat] = null;
-    else this.spectators.delete(userId);
+    else {
+      this.spectators.delete(userId);
+      this.ensureDistinctBotMarbles();
+    }
     this.ensureHost(player);
     this.swapOffers = [];
     this.maybeRematch();
@@ -482,6 +495,7 @@ class Room {
     else {
       this.seats[seat] = player;
       this.spectators.delete(userId);
+      this.ensureDistinctBotMarbles();
       this.ensureHost(player);
     }
     this.swapOffers = [];
@@ -498,6 +512,20 @@ class Room {
     this.changed();
   }
 
+  ensureDistinctBotMarbles() {
+    if (this.game) return;
+    const players = this.seats.filter(Boolean);
+    const used = new Set(players.filter((p) => !p.isBot).map(marbleOf));
+    for (const bot of players.filter((p) => p.isBot)) {
+      if (used.has(marbleOf(bot))) {
+        const excludeMarbles = players.filter((p) => p !== bot).map(marbleOf);
+        const { marble } = botCosmetics(randomInt(1000), { excludeMarbles });
+        bot.cosmetics = { ...bot.cosmetics, marble };
+      }
+      used.add(marbleOf(bot));
+    }
+  }
+
   addBot(userId, seat) {
     this.requireHost(userId);
     this.requireLobby();
@@ -505,7 +533,8 @@ class Room {
     const used = new Set(this.seats.filter(Boolean).map((p) => p.name));
     const index = BOT_NAMES.findIndex((n) => !used.has(n));
     const name = index >= 0 ? BOT_NAMES[index] : `Bot ${seat + 1}`;
-    this.seats[seat] = { id: newId(), name, isBot: true, connected: true, cosmetics: botCosmetics(randomInt(1000)), level: 1 + randomInt(30) };
+    const excludeMarbles = this.seats.filter(Boolean).map(marbleOf);
+    this.seats[seat] = { id: newId(), name, isBot: true, connected: true, cosmetics: botCosmetics(randomInt(1000), { excludeMarbles }), level: 1 + randomInt(30) };
     this.changed();
   }
 
@@ -959,6 +988,7 @@ class Room {
     // Activity seats held by closed clients free up for the next round instead of staying locked
     const gone = (p) => p.standIn || (this.instanceId && !p.isBot && !p.connected);
     this.seats = this.seats.map((p) => (p && gone(p) ? null : p));
+    this.ensureDistinctBotMarbles();
     this.seats.forEach((p) => p && delete p.troll);
     this.seatColors = [null, null, null, null];
     this.rematchVotes.clear();
@@ -1563,16 +1593,16 @@ class RoomManager {
     }));
   }
 
-  createForInstance(instanceId, { guildId = null, channelId = null } = {}) {
+  createForInstance(instanceId, { guildId = null, channelId = null, defaults, blitz } = {}) {
     const id = this.cleanInstanceId(instanceId);
     const existing = this.instanceRooms(id);
     if (existing.length >= MAX_INSTANCE_ROOMS) throw new UserError('Too many tables open in this voice channel');
-    const room = this.create({ instanceId: id, guildId, channelId });
+    const room = this.create({ instanceId: id, guildId, channelId, defaults, blitz });
     this.trackInstance(room);
     return room;
   }
 
-  forInstance(instanceId, { guildId = null, channelId = null, code = null, userId = null } = {}) {
+  forInstance(instanceId, { guildId = null, channelId = null, code = null, userId = null, defaults, blitz } = {}) {
     const id = this.cleanInstanceId(instanceId);
     const existing = this.instanceRooms(id);
     if (code) {
@@ -1588,7 +1618,7 @@ class RoomManager {
     const openLobby = existing.find((room) => !room.game && room.seats.some((p) => !p));
     if (openLobby) return openLobby;
     if (existing.length) return existing[0];
-    return this.createForInstance(id, { guildId, channelId });
+    return this.createForInstance(id, { guildId, channelId, defaults, blitz });
   }
 
   // Rooms with at least one human in them, live games first without reshuffling on activity

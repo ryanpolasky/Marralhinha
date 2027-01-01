@@ -2,13 +2,18 @@ import rules from '../shared/rules';
 import bot from '../shared/bot';
 import timing from '../shared/timing';
 import BOARDS from '../shared/boards.json';
+import cosmetics from '../shared/cosmetics.json';
 import { NO_MOVES_HOLD_MS } from '../game/moves';
+import { getSettings } from '../game/settings';
 
 export const LOCAL_KEY = 'marralhinha:local';
 const LOCAL_LOBBY_KEY = 'marralhinha:local-lobby';
 export const LOCAL_CODE = 'LOCAL';
 const BOT_DELAY_MS = 450;
 const BOT_NAMES = ['Rollo', 'Pebbles', 'Dicey', 'Clink'];
+const BOT_MARBLES = cosmetics.items.filter((item) =>
+  item.slot === 'marble' && ['common', 'rare'].includes(item.rarity) && !item.tag && !item.unobtainable
+).map((item) => item.id);
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const human = (n) => ({ id: newId(), name: `Player ${n}`, isBot: false, connected: true });
@@ -50,14 +55,20 @@ export function discardSavedGame() {
 export class LocalRoom {
   constructor(saved = null) {
     const keep = saved || {};
+    const setup = saved || getSettings().defaultRules || {};
     this.seats = keep.seats || defaultSeats();
-    this.variant = keep.variant || 'classic';
-    this.teams = !!keep.teams;
-    this.houseRules = rules.normalizeHouseRules(keep.houseRules);
+    this.variant = typeof setup.variant === 'string' && Object.hasOwn(BOARDS, setup.variant) ? setup.variant : 'classic';
+    this.teams = setup.teams === true;
+    try {
+      this.houseRules = rules.normalizeHouseRules(setup.houseRules);
+    } catch {
+      this.houseRules = {};
+    }
     this.table = !!keep.table;
     this.game = keep.game || null;
     this.lastHuman = keep.lastHuman || null;
     this.skin = null;
+    this.ensureDistinctBotMarbles();
     this.listeners = new Set();
     this.timer = null;
     this.schedule();
@@ -70,6 +81,20 @@ export class LocalRoom {
 
   setSkin(skin) {
     this.skin = skin;
+    this.ensureDistinctBotMarbles();
+  }
+
+  ensureDistinctBotMarbles() {
+    const bots = this.seats.filter((p) => p?.isBot);
+    const used = new Set([this.skin?.marble || 'marble.classic']);
+    for (const bot of bots) {
+      const marble = bot.cosmetics?.marble;
+      if (!BOT_MARBLES.includes(marble) || used.has(marble)) {
+        const available = BOT_MARBLES.filter((id) => !used.has(id) && !bots.some((other) => other !== bot && other.cosmetics?.marble === id));
+        bot.cosmetics = { ...bot.cosmetics, marble: available[Math.floor(Math.random() * available.length)] };
+      }
+      used.add(bot.cosmetics.marble);
+    }
   }
 
   dispose() {
@@ -110,7 +135,7 @@ export class LocalRoom {
       turnSeconds: null,
       houseRules: { ...this.houseRules },
       turnEndsIn: null,
-      seats: this.seats.map((p) => p && { ...p, cosmetics: p.isBot ? undefined : this.skin || undefined, tags: [], devices: 1, coverGrace: 0 }),
+      seats: this.seats.map((p) => p && { ...p, cosmetics: (p.isBot ? p.cosmetics : this.skin) || undefined, tags: [], devices: 1, coverGrace: 0 }),
       spectators: [],
       swapOffers: [],
       rematch: null,
@@ -186,6 +211,7 @@ export class LocalRoom {
     if (kind === 'empty') this.seats[seat] = null;
     else if (kind === 'bot') this.seats[seat] = botSeat(seat);
     else if (!current || current.isBot) this.seats[seat] = human(this.humans().length + 1);
+    this.ensureDistinctBotMarbles();
     this.changed();
   }
 

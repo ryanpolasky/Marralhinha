@@ -75,6 +75,13 @@
   display: none;
 }
 
+.rule-default-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 @media (orientation: landscape) and (max-height: 600px) {
   .house-rule-summary > p,
   .house-rule-summary .house-rule-summary-head > h2 {
