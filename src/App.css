@@ -1303,8 +1303,8 @@ button.room-pill.copied {
 /* Same feed floating bottom-left over non-HUD screens: the lobby, and the results overlay */
 .feed.lifted {
   position: fixed;
-  left: 14px;
-  bottom: 14px;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: 21;
 }
 
@@ -2644,13 +2644,18 @@ body.stunt-flashed .scene-layer {
 }
 
 .win-screen {
+  --win-pad: 20px;
+  --win-pad-top: calc(var(--win-pad) + env(safe-area-inset-top, 0px));
+  --win-pad-right: calc(var(--win-pad) + env(safe-area-inset-right, 0px));
+  --win-pad-bottom: calc(var(--win-pad) + env(safe-area-inset-bottom, 0px));
+  --win-pad-left: calc(var(--win-pad) + env(safe-area-inset-left, 0px));
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.45);
   pointer-events: auto;
-  padding: 20px;
+  padding: var(--win-pad-top) var(--win-pad-right) var(--win-pad-bottom) var(--win-pad-left);
   z-index: 20;
 }
 
@@ -2672,7 +2677,7 @@ body.stunt-flashed .scene-layer {
 }
 
 .win-card:not(.activity-win-card) {
-  max-height: min(90vh, calc(100dvh - 40px));
+  max-height: min(90vh, calc(100dvh - var(--win-pad-top, 20px) - var(--win-pad-bottom, 20px)));
 }
 
 .win-card::-webkit-scrollbar {
@@ -5982,8 +5987,8 @@ img.emote-glyph {
 
 .home-report {
   position: absolute;
-  right: 16px;
-  bottom: 54px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(54px + env(safe-area-inset-bottom, 0px));
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -6005,8 +6010,8 @@ img.emote-glyph {
 
 .credit.corner {
   position: absolute;
-  right: 16px;
-  bottom: 12px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   padding: 6px 12px;
   border-radius: 99px;
   background: rgba(8, 20, 24, 0.55);
@@ -9026,7 +9031,7 @@ select.admin-input optgroup {
 .lobby-events {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
@@ -10797,14 +10802,14 @@ body {
 }
 
 .hud {
-  padding-top: max(var(--hud-pad, 14px), env(safe-area-inset-top));
-  padding-right: max(var(--hud-pad, 14px), env(safe-area-inset-right));
-  padding-bottom: max(var(--hud-pad, 14px), env(safe-area-inset-bottom));
-  padding-left: max(var(--hud-pad, 14px), env(safe-area-inset-left));
+  padding-top: calc(var(--hud-pad, 14px) + env(safe-area-inset-top, 0px));
+  padding-right: calc(var(--hud-pad, 14px) + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--hud-pad, 14px) + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(var(--hud-pad, 14px) + env(safe-area-inset-left, 0px));
 }
 
 .hud.local-hud {
-  padding-top: max(30px, calc(env(safe-area-inset-top) + 14px));
+  padding-top: calc(30px + env(safe-area-inset-top, 0px));
 }
 
 .screen {
@@ -11053,12 +11058,12 @@ body {
 
 /* Two-column results outside the Activity: same card layout, but it scrolls instead of zooming */
 .win-screen.wide-win-screen {
-  padding: 12px;
+  --win-pad: 12px;
 }
 
 .win-card.wide-win-card {
   width: min(920px, 100%);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - var(--win-pad-top, 12px) - var(--win-pad-bottom, 12px));
   overflow-y: auto;
 }
 
