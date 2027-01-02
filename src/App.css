@@ -4691,6 +4691,10 @@ img.emote-glyph {
   z-index: 70;
   display: grid;
   place-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
   background: radial-gradient(circle, rgba(10, 20, 24, 0.85), rgba(0, 0, 0, 0.95));
   animation: panel-in 0.25s ease-out;
 }
