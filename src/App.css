@@ -695,19 +695,24 @@ button.pronounce:hover {
 }
 
 .modal-backdrop {
+  --modal-pad: 20px;
+  --modal-pad-top: calc(var(--modal-pad) + env(safe-area-inset-top, 0px));
+  --modal-pad-right: calc(var(--modal-pad) + env(safe-area-inset-right, 0px));
+  --modal-pad-bottom: calc(var(--modal-pad) + env(safe-area-inset-bottom, 0px));
+  --modal-pad-left: calc(var(--modal-pad) + env(safe-area-inset-left, 0px));
   position: fixed;
   inset: 0;
   z-index: 50;
   background: rgba(0, 0, 0, 0.5);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: var(--modal-pad-top) var(--modal-pad-right) var(--modal-pad-bottom) var(--modal-pad-left);
 }
 
 .modal {
-  max-width: 560px;
+  max-width: min(560px, 100%);
   max-height: 88vh;
-  max-height: min(88vh, calc(100dvh - 40px));
+  max-height: min(88vh, calc(100dvh - var(--modal-pad-top, 20px) - var(--modal-pad-bottom, 20px)));
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--glass-strong);
@@ -1298,8 +1303,8 @@ button.room-pill.copied {
 /* Same feed floating bottom-left over non-HUD screens: the lobby, and the results overlay */
 .feed.lifted {
   position: fixed;
-  left: 14px;
-  bottom: 14px;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: 21;
 }
 
@@ -1577,14 +1582,17 @@ button.room-pill.copied {
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
   background: rgba(0, 0, 0, 0.5);
 }
 
 .board-picker-pop {
   display: flex;
   flex-direction: column;
-  width: min(820px, 96vw);
+  width: min(820px, 100%);
   max-height: min(640px, 88vh);
   padding: 20px 24px;
   border-radius: 24px;
@@ -2636,13 +2644,18 @@ body.stunt-flashed .scene-layer {
 }
 
 .win-screen {
+  --win-pad: 20px;
+  --win-pad-top: calc(var(--win-pad) + env(safe-area-inset-top, 0px));
+  --win-pad-right: calc(var(--win-pad) + env(safe-area-inset-right, 0px));
+  --win-pad-bottom: calc(var(--win-pad) + env(safe-area-inset-bottom, 0px));
+  --win-pad-left: calc(var(--win-pad) + env(safe-area-inset-left, 0px));
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.45);
   pointer-events: auto;
-  padding: 20px;
+  padding: var(--win-pad-top) var(--win-pad-right) var(--win-pad-bottom) var(--win-pad-left);
   z-index: 20;
 }
 
@@ -2664,7 +2677,7 @@ body.stunt-flashed .scene-layer {
 }
 
 .win-card:not(.activity-win-card) {
-  max-height: min(90vh, calc(100dvh - 40px));
+  max-height: min(90vh, calc(100dvh - var(--win-pad-top, 20px) - var(--win-pad-bottom, 20px)));
 }
 
 .win-card::-webkit-scrollbar {
@@ -4441,7 +4454,7 @@ img.emote-glyph {
 
 .shop-modal,
 .locker-modal {
-  width: min(920px, 96vw);
+  width: min(920px, 100%);
   max-width: none;
 }
 
@@ -4683,6 +4696,10 @@ img.emote-glyph {
   z-index: 70;
   display: grid;
   place-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
   background: radial-gradient(circle, rgba(10, 20, 24, 0.85), rgba(0, 0, 0, 0.95));
   animation: panel-in 0.25s ease-out;
 }
@@ -4749,7 +4766,7 @@ img.emote-glyph {
 
 .reveal-card {
   position: relative;
-  width: min(420px, 92vw);
+  width: min(420px, 100%);
   padding: 26px;
   border-radius: 28px;
   text-align: center;
@@ -5156,10 +5173,8 @@ img.emote-glyph {
 
 @media (orientation: landscape) and (max-width: 1023px) and (max-height: 540px) and (pointer: coarse) {
   .modal-backdrop:has(> :is(.shop-modal, .locker-modal, .settings-modal)) {
-    --modal-top: max(12px, env(safe-area-inset-top));
-    --modal-bottom: max(12px, env(safe-area-inset-bottom));
-    --modal-height: calc(100dvh - var(--modal-top) - var(--modal-bottom));
-    padding: var(--modal-top) max(12px, env(safe-area-inset-right)) var(--modal-bottom) max(12px, env(safe-area-inset-left));
+    --modal-pad: 12px;
+    --modal-height: calc(100dvh - var(--modal-pad-top) - var(--modal-pad-bottom));
   }
 
   .modal:is(.shop-modal, .locker-modal, .settings-modal) {
@@ -5972,8 +5987,8 @@ img.emote-glyph {
 
 .home-report {
   position: absolute;
-  right: 16px;
-  bottom: 54px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(54px + env(safe-area-inset-bottom, 0px));
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -5995,8 +6010,8 @@ img.emote-glyph {
 
 .credit.corner {
   position: absolute;
-  right: 16px;
-  bottom: 12px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   padding: 6px 12px;
   border-radius: 99px;
   background: rgba(8, 20, 24, 0.55);
@@ -7387,7 +7402,7 @@ img.emote-glyph {
 /* ---------- Admin panel ---------- */
 
 .admin-modal {
-  width: min(1180px, 96vw);
+  width: min(1180px, 100%);
   max-width: none;
   height: min(820px, 90vh);
   max-height: none;
@@ -7761,7 +7776,10 @@ select.admin-input optgroup {
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    padding: 14px 12px;
+    padding: calc(14px + env(safe-area-inset-top, 0px))
+      calc(12px + env(safe-area-inset-right, 0px))
+      calc(14px + env(safe-area-inset-bottom, 0px))
+      calc(12px + env(safe-area-inset-left, 0px));
   }
 
   .admin-modal h2 {
@@ -7836,7 +7854,7 @@ select.admin-input optgroup {
 
   .modal {
     max-height: 90vh;
-    max-height: min(90vh, calc(100dvh - 40px));
+    max-height: min(90vh, calc(100dvh - var(--modal-pad-top, 20px) - var(--modal-pad-bottom, 20px)));
   }
 
   .shop-modal,
@@ -7949,12 +7967,12 @@ select.admin-input optgroup {
   }
 
   .modal-backdrop {
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    --modal-pad: 10px;
   }
 
   .modal {
     max-height: 94vh;
-    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - var(--modal-pad-top, 10px) - var(--modal-pad-bottom, 10px));
     border-radius: 22px;
   }
 
@@ -9013,7 +9031,7 @@ select.admin-input optgroup {
 .lobby-events {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
@@ -9168,8 +9186,8 @@ select.admin-input optgroup {
 /* ---------- Leaderboards ---------- */
 
 .board-modal {
-  width: min(760px, 96vw);
-  max-width: 96vw;
+  width: min(760px, 100%);
+  max-width: 100%;
 }
 
 .modal-head h2 svg {
@@ -9576,7 +9594,7 @@ select.admin-input optgroup {
 /* ---------- Reports & replies ---------- */
 
 .report-modal {
-  width: min(560px, 96vw);
+  width: min(560px, 100%);
 }
 
 .report-form {
@@ -9793,7 +9811,7 @@ textarea.report-text {
 /* ---------- Other player's card ---------- */
 
 .player-card {
-  width: min(520px, 96vw);
+  width: min(520px, 100%);
 }
 
 .player-card .profile-plate {
@@ -10286,7 +10304,7 @@ textarea.report-text {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   background: rgba(0, 0, 0, 0.55);
 }
 
@@ -10331,8 +10349,8 @@ textarea.report-text {
   .pack-card h3 { font-size: 23px; }
   .pack-card-price { font-size: 16px; }
   .pack-card-blurb { margin-top: 6px; font-size: 15.5px; }
-  .pack-sheet-backdrop { align-items: center; padding: 20px; }
-  .pack-sheet { width: min(560px, 92vw); max-width: 560px; border-radius: 20px; padding-bottom: 18px; }
+  .pack-sheet-backdrop { align-items: center; padding: var(--modal-pad-top) var(--modal-pad-right) var(--modal-pad-bottom) var(--modal-pad-left); }
+  .pack-sheet { width: min(560px, 100%); max-width: 560px; border-radius: 20px; padding-bottom: 18px; }
   .pack-sheet-art { display: block; }
   .pack-sheet-grab { display: none; }
   .pack-sheet .pack-sheet-body { padding: 16px 20px 0; }
@@ -10784,14 +10802,14 @@ body {
 }
 
 .hud {
-  padding-top: max(var(--hud-pad, 14px), env(safe-area-inset-top));
-  padding-right: max(var(--hud-pad, 14px), env(safe-area-inset-right));
-  padding-bottom: max(var(--hud-pad, 14px), env(safe-area-inset-bottom));
-  padding-left: max(var(--hud-pad, 14px), env(safe-area-inset-left));
+  padding-top: calc(var(--hud-pad, 14px) + env(safe-area-inset-top, 0px));
+  padding-right: calc(var(--hud-pad, 14px) + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--hud-pad, 14px) + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(var(--hud-pad, 14px) + env(safe-area-inset-left, 0px));
 }
 
 .hud.local-hud {
-  padding-top: max(30px, calc(env(safe-area-inset-top) + 14px));
+  padding-top: calc(30px + env(safe-area-inset-top, 0px));
 }
 
 .screen {
@@ -10997,6 +11015,7 @@ body {
 }
 
 .lobby-chat-backdrop.modal-backdrop {
+  --modal-pad: 12px;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -11004,8 +11023,6 @@ body {
   margin: 0;
   border: 0;
   color: inherit;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 
 .lobby-chat-backdrop:not([open]) {
@@ -11041,12 +11058,12 @@ body {
 
 /* Two-column results outside the Activity: same card layout, but it scrolls instead of zooming */
 .win-screen.wide-win-screen {
-  padding: 12px;
+  --win-pad: 12px;
 }
 
 .win-card.wide-win-card {
   width: min(920px, 100%);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - var(--win-pad-top, 12px) - var(--win-pad-bottom, 12px));
   overflow-y: auto;
 }
 
@@ -12398,7 +12415,7 @@ body {
   height: 44px;
 }
 
-.reveal-card.reveal-set { width: min(780px, 94vw); }
+.reveal-card.reveal-set { width: min(780px, 100%); }
 .reveal-set-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 14px; }
 .reveal-set-grid .item-card { min-width: 0; }
 .set-piece-state { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; color: var(--gold); }
@@ -12603,7 +12620,7 @@ body {
 .item-card.locked .thumb-marble.skin-lucky,
 .item-card.locked .thumb-board.skin-lucky { animation: none; }
 
-.lucky-claim { width: min(1120px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; border: 1px solid rgba(255, 209, 102, 0.45); box-shadow: 0 0 40px rgba(255, 196, 70, 0.22), 0 20px 60px rgba(0, 0, 0, 0.5); }
+.lucky-claim { width: min(1120px, 100%); max-width: none; max-height: calc(100dvh - var(--modal-pad-top, 20px) - var(--modal-pad-bottom, 20px)); overflow-y: auto; border: 1px solid rgba(255, 209, 102, 0.45); box-shadow: 0 0 40px rgba(255, 196, 70, 0.22), 0 20px 60px rgba(0, 0, 0, 0.5); }
 .lucky-claim-head { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .lucky-claim-head h2 { margin: 0; color: var(--gold); font-size: clamp(22px, 4vw, 30px); }
 .lucky-claim-head p { margin: 0; max-width: 620px; line-height: 1.45; }
@@ -13697,7 +13714,7 @@ body {
   z-index: 20;
 }
 .cz-rewards-modal {
-  width: min(440px, 92vw);
+  width: min(440px, 100%);
 }
 .cz-rewards-list {
   display: flex;

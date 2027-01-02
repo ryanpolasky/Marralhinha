@@ -117,10 +117,10 @@
   border: 0;
   color: inherit;
   overflow: hidden;
-  padding: max(var(--rules-gutter), env(safe-area-inset-top))
-    max(var(--rules-gutter), env(safe-area-inset-right))
-    max(var(--rules-gutter), env(safe-area-inset-bottom))
-    max(var(--rules-gutter), env(safe-area-inset-left));
+  padding: calc(var(--rules-gutter) + env(safe-area-inset-top, 0px))
+    calc(var(--rules-gutter) + env(safe-area-inset-right, 0px))
+    calc(var(--rules-gutter) + env(safe-area-inset-bottom, 0px))
+    calc(var(--rules-gutter) + env(safe-area-inset-left, 0px));
 }
 
 .house-rule-backdrop:not([open]) {
@@ -136,8 +136,8 @@
   display: flex;
   flex-direction: column;
   max-height: min(var(--rules-height, 88vh), calc(100dvh
-    - max(var(--rules-gutter), env(safe-area-inset-top))
-    - max(var(--rules-gutter), env(safe-area-inset-bottom))));
+    - var(--rules-gutter) - env(safe-area-inset-top, 0px)
+    - var(--rules-gutter) - env(safe-area-inset-bottom, 0px)));
   overflow: hidden;
 }
 
